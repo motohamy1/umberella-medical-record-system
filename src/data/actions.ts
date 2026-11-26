@@ -111,6 +111,9 @@ export async function createPatientAction(
       primaryConcern: formData.get('primaryConcern') as string,
       socialHistory: (formData.get('socialHistory') as string) || undefined,
       carePlan: (formData.get('carePlan') as string) || undefined,
+      guardianId: (formData.get('guardianId') as string) || undefined,
+      guardianName: (formData.get('guardianName') as string) || undefined,
+      relationship: (formData.get('relationship') as string) || undefined,
     };
 
     const parsed = CreatePatientSchema.safeParse(rawData);
@@ -1090,6 +1093,302 @@ export async function generatePatientAIAnalyticsAction(
     return {
       success: false,
       error: err instanceof Error ? err.message : 'AI Analytics generation failed',
+    };
+  }
+}
+
+/* ========================================================================= */
+/* Service 1: Smart Registration, Visit Cycles & 2D Clinic Day Timeline      */
+/* ========================================================================= */
+
+import {
+  getRegistrationHubSnapshot,
+  previewPatientCycleStep,
+  bookSmartTimelineSlot,
+  resizeDayBlock,
+  moveDayBlock,
+  adjustDayBlockStart,
+  borrowFromPreviousHour,
+  checkInAndCollectPayment,
+  startConsultationFromTimeline,
+  completeConsultationAndAdvanceQueue,
+  overrideQueueWithAudit,
+  upsertVisitCycleTrack,
+  executeTimelineAICommand,
+  getPatientActiveQueueStatus,
+  getPatientFamilyMembers,
+  handleReceptionistBotTurn,
+} from '@/modules/registration/repository';
+import type {
+  ClinicDayBlock,
+  DayBlockKind,
+  PaymentStatus,
+  PatientQueueTrackerSnapshot,
+  RegistrationHubSnapshot,
+  ResolvedCycleStep,
+  VisitCycleStep,
+} from '@/modules/registration/types';
+
+export async function fetchRegistrationHubAction(
+  clinicId?: string,
+  dateKey?: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await getRegistrationHubSnapshot(clinicId, dateKey);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to load clinic schedule',
+    };
+  }
+}
+
+export async function previewPatientCycleStepAction(
+  patientId: string,
+  trackId: string
+): Promise<ActionState<ResolvedCycleStep | null>> {
+  try {
+    const data = await previewPatientCycleStep(patientId, trackId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to preview cycle step',
+    };
+  }
+}
+
+export async function bookSmartTimelineSlotAction(input: {
+  clinicId: string;
+  dateKey?: string;
+  hourSlot: number;
+  startMin?: number;
+  kind: DayBlockKind;
+  patientId?: string | null;
+  patientName?: string;
+  trackId?: string;
+  customDurationMin?: number;
+  customFeeEgp?: number;
+  paymentStatus?: PaymentStatus;
+  notes?: string;
+  arrivedNow?: boolean;
+}): Promise<ActionState<{ block: ClinicDayBlock; snapshot: RegistrationHubSnapshot }>> {
+  try {
+    const data = await bookSmartTimelineSlot(input);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to book timeline slot',
+    };
+  }
+}
+
+export async function resizeDayBlockAction(
+  blockId: string,
+  newDurationMin: number,
+  clinicId: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await resizeDayBlock(blockId, newDurationMin, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to resize block',
+    };
+  }
+}
+
+export async function moveDayBlockAction(
+  blockId: string,
+  targetHour: number,
+  targetStartMin: number,
+  clinicId: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await moveDayBlock(blockId, targetHour, targetStartMin, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to move block',
+    };
+  }
+}
+
+export async function adjustDayBlockStartAction(
+  blockId: string,
+  newAbsStartMin: number,
+  mode: 'stretch_start' | 'shift_wave',
+  clinicId: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await adjustDayBlockStart(blockId, newAbsStartMin, mode, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to adjust block start',
+    };
+  }
+}
+
+export async function borrowFromPreviousHourAction(
+  targetHour: number,
+  minutesToBorrow: number,
+  clinicId: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await borrowFromPreviousHour(targetHour, minutesToBorrow, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to borrow minutes from previous hour',
+    };
+  }
+}
+
+export async function checkInAndCollectPaymentAction(
+  blockId: string,
+  paymentStatus: PaymentStatus,
+  clinicId: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await checkInAndCollectPayment(blockId, paymentStatus, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to check in patient',
+    };
+  }
+}
+
+export async function startConsultationFromTimelineAction(
+  blockId: string,
+  clinicId: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await startConsultationFromTimeline(blockId, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to start consultation',
+    };
+  }
+}
+
+export async function completeConsultationAndAdvanceQueueAction(
+  blockId: string,
+  clinicId: string,
+  autoCallNext: boolean = true
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await completeConsultationAndAdvanceQueue(blockId, clinicId, autoCallNext);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to advance queue',
+    };
+  }
+}
+
+export async function overrideQueueWithAuditAction(
+  blockId: string,
+  reason: string,
+  performedBy: string,
+  clinicId: string
+): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await overrideQueueWithAudit(blockId, reason, performedBy, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to override queue',
+    };
+  }
+}
+
+export async function upsertVisitCycleTrackAction(track: {
+  id?: string;
+  clinicId: string;
+  nameEn: string;
+  nameAr: string;
+  steps: VisitCycleStep[];
+  isDefault: boolean;
+}): Promise<ActionState<RegistrationHubSnapshot>> {
+  try {
+    const data = await upsertVisitCycleTrack(track);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to save visit cycle track',
+    };
+  }
+}
+
+export async function executeTimelineAICommandAction(
+  commandText: string,
+  clinicId: string
+): Promise<ActionState<{ snapshot: RegistrationHubSnapshot; summaryEn: string; summaryAr: string }>> {
+  try {
+    const data = await executeTimelineAICommand(commandText, clinicId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to apply timeline command',
+    };
+  }
+}
+
+export async function fetchPatientQueueTrackerAction(
+  patientId: string
+): Promise<ActionState<PatientQueueTrackerSnapshot | null>> {
+  try {
+    const data = await getPatientActiveQueueStatus(patientId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to load queue tracker',
+    };
+  }
+}
+
+export async function fetchPatientFamilyMembersAction(
+  primaryPatientId: string
+): Promise<ActionState<Patient[]>> {
+  try {
+    const data = await getPatientFamilyMembers(primaryPatientId);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to load family members',
+    };
+  }
+}
+
+export async function sendReceptionistBotTurnAction(input: {
+  message: string;
+  clinicId: string;
+  locale: 'en' | 'ar';
+}): Promise<ActionState<{ replyText: string; bookedBlock?: ClinicDayBlock; snapshot: RegistrationHubSnapshot }>> {
+  try {
+    const data = await handleReceptionistBotTurn(input);
+    return { success: true, data };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Receptionist bot error',
     };
   }
 }

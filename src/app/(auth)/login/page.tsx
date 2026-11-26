@@ -135,7 +135,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 rounded-[var(--radius-pill)] bg-[var(--color-accent)] text-[var(--color-ink)] font-bold text-sm shadow-xs hover:shadow-sm active:scale-95 transition-all mt-2 disabled:opacity-60"
+                className="w-full py-2.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-sm shadow-xs hover:bg-[var(--color-primary-hover)] active:scale-95 transition-all mt-2 disabled:opacity-60"
               >
                 {isSubmitting ? 'Signing in…' : dict.auth.submit}
               </button>

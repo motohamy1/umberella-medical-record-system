@@ -10,6 +10,9 @@ export const CreatePatientSchema = z.object({
   primaryConcern: z.string().optional(),
   socialHistory: z.string().optional(),
   carePlan: z.string().optional(),
+  guardianId: z.string().optional(),
+  guardianName: z.string().optional(),
+  relationship: z.enum(['self', 'child', 'spouse', 'parent', 'other']).optional(),
 });
 
 export type CreatePatientInput = z.infer<typeof CreatePatientSchema>;

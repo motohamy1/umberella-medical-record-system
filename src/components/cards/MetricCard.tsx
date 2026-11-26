@@ -74,12 +74,12 @@ export function MetricCard({
             strokeWidth="1.5"
             fill="none"
           />
-          <circle cx="78" cy="6" r="3.5" fill="var(--color-accent)" stroke="var(--color-ink)" strokeWidth="1.5" />
+          <circle cx="78" cy="6" r="3.5" fill="var(--color-primary)" stroke="var(--color-white)" strokeWidth="1.5" />
         </svg>
       </div>
 
       {/* Bottom stats: Average & Delta */}
-      <div className="pt-2 border-t border-[var(--color-ink-soft)]/20 flex items-center justify-between text-xs">
+      <div className="pt-2 border-t border-[var(--color-border-hairline)] flex items-center justify-between text-xs">
         <span className="text-[var(--color-ink-muted)]">
           Avg: <strong className="text-[var(--color-ink)] font-semibold">{averageValue} {unit}</strong>
         </span>
@@ -88,8 +88,8 @@ export function MetricCard({
         <span
           className={clsx(
             'px-2 py-0.5 rounded-[var(--radius-pill)] font-semibold text-[11px] flex items-center gap-1',
-            deltaDirection === 'improving' && 'bg-[var(--color-accent)] text-[var(--color-ink)]',
-            deltaDirection === 'worsening' && 'bg-[var(--color-status-critical)]/20 text-[var(--color-ink)]',
+            deltaDirection === 'improving' && 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]',
+            deltaDirection === 'worsening' && 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)]',
             deltaDirection === 'neutral' && 'bg-[var(--color-surface)] text-[var(--color-ink-muted)]'
           )}
         >

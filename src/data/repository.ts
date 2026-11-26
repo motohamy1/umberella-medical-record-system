@@ -114,7 +114,10 @@ export async function getPatients(
       }
 
       const rows = (await (sql as any).query(query, params)) as any[];
-      const patients: Patient[] = rows.map((r) => ({
+      const storeLinks = readStore().patientDependentLinks || {};
+      const patients: Patient[] = rows.map((r) => {
+        const link = storeLinks[r.id];
+        return {
         id: r.id,
         orgId: r.org_id,
         mrn: r.mrn,
@@ -125,13 +128,17 @@ export async function getPatients(
         phone: r.phone,
         status: r.status,
         userId: r.user_id,
+        guardianId: r.guardian_id ?? link?.guardianId ?? null,
+        guardianName: link?.guardianName ?? null,
+        relationship: r.relationship ?? link?.relationship ?? 'self',
         primaryConcern: r.primary_concern,
         socialHistory: r.social_history,
         carePlan: r.care_plan,
         lastVisitDate: toISO(r.last_visit_date),
         createdAt: toISO(r.created_at),
         updatedAt: toISO(r.updated_at),
-      }));
+        };
+      });
 
       // Populate care event chips in a single batch query
       if (patients.length > 0) {
@@ -243,6 +250,8 @@ export async function getPatientById(id: string): Promise<Patient | null> {
       `) as any[];
       if (rows.length > 0) {
         const r = rows[0];
+        const storeLinks = readStore().patientDependentLinks || {};
+        const link = storeLinks[r.id];
         return {
           id: r.id,
           orgId: r.org_id,
@@ -254,6 +263,9 @@ export async function getPatientById(id: string): Promise<Patient | null> {
           phone: r.phone,
           status: r.status,
           userId: r.user_id,
+          guardianId: r.guardian_id ?? link?.guardianId ?? null,
+          guardianName: link?.guardianName ?? null,
+          relationship: r.relationship ?? link?.relationship ?? 'self',
           primaryConcern: r.primary_concern,
           socialHistory: r.social_history,
           carePlan: r.care_plan,
@@ -370,9 +382,13 @@ export async function createPatient(input: CreatePatientInput): Promise<Patient>
   const nowIso = new Date().toISOString();
   const todayFormatted = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+  const guardian = input.guardianId
+    ? (store.patients || []).find((pt: Patient) => pt.id === input.guardianId)
+    : undefined;
+
   // Date of birth optional; store empty string when not provided (age is the required field)
   const safeDob = input.dateOfBirth && input.dateOfBirth.trim() ? input.dateOfBirth : '';
-  const safePhone = input.phone && input.phone.trim() ? input.phone : '';
+  const safePhone = input.phone && input.phone.trim() ? input.phone : (guardian?.phone || '');
   const safeConcern = input.primaryConcern && input.primaryConcern.trim() ? input.primaryConcern : 'Clinical Evaluation';
 
   const newPatient: Patient = {
@@ -385,6 +401,9 @@ export async function createPatient(input: CreatePatientInput): Promise<Patient>
     dateOfBirth: safeDob,
     phone: safePhone,
     status: (input.status || 'New') as PatientStatus,
+    guardianId: input.guardianId || null,
+    guardianName: input.guardianName || guardian?.name || null,
+    relationship: input.relationship || (input.guardianId ? 'child' : 'self'),
     primaryConcern: safeConcern,
     socialHistory: input.socialHistory || '',
     carePlan: input.carePlan || '',
@@ -423,6 +442,17 @@ export async function createPatient(input: CreatePatientInput): Promise<Patient>
   }
 
   store.patients = [newPatient, ...(store.patients || [])];
+  if (newPatient.guardianId) {
+    store.patientDependentLinks = {
+      ...(store.patientDependentLinks || {}),
+      [newPatient.id]: {
+        guardianId: newPatient.guardianId,
+        guardianName: newPatient.guardianName,
+        relationship: newPatient.relationship || 'child',
+      },
+    };
+  }
+  writeStore(store);
 
   // Intake care event with real persistence
   await createCareEvent({

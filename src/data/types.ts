@@ -1,5 +1,6 @@
 export type PatientStatus = 'Stable' | 'New' | 'Follow-up' | 'Needs review' | 'Critical';
 export type Sex = 'Male' | 'Female' | 'Other';
+export type FamilyRelationship = 'self' | 'child' | 'spouse' | 'parent' | 'other';
 export type RecordKind = 'visit' | 'medication' | 'lab' | 'imaging' | 'procedure' | 'hospitalization' | 'vitals' | 'symptom';
 export type ProvenanceSource = 'staff' | 'doctor' | 'patient' | 'ocr' | 'import' | 'system';
 
@@ -14,6 +15,9 @@ export interface Patient {
   phone: string;
   status: PatientStatus;
   userId?: string | null;
+  guardianId?: string | null;
+  guardianName?: string | null;
+  relationship?: FamilyRelationship;
   photoPath?: string | null;
   primaryConcern: string;
   socialHistory?: string;

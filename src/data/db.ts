@@ -22,37 +22,42 @@ export function getDb(): NeonQueryFunction<false, false> | null {
 const dataDir = path.join(process.cwd(), '.data');
 const storeFilePath = path.join(dataDir, 'store.json');
 
+function emptyStore() {
+  return {
+    patients: [],
+    careEvents: [],
+    vitals: [],
+    appointments: [],
+    visits: [],
+    medications: [],
+    labs: [],
+    imaging: [],
+    clinics: [],
+    visitCycleTracks: [],
+    patientCycleStates: [],
+    clinicDayBlocks: [],
+    queueOverrideAudits: [],
+    patientDependentLinks: {},
+  };
+}
+
 export function readStore(): any {
   try {
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
     if (!fs.existsSync(storeFilePath)) {
-      return {
-        patients: [],
-        careEvents: [],
-        vitals: [],
-        appointments: [],
-        visits: [],
-        medications: [],
-        labs: [],
-        imaging: [],
-      };
+      return emptyStore();
     }
     const raw = fs.readFileSync(storeFilePath, 'utf8');
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return {
+      ...emptyStore(),
+      ...parsed,
+    };
   } catch (err) {
     console.error('Failed reading local store:', err);
-    return {
-      patients: [],
-      careEvents: [],
-      vitals: [],
-      appointments: [],
-      visits: [],
-      medications: [],
-      labs: [],
-      imaging: [],
-    };
+    return emptyStore();
   }
 }
 

@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppFrame } from '@/components/primitives/AppFrame';
 import { NotchHeader } from '@/components/primitives/NotchHeader';
@@ -219,7 +220,7 @@ export default function ClinicHomePage() {
           controls={
             <div className="flex items-center gap-2 sm:gap-3">
               {/* Search pill */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-[var(--color-ink)] text-xs shadow-2xs border border-[var(--color-ink-soft)]/20 focus-within:ring-2 focus-within:ring-[var(--color-accent)] transition-all min-w-0">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-[var(--color-ink)] text-xs shadow-2xs border border-[var(--color-border-hairline)] focus-within:ring-2 focus-within:ring-[var(--color-primary)] transition-all min-w-0">
                 <Search className="w-3.5 h-3.5 text-[var(--color-ink-muted)] shrink-0" />
                 <input
                   type="text"
@@ -231,11 +232,22 @@ export default function ClinicHomePage() {
                 />
               </div>
 
-              {/* Add Patient primary button: accent fill, ink text, pill, plus icon (PACK.md §6.2) */}
+              {/* Service 1 / Service 2 Quick Navigation Pill */}
+              <Link
+                href="/clinic/schedule"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-surface)] shadow-2xs transition-all"
+                data-testid="open-clinic-schedule-link"
+              >
+                <Calendar className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <span className="hidden md:inline">{dict.registration.serviceOpsLabel}</span>
+                <ArrowUpRight className="w-3 h-3" />
+              </Link>
+
+              {/* Add Patient primary button */}
               <button
                 type="button"
                 onClick={() => setIsAddPatientOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-[var(--radius-pill)] bg-[var(--color-accent)] text-[var(--color-ink)] font-bold text-xs shadow-2xs hover:opacity-95 active:scale-95 transition-all select-none cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-xs shadow-2xs hover:bg-[var(--color-primary-hover)] active:scale-95 transition-all select-none cursor-pointer"
                 aria-label={dict.common.addPatient}
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -372,6 +384,8 @@ export default function ClinicHomePage() {
               <ModuleCard
                 title={dict.screens.schedule}
                 className="min-h-[420px]"
+                onExpand={() => router.push('/clinic/schedule')}
+                expandLabel={dict.registration.scheduleTitle}
                 badge={
                   <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--color-surface)] font-mono font-bold text-[var(--color-ink-muted)]">
                     {appointments.length}

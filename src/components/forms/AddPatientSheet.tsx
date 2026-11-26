@@ -6,10 +6,10 @@
  * Only Name and Age are required. All other fields are optional.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { OverlaySheet } from '../overlays/OverlaySheet';
-import { createPatientAction } from '@/data/actions';
-import type { Patient, Sex, PatientStatus } from '@/data/types';
+import { createPatientAction, fetchPatientsAction } from '@/data/actions';
+import type { FamilyRelationship, Patient, Sex, PatientStatus } from '@/data/types';
 
 export interface AddPatientSheetProps {
   isOpen: boolean;
@@ -21,6 +21,8 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [registrationMode, setRegistrationMode] = useState<'primary' | 'dependent'>('primary');
+  const [guardians, setGuardians] = useState<Patient[]>([]);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -32,7 +34,26 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
     primaryConcern: '',
     socialHistory: '',
     carePlan: '',
+    guardianId: '',
+    relationship: 'child' as FamilyRelationship,
   });
+
+  useEffect(() => {
+    if (isOpen && registrationMode === 'dependent' && guardians.length === 0) {
+      fetchPatientsAction('recent', '', 50, 0)
+        .then((pts) => {
+          const primaryList = pts.filter((p) => !p.guardianId);
+          setGuardians(primaryList);
+          if (primaryList[0]) {
+            setFormData((prev) => ({
+              ...prev,
+              guardianId: prev.guardianId || primaryList[0].id,
+            }));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isOpen, registrationMode, guardians.length]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -69,6 +90,16 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
     body.append('primaryConcern', formData.primaryConcern.trim() || 'Clinical Care & Evaluation');
     if (formData.socialHistory) body.append('socialHistory', formData.socialHistory.trim());
     if (formData.carePlan) body.append('carePlan', formData.carePlan.trim());
+    if (registrationMode === 'dependent' && formData.guardianId) {
+      const selectedGuardian = guardians.find((g) => g.id === formData.guardianId);
+      body.append('guardianId', formData.guardianId);
+      if (selectedGuardian) {
+        body.append('guardianName', selectedGuardian.name);
+      }
+      body.append('relationship', formData.relationship);
+    } else {
+      body.append('relationship', 'self');
+    }
 
     const res = await createPatientAction({ success: false }, body);
     setIsPending(false);
@@ -76,6 +107,7 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
     if (res.success && res.data) {
       onSuccess(res.data);
       onClose();
+      setRegistrationMode('primary');
       setFormData({
         name: '',
         sex: 'Male',
@@ -86,6 +118,8 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
         primaryConcern: '',
         socialHistory: '',
         carePlan: '',
+        guardianId: guardians[0]?.id || '',
+        relationship: 'child',
       });
     } else {
       if (res.fieldErrors) {
@@ -101,6 +135,70 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
         {errorMessage && (
           <div className="p-3 rounded-xl bg-[var(--color-status-critical)]/15 border border-[var(--color-status-critical)]/40 text-xs text-[var(--color-ink)]">
             {errorMessage}
+          </div>
+        )}
+
+        {/* Primary Patient vs Family Dependent Mode Toggle */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/25">
+          <button
+            type="button"
+            onClick={() => setRegistrationMode('primary')}
+            className={`py-1.5 px-3 rounded-[var(--radius-pill)] text-xs font-bold transition-all cursor-pointer ${
+              registrationMode === 'primary'
+                ? 'bg-[var(--color-ink)] text-[var(--color-white)] shadow-2xs'
+                : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            Primary Patient
+          </button>
+          <button
+            type="button"
+            onClick={() => setRegistrationMode('dependent')}
+            className={`py-1.5 px-3 rounded-[var(--radius-pill)] text-xs font-bold transition-all cursor-pointer ${
+              registrationMode === 'dependent'
+                ? 'bg-[var(--color-ink)] text-[var(--color-white)] shadow-2xs'
+                : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            Family Dependent
+          </button>
+        </div>
+
+        {registrationMode === 'dependent' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/25">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-ink)] mb-1">
+                Primary Guardian *
+              </label>
+              <select
+                name="guardianId"
+                value={formData.guardianId}
+                onChange={handleChange}
+                className="w-full px-3 py-2 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-ink-soft)]/30 text-xs text-[var(--color-ink)]"
+              >
+                {guardians.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} ({g.mrn})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-ink)] mb-1">
+                Relationship
+              </label>
+              <select
+                name="relationship"
+                value={formData.relationship}
+                onChange={handleChange}
+                className="w-full px-3 py-2 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-ink-soft)]/30 text-xs text-[var(--color-ink)]"
+              >
+                <option value="child">Child</option>
+                <option value="spouse">Spouse</option>
+                <option value="parent">Parent</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
           </div>
         )}
 

@@ -81,20 +81,20 @@ export function PatientFolderCard({
     }
   };
 
-  // Status badge colors: Critical = Red, Follow-up = Yellow, Stable = Green
+  // Status badge colors using semantic clinical status tokens
   const getStatusBadge = (status: PatientStatus) => {
     switch (status) {
       case 'Critical':
-        return 'bg-red-600 text-white font-bold shadow-2xs';
+        return 'bg-[var(--color-status-critical)] text-[var(--color-on-primary)] font-bold shadow-2xs';
       case 'Follow-up':
-        return 'bg-yellow-400 text-[var(--color-ink)] font-bold shadow-2xs';
+        return 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)] font-bold shadow-2xs';
       case 'Stable':
-        return 'bg-emerald-600 text-white font-semibold shadow-2xs';
+        return 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)] font-semibold shadow-2xs';
       case 'Needs review':
-        return 'border border-amber-600 text-amber-800 bg-amber-50 font-semibold shadow-2xs';
+        return 'bg-[var(--color-status-info-soft)] text-[var(--color-status-info-ink)] border border-[var(--color-status-info-border)] font-semibold shadow-2xs';
       case 'New':
       default:
-        return 'bg-[var(--color-white)] text-[var(--color-ink)] font-semibold border border-[var(--color-ink-soft)]/30 shadow-2xs';
+        return 'bg-[var(--color-white)] text-[var(--color-ink)] font-semibold border border-[var(--color-border-hairline)] shadow-2xs';
     }
   };
 
@@ -186,14 +186,14 @@ export function PatientFolderCard({
       <div className="absolute top-1 start-2.5 sm:start-3 z-[1] flex items-center gap-1.5 font-mono text-[8px] sm:text-[8.5px] font-bold text-[var(--color-ink)] tracking-tight whitespace-nowrap">
         <span>{patient.mrn}</span>
         {patient.id === 'p-guide-001' && (
-          <span className="px-1.5 py-0.5 rounded-full bg-[var(--color-accent-lemon)] text-[var(--color-ink)] text-[7.5px] font-sans font-extrabold uppercase tracking-wide border border-black/10">
+          <span className="px-1.5 py-0.5 rounded-full bg-[var(--color-accent-neon)] text-[var(--color-ink)] text-[7.5px] font-sans font-extrabold uppercase tracking-wide border border-[var(--color-ink)]/15">
             Guide
           </span>
         )}
       </div>
 
       {/* ── LAYER 2: FRONT POCKET CARD IN GRAY (ref-5 front pocket & clinical data) ── */}
-      <div className="relative mt-6 bg-[var(--color-surface)] rounded-[var(--radius-card)] p-3.5 sm:p-4 shadow-xs border border-[var(--color-ink-soft)]/30 flex flex-col justify-between z-[2] min-h-[168px] transition-all duration-200 group-hover:shadow-md">
+      <div className="relative mt-6 bg-[var(--color-surface)] rounded-[var(--radius-card)] p-3.5 sm:p-4 shadow-xs border border-[var(--color-border-hairline)] flex flex-col justify-between z-[2] min-h-[168px] transition-all duration-200 group-hover:shadow-md group-hover:border-[var(--color-primary-border)]">
         <div>
           {/* Row 1: Avatar, Full Patient Name, and Kebab Menu */}
           <div className="flex items-center justify-between gap-1.5">
@@ -318,6 +318,13 @@ export function PatientFolderCard({
                 {patient.primaryConcern}
               </span>
             </div>
+            {patient.guardianName && (
+              <div className="flex items-center justify-between text-[10px] pt-0.5">
+                <span className="px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-ink-soft)]/30 text-[var(--color-ink)] font-semibold truncate">
+                  {dict.registration.dependentBadge.replace('{name}', patient.guardianName)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

@@ -2,29 +2,36 @@
 name: umbrella-system
 description: Tactile paper-metaphor clinical medical record workspace
 colors:
-  frame: "#E0E0D8"
-  canvas: "#E0E0D8"
-  surface: "#E9ECE5"
-  surfaceRaised: "#F0EFEB"
-  white: "#FCFCFC"
-  textPrimary: "#252D2F"
-  inkMuted: "#8B8D8C"
-  inkSoft: "#B1B1AF"
-  accent: "#E2DFCE"
-  accentNeon: "#EEFF28"
-  recordVisit: "#E9ACA7"
-  statusSuccess: "#8FBF9F"
-  statusWarning: "#D9A45B"
-  statusCritical: "#D98C8C"
-  tabSlate1: "#929693"
-  tabSlate2: "#8D918E"
-  tabSlate3: "#AFB2AD"
-  tabSlate4: "#B8BBB5"
-  surfaceSubtle: "#F0F1EB"
-  surfaceMuted: "#F7F8F2"
-  borderHairline: "#D1D3CB"
-  borderGrid: "#EAECE4"
-  axisLine: "#7F847D"
+  frame: "#D2DBD9"
+  canvas: "#E3E9E7"
+  surface: "#EEF2F1"
+  surfaceRaised: "#F6F8F7"
+  white: "#FCFEFD"
+  textPrimary: "#182426"
+  inkSecondary: "#38484A"
+  inkMuted: "#546466"
+  inkSoft: "#738284"
+  primary: "#0F6B6E"
+  primaryHover: "#0B5658"
+  primarySoft: "#DCEEEF"
+  primaryBorder: "#9CC7C9"
+  onPrimary: "#FCFEFD"
+  accent: "#CFE8E5"
+  accentNeon: "#E6FF33"
+  recordVisit: "#D96B6B"
+  statusSuccess: "#177A56"
+  statusWarning: "#9F5808"
+  statusCritical: "#C43838"
+  statusInfo: "#1C649C"
+  tabSlate1: "#3E5052"
+  tabSlate2: "#485C5E"
+  tabSlate3: "#526769"
+  tabSlate4: "#5D7375"
+  surfaceSubtle: "#F2F5F4"
+  surfaceMuted: "#F8FAFA"
+  borderHairline: "#C2CDCB"
+  borderGrid: "#DCE3E1"
+  axisLine: "#5E6D6F"
 typography:
   display:
     fontFamily: "Inter, -apple-system, sans-serif"
@@ -74,11 +81,12 @@ The Umbrella System visual design embodies an authentic, physical clinical folde
 
 ## Colors
 
-The palette is derived from clinical materials: archival folder paper, slate card dividers, and high-visibility status indicators.
-- **Surface & Canvas**: `canvas` (`#E0E0D8`), `surface` (`#E9ECE5`), `surfaceRaised` (`#F0EFEB`), and `white` (`#FCFCFC`) provide tactile layering without blinding starkness.
-- **Ink & Contrast**: `textPrimary` (`#252D2F`) maintains strict ≥7:1 contrast for clinical legibility, backed by `inkMuted` (`#8B8D8C`) and `inkSoft` (`#B1B1AF`) for secondary metadata and timestamps.
-- **Accents & Stepladder Slate**: `accent` (`#E2DFCE`), `accentNeon` (`#EEFF28`), and stepladder dividers `tabSlate1` (`#929693`) through `tabSlate4` (`#B8BBB5`) structure physical depth.
-- **Clinical Status**: Semantic indicators `statusSuccess` (`#8FBF9F`), `statusWarning` (`#D9A45B`), and `statusCritical` (`#D98C8C`) denote triage stability and acute findings.
+The palette uses a **Clinical Spruce & Mineral Paper** system built in OKLCH with WCAG AA contrast across all clinical surfaces:
+- **Surface & Canvas**: `frame` (`#D2DBD9`), `canvas` (`#E3E9E7`), `surface` (`#EEF2F1`), `surfaceRaised` (`#F6F8F7`), and `white` (`#FCFEFD`) provide crisp mineral-tinted layering without blinding starkness.
+- **Ink & Contrast**: `textPrimary` (`#182426`, >14:1 contrast) and `inkMuted` (`#546466`, ≥5.4:1 contrast on surface) ensure strict legibility for clinical notes, telemetry, and timestamps.
+- **Brand Primary & Accents**: `primary` (`#0F6B6E`) with `onPrimary` (`#FCFEFD`) anchors primary actions and active states; `primarySoft` (`#DCEEEF`) and `accent` (`#CFE8E5`) provide low-chroma highlights; `accentNeon` (`#E6FF33`) is reserved for active timeline milestone nodes and selection highlights.
+- **Stepladder Slate**: `tabSlate1` (`#3E5052`) through `tabSlate4` (`#5D7375`) structure physical depth while maintaining ≥4.9:1 contrast with white tab labels.
+- **Clinical Status**: Semantic triads (`solid`, `soft`, `border`, `ink`) for `statusSuccess` (`#177A56`), `statusWarning` (`#9F5808`), `statusCritical` (`#C43838`), and `statusInfo` (`#1C649C`), plus category tokens (`recordVisit`, `recordMedication`, `recordLab`, `recordImaging`, `recordAllergy`, `recordGenetics`) for timeline and folder wayfinding.
 
 ## Typography
 

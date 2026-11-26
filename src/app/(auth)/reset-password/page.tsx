@@ -43,7 +43,7 @@ export default function ResetPasswordPage() {
               </p>
               <Link
                 href="/login"
-                className="inline-block py-2 px-6 rounded-[var(--radius-pill)] bg-[var(--color-accent)] text-[var(--color-ink)] font-bold text-sm shadow-xs"
+                className="inline-block py-2 px-6 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-sm shadow-xs hover:bg-[var(--color-primary-hover)] transition-colors"
               >
                 {dict.common.back} to {dict.auth.signIn}
               </Link>
@@ -66,7 +66,7 @@ export default function ResetPasswordPage() {
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-[var(--radius-pill)] bg-[var(--color-accent)] text-[var(--color-ink)] font-bold text-sm shadow-xs hover:shadow-sm active:scale-95 transition-all mt-2"
+                className="w-full py-2.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-sm shadow-xs hover:bg-[var(--color-primary-hover)] active:scale-95 transition-all mt-2"
               >
                 {dict.auth.submit}
               </button>

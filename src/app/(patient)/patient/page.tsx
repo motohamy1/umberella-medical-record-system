@@ -30,12 +30,15 @@ import { QuickLogCard } from '@/components/patient/home/QuickLogCard';
 import { MyCarePlanCard } from '@/components/patient/home/MyCarePlanCard';
 import { getDictionary, type Locale } from '@/i18n';
 import { authClient } from '@/lib/auth/client';
-import { Bell, LogOut, User, Globe, ChevronDown, Check } from 'lucide-react';
+import { Bell, LogOut, User, Globe, ChevronDown, Check, Users, Clock, Sparkles } from 'lucide-react';
 import {
   fetchPatientHomeDataAction,
   recordPatientObservationAction,
   recordPatientMedicationTakenAction,
+  fetchPatientQueueTrackerAction,
+  fetchPatientFamilyMembersAction,
 } from '@/data/actions';
+import type { PatientQueueTrackerSnapshot } from '@/modules/registration/types';
 import type { PatientObservationInput } from '@/data/repository';
 import type { Patient, Medication } from '@/data/types';
 
@@ -65,11 +68,17 @@ export default function PatientHomePage() {
   const [carePlanGoal, setCarePlanGoal] = useState<string>(
     'Goal: Maintain fasting blood glucose < 100 mg/dL & BP < 130/80 mmHg'
   );
+  const [familyMembers, setFamilyMembers] = useState<Patient[]>([]);
+  const [queueTracker, setQueueTracker] = useState<PatientQueueTrackerSnapshot | null>(null);
 
   const loadHomeData = useCallback(async (pid: string) => {
     setIsLoading(true);
     try {
-      const data = await fetchPatientHomeDataAction(pid);
+      const [data, queueRes, familyRes] = await Promise.all([
+        fetchPatientHomeDataAction(pid),
+        fetchPatientQueueTrackerAction(pid),
+        fetchPatientFamilyMembersAction(pid),
+      ]);
       if (data) {
         setPatient(data.patient);
         setNextDueMedication(data.nextDueMedication);
@@ -79,6 +88,12 @@ export default function PatientHomePage() {
         setGlucoseReadings(data.glucoseReadings);
         setNextAppointment(data.nextAppointment);
         setCarePlanGoal(data.carePlanGoal);
+      }
+      if (queueRes.success) {
+        setQueueTracker(queueRes.data || null);
+      }
+      if (familyRes.success && familyRes.data && familyRes.data.length > 0) {
+        setFamilyMembers((prev) => (prev.length > familyRes.data!.length ? prev : familyRes.data!));
       }
     } catch (err) {
       console.error('Failed to load patient home data:', err);
@@ -249,7 +264,78 @@ export default function PatientHomePage() {
               </span>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+            <div className="space-y-4 sm:space-y-6">
+              {/* Service 1 Companion Strip: Family Dependent Switcher + Live Virtual Waiting Queue */}
+              <div className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] border border-[var(--color-ink-soft)]/25 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-ink)]">
+                    <Clock className="w-4 h-4" />
+                    <span>{dict.registration.liveWaitingCardTitle}</span>
+                  </div>
+
+                  {queueTracker?.activeBlock ? (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-accent)] font-mono font-bold text-[var(--color-ink)]">
+                        {queueTracker.activeBlock.queueCode}
+                      </span>
+                      <span className="font-bold text-[var(--color-ink)]">
+                        {locale === 'ar' ? queueTracker.clinicNameAr : queueTracker.clinicNameEn}
+                      </span>
+                      <span className="text-[var(--color-ink-muted)]">
+                        ·{' '}
+                        {dict.registration.patientsAhead
+                          .replace('{count}', String(queueTracker.patientsAhead))
+                          .replace('{min}', String(queueTracker.estimatedWaitMin))}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--color-ink-muted)]">
+                      {queueTracker?.nextEligibleSteps?.[0]
+                        ? `${dict.registration.nextEligibleStep}: ${
+                            locale === 'ar'
+                              ? queueTracker.nextEligibleSteps[0].step.labelAr
+                              : queueTracker.nextEligibleSteps[0].step.labelEn
+                          }`
+                        : dict.patientHome.nothingDue}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {familyMembers.length > 1 && (
+                    <div className="flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[var(--color-ink-muted)]" />
+                      {familyMembers.map((member) => (
+                        <button
+                          key={member.id}
+                          type="button"
+                          onClick={() => setPatientId(member.id)}
+                          className={`px-3 py-1 rounded-[var(--radius-pill)] text-xs font-bold border cursor-pointer transition-all ${
+                            patientId === member.id
+                              ? 'bg-[var(--color-ink)] text-[var(--color-white)] border-[var(--color-ink)]'
+                              : 'bg-[var(--color-white)] text-[var(--color-ink)] border-[var(--color-ink-soft)]/30'
+                          }`}
+                        >
+                          {member.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {queueTracker?.nextEligibleSteps?.[0]?.isFreeFollowup && (
+                    <span className="px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-status-success)]/20 text-[var(--color-ink)] text-[11px] font-bold inline-flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      <span>
+                        {locale === 'ar'
+                          ? queueTracker.nextEligibleSteps[0].step.labelAr
+                          : queueTracker.nextEligibleSteps[0].step.labelEn}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
               {/* 1. Next Up Card */}
               <NextUpCard
                 medication={nextDueMedication}
@@ -280,6 +366,7 @@ export default function PatientHomePage() {
                 goal={carePlanGoal}
                 dict={dict.patientHome}
               />
+              </div>
             </div>
           )}
         </main>

@@ -83,7 +83,7 @@ export function NextUpCard({
               type="button"
               onClick={handleLog}
               disabled={isLogging}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--color-accent-neon)] text-[var(--color-ink)] font-bold text-xs sm:text-sm shadow-xs hover:opacity-95 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-xs sm:text-sm shadow-xs hover:bg-[var(--color-primary-hover)] active:scale-95 transition-all cursor-pointer disabled:opacity-50"
               data-testid="log-taken-button"
             >
               <CheckCircle2 className="w-4 h-4 stroke-[2]" />
@@ -93,7 +93,7 @@ export function NextUpCard({
         </div>
       ) : (
         <div className="py-8 flex flex-col items-center justify-center text-center h-full">
-          <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200/60 flex items-center justify-center text-emerald-600 mb-3 shadow-2xs">
+          <div className="w-12 h-12 rounded-full bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] flex items-center justify-center text-[var(--color-status-success-ink)] mb-3 shadow-2xs">
             <CheckCircle2 className="w-6 h-6 stroke-[2]" />
           </div>
           <h4 className="text-base font-bold text-[var(--color-ink)] mb-1">

@@ -4,14 +4,19 @@ import React, { useState, useEffect } from 'react';
 import { clsx } from 'clsx';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, Plus, SlidersHorizontal, Heart, Activity, MessageSquare, FileCode, ShieldCheck, Sparkles, Pill, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Plus, SlidersHorizontal, Heart, Activity, MessageSquare, FileCode, ShieldCheck, Sparkles, Pill, Trash2, CheckCircle2, CalendarClock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { InteractiveTimeline } from '@/components/timeline/InteractiveTimeline';
 import { OverlaySheet } from '@/components/overlays/OverlaySheet';
 import { CommunicationModal } from '@/components/communication/CommunicationModal';
 import { FHIRInteroperabilityModal } from '@/components/fhir/FHIRInteroperabilityModal';
 import { ComplianceCenterModal } from '@/components/compliance/ComplianceCenterModal';
-import { deletePatientAction } from '@/data/actions';
+import {
+  deletePatientAction,
+  fetchPatientQueueTrackerAction,
+  completeConsultationAndAdvanceQueueAction,
+} from '@/data/actions';
+import type { PatientQueueTrackerSnapshot } from '@/modules/registration/types';
 import type {
   Patient,
   CareEvent,
@@ -247,6 +252,41 @@ export function PaperPatientWorkspace({
   const [isComplianceOpen, setIsComplianceOpen] = useState(false);
   const router = useRouter();
   const [isDeletingGuide, setIsDeletingGuide] = useState(false);
+  const [queueTracker, setQueueTracker] = useState<PatientQueueTrackerSnapshot | null>(null);
+  const [isFinishingQueue, setIsFinishingQueue] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPatientQueueTrackerAction(patient.id)
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setQueueTracker(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [patient.id]);
+
+  const handleFinishConsultationFromWorkspace = async () => {
+    if (!queueTracker?.activeBlock) return;
+    setIsFinishingQueue(true);
+    const res = await completeConsultationAndAdvanceQueueAction(
+      queueTracker.activeBlock.id,
+      queueTracker.activeBlock.clinicId,
+      true
+    );
+    setIsFinishingQueue(false);
+    if (res.success && res.data) {
+      const nextActive = res.data.doorQueue.activeBlock;
+      if (nextActive?.patientId && nextActive.patientId !== patient.id) {
+        router.push(`/clinic/patients/${nextActive.patientId}`);
+      } else {
+        router.push('/clinic/schedule');
+      }
+    }
+  };
 
   const handleRemoveGuidePatient = async () => {
     const confirmed = window.confirm(
@@ -498,7 +538,24 @@ export function PaperPatientWorkspace({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {queueTracker?.activeBlock && (
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--color-accent)]/60 border border-[var(--color-ink)]/20 text-xs font-bold text-[var(--color-ink)]">
+                <CalendarClock className="w-3.5 h-3.5" />
+                <span>
+                  {queueTracker.activeBlock.queueCode} · {queueTracker.activeBlock.stepLabelEn}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleFinishConsultationFromWorkspace}
+                  disabled={isFinishingQueue}
+                  className="px-2.5 py-0.5 rounded-full bg-[var(--color-ink)] text-[var(--color-white)] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>{isFinishingQueue ? '...' : 'Finish & Next'}</span>
+                </button>
+              </div>
+            )}
             <span className="hidden md:inline text-xs font-medium text-[var(--color-ink-muted)] px-2.5 py-1 rounded-full bg-white/50">
               Workspace Mode: Clinical View
             </span>
@@ -526,13 +583,13 @@ export function PaperPatientWorkspace({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[var(--color-ink)] text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
               data-testid="compliance-modal-btn"
             >
-              <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2] text-emerald-700" />
+              <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2] text-[var(--color-status-success)]" />
               <span className="hidden sm:inline">Compliance</span>
             </button>
             <button
               type="button"
               onClick={onAddEntry}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--color-ink)] text-white text-xs font-semibold hover:bg-black transition-all shadow-xs active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary-hover)] transition-all shadow-xs active:scale-95 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>New Entry</span>
@@ -544,14 +601,14 @@ export function PaperPatientWorkspace({
         {/* INTERACTIVE GUIDE WALKTHROUGH BANNER (For Sample Patient)                 */}
         {/* ========================================================================= */}
         {patient.id === 'p-guide-001' && (
-          <div className="w-full bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/40 rounded-[20px] p-4 sm:p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="w-full bg-[var(--color-surface)] border border-[var(--color-border-hairline)] rounded-[20px] p-4 sm:p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-2xl bg-[var(--color-accent-lemon)] flex items-center justify-center shrink-0 text-[var(--color-ink)] shadow-2xs">
+              <div className="w-10 h-10 rounded-2xl bg-[var(--color-accent-neon)] flex items-center justify-center shrink-0 text-[var(--color-ink)] shadow-2xs">
                 <Sparkles className="w-5 h-5 text-[var(--color-ink)]" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--color-ink)] text-white text-[10px] font-bold tracking-wider uppercase">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[10px] font-bold tracking-wider uppercase">
                     Interactive Walkthrough
                   </span>
                   <h3 className="font-bold text-sm sm:text-base text-[var(--color-ink)]">
@@ -568,7 +625,7 @@ export function PaperPatientWorkspace({
                 type="button"
                 onClick={handleRemoveGuidePatient}
                 disabled={isDeletingGuide}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition-all shadow-2xs active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--color-status-critical-soft)] hover:opacity-90 text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)] text-xs font-semibold transition-all shadow-2xs active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{isDeletingGuide ? 'Removing...' : 'Remove Sample Folder'}</span>
