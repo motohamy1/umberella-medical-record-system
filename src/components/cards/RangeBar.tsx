@@ -106,7 +106,7 @@ export function RangeBar({
       )}
 
       {/* 5-Zone Hatched Range Bar Track */}
-      <div className="relative w-full h-3 rounded-full bg-[var(--color-surface)] overflow-hidden flex shadow-inner border border-black/5 bg-[repeating-linear-gradient(45deg,rgba(0,0,0,0.03),rgba(0,0,0,0.03)_3px,transparent_3px,transparent_6px)]">
+      <div className="relative w-full h-3 rounded-full bg-[var(--color-surface)] overflow-hidden flex shadow-inner border border-black/5 bg-[repeating-linear-gradient(45deg,oklch(0_0_0_/0.03),oklch(0_0_0_/0.03)_3px,transparent_3px,transparent_6px)]">
         {/* 1. Low zone */}
         <div
           style={{ width: `${lowPercent}%` }}

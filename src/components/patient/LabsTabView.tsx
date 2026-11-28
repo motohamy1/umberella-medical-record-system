@@ -509,8 +509,8 @@ export function LabsTabView({
                   <svg viewBox="0 0 500 160" className="w-full h-40 overflow-visible">
                     <defs>
                       <linearGradient id="bandGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="rgb(16, 185, 129)" stopOpacity="0.15" />
-                        <stop offset="100%" stopColor="rgb(16, 185, 129)" stopOpacity="0.05" />
+                        <stop offset="0%" stopColor="oklch(0.696 0.149 162.48)" stopOpacity="0.15" />
+                        <stop offset="100%" stopColor="oklch(0.696 0.149 162.48)" stopOpacity="0.05" />
                       </linearGradient>
                     </defs>
 
@@ -553,7 +553,7 @@ export function LabsTabView({
                             y1={bandTop}
                             x2={470}
                             y2={bandTop}
-                            stroke="rgb(16, 185, 129)"
+                            stroke="oklch(0.696 0.149 162.48)"
                             strokeWidth="1"
                             strokeDasharray="4 3"
                             strokeOpacity="0.5"
@@ -563,7 +563,7 @@ export function LabsTabView({
                             y1={bandBottom}
                             x2={470}
                             y2={bandBottom}
-                            stroke="rgb(16, 185, 129)"
+                            stroke="oklch(0.696 0.149 162.48)"
                             strokeWidth="1"
                             strokeDasharray="4 3"
                             strokeOpacity="0.5"
