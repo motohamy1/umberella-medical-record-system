@@ -364,29 +364,31 @@ export function VerticalDayTimeline({
   };
 
   const getBlockSurfaceClass = (b: ClinicDayBlock, isSelected: boolean) => {
-    const ring = isSelected ? 'ring-2 ring-[var(--color-ink)] shadow-md z-20' : 'shadow-2xs hover:shadow-xs';
+    const ring = isSelected
+      ? 'ring-2 ring-[var(--color-primary)]/50 shadow-[var(--shadow-lift)] z-20'
+      : 'shadow-2xs hover:shadow-xs';
     if (b.kind === 'break') {
-      return `bg-[var(--color-surface)] border border-dashed border-[var(--color-ink-soft)] text-[var(--color-ink-muted)] ${ring}`;
+      return `bg-[var(--color-surface)] border border-dashed border-[var(--color-border-hairline)] text-[var(--color-ink-muted)] ${ring}`;
     }
     if (b.queueStatus === 'in_progress') {
-      return `bg-[var(--color-accent)] border border-[var(--color-ink)]/40 text-[var(--color-ink)] ${ring}`;
+      return `bg-[var(--color-accent)] border border-[var(--color-primary-border)] text-[var(--color-ink)] ${ring}`;
     }
     if (b.kind === 'urgent') {
-      return `bg-[var(--color-record-visit)]/45 border border-[var(--color-status-critical)] text-[var(--color-ink)] ${ring}`;
+      return `bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-[var(--color-status-critical-ink)] ${ring}`;
     }
     if (b.queueStatus === 'arrived') {
-      return `bg-[var(--color-status-success)]/25 border border-[var(--color-status-success)] text-[var(--color-ink)] ${ring}`;
+      return `bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[var(--color-status-success-ink)] ${ring}`;
     }
     if (b.queueStatus === 'early_arrival') {
-      return `bg-[var(--color-status-warning)]/20 border border-[var(--color-status-warning)] text-[var(--color-ink)] ${ring}`;
+      return `bg-[var(--color-status-warning-soft)] border border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)] ${ring}`;
     }
     if (b.queueStatus === 'completed') {
-      return `bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-[var(--color-ink-muted)] opacity-80 ${ring}`;
+      return `bg-[var(--color-surface)] border border-[var(--color-border-grid)] text-[var(--color-ink-muted)] opacity-85 ${ring}`;
     }
     if (b.kind === 'medical_rep') {
-      return `bg-[var(--color-white)] border border-[var(--color-ink-soft)]/40 text-[var(--color-ink-muted)] ${ring}`;
+      return `bg-[var(--color-surface-muted)] border border-[var(--color-border-grid)] text-[var(--color-ink-muted)] ${ring}`;
     }
-    return `bg-[var(--color-white)] border border-[var(--color-ink-soft)]/35 text-[var(--color-ink)] ${ring}`;
+    return `bg-[var(--color-white)] border border-[var(--color-border-grid)] text-[var(--color-ink)] ${ring}`;
   };
 
   const getStatusChipText = (b: ClinicDayBlock) => {
@@ -444,8 +446,8 @@ export function VerticalDayTimeline({
               className={clsx(
                 'flex flex-col sm:flex-row sm:items-stretch gap-2 sm:gap-3 p-2 rounded-[var(--radius-card)] transition-colors border',
                 isCurrentHour
-                  ? 'bg-[var(--color-white)] border-[var(--color-ink)]/35 shadow-xs'
-                  : 'bg-[var(--color-surface-raised)] border-[var(--color-ink-soft)]/25'
+                  ? 'bg-[var(--color-white)] border-[var(--color-primary-border)] shadow-xs'
+                  : 'bg-[var(--color-surface-raised)] border-[var(--color-border-grid)]'
               )}
               data-testid={`hour-row-${row.hourSlot}`}
             >
@@ -561,10 +563,10 @@ export function VerticalDayTimeline({
                           className={clsx(
                             'relative w-full h-full rounded-[var(--radius-md)] px-2.5 py-1 flex flex-col justify-between select-none overflow-hidden group touch-none',
                             canCustomize ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
-                            sl.isContinuationFromPrev && 'border-s-4 border-s-[var(--color-ink)]',
-                            sl.spillsIntoNextMin > 0 && 'border-e-4 border-e-[var(--color-ink)]',
+                            sl.isContinuationFromPrev && 'border-s-4 border-s-[var(--color-primary)]',
+                            sl.spillsIntoNextMin > 0 && 'border-e-4 border-e-[var(--color-primary)]',
                             isBeingMoved2D
-                              ? 'border-2 border-dashed border-[var(--color-ink)]/70 bg-[var(--color-accent)]/40 opacity-85'
+                              ? 'border-2 border-dashed border-[var(--color-primary)]/70 bg-[var(--color-accent)]/40 opacity-85'
                               : getBlockSurfaceClass(b, isSelected)
                           )}
                           data-testid={`timeline-block-${b.id}`}
