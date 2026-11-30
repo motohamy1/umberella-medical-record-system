@@ -3,16 +3,8 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
-import { homePathForEmail } from '@/lib/auth/role';
+import { STAFF_HOME_PATH } from '@/lib/auth/role';
 
-/**
- * OAuth callback landing page.
- *
- * Neon Auth redirects here with a `neon_auth_session_verifier` query param.
- * The auth middleware (src/proxy.ts) exchanges that verifier for a session
- * cookie before this page renders. We then read the session client-side and
- * route by role. Keeping this client-side avoids prerender/cookies issues.
- */
 export default function AuthCallbackPage() {
   const router = useRouter();
 
@@ -24,7 +16,7 @@ export default function AuthCallbackPage() {
         const { data } = await authClient.getSession();
         if (cancelled) return;
         if (data?.user?.email) {
-          router.replace(homePathForEmail(data.user.email));
+          router.replace(STAFF_HOME_PATH);
           return;
         }
       } catch {

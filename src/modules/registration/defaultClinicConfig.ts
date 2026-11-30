@@ -4,20 +4,21 @@ import type {
   ClinicDayBlock,
   PatientCycleState,
 } from './types';
+import { getCairoDateKey } from '@/lib/timezone';
 
 export function getTodayDateKey(): string {
-  return new Date().toISOString().slice(0, 10);
+  return getCairoDateKey();
 }
 
-export function getDefaultClinics(): ClinicConfig[] {
+export function getDefaultClinics(orgId: string = 'org-demo-main'): ClinicConfig[] {
   return [
     {
-      id: 'clinic-obgyn',
-      orgId: 'org-nile',
-      nameEn: 'Clinic Day Schedule',
-      nameAr: 'جدول العيادة اليومي',
-      specialtyEn: 'Main Clinic',
-      specialtyAr: 'العيادة الرئيسية',
+      id: 'clinic-main',
+      orgId,
+      nameEn: 'Main Clinic',
+      nameAr: 'العيادة الرئيسية',
+      specialtyEn: 'General Practice',
+      specialtyAr: 'عيادة عامة',
       doctorNameEn: 'Attending Physician',
       doctorNameAr: 'الطبيب المعالج',
       startHour: 17,
@@ -29,15 +30,44 @@ export function getDefaultClinics(): ClinicConfig[] {
   ];
 }
 
-export function getDefaultVisitCycleTracks(): VisitCycleTrack[] {
+export function getDefaultVisitCycleTracks(
+  orgId: string = 'org-demo-main',
+  clinicId: string = 'clinic-main'
+): VisitCycleTrack[] {
   return [
     {
-      id: 'track-pregnancy',
-      orgId: 'org-nile',
-      clinicId: 'clinic-obgyn',
-      nameEn: 'Follow-up Track (1 Consult + 2 Free Follow-ups)',
-      nameAr: 'مسار المتابعة (1 كشف + 2 إعادة مجانية)',
+      id: 'track-standard',
+      orgId,
+      clinicId,
+      nameEn: 'Standard Visit (1 Consult + 1 Free Follow-up within 14d)',
+      nameAr: 'مسار الكشف العادي (1 كشف + استشارة مجانية خلال 14 يوم)',
       isDefault: true,
+      steps: [
+        {
+          index: 0,
+          labelEn: 'New Consultation',
+          labelAr: 'كشف جديد',
+          durationMin: 15,
+          feeEgp: 450,
+          maxDaysWindow: null,
+        },
+        {
+          index: 1,
+          labelEn: 'Free Revisit (14d)',
+          labelAr: 'استشارة مجانية (14 يوم)',
+          durationMin: 10,
+          feeEgp: 0,
+          maxDaysWindow: 14,
+        },
+      ],
+    },
+    {
+      id: 'track-followup',
+      orgId,
+      clinicId,
+      nameEn: 'Extended Follow-up (1 Consult + 2 Follow-ups)',
+      nameAr: 'مسار المتابعة الممتد (1 كشف + 2 إعادة)',
+      isDefault: false,
       steps: [
         {
           index: 0,
@@ -65,435 +95,13 @@ export function getDefaultVisitCycleTracks(): VisitCycleTrack[] {
         },
       ],
     },
-    {
-      id: 'track-obgyn-standard',
-      orgId: 'org-nile',
-      clinicId: 'clinic-obgyn',
-      nameEn: 'Standard Visit (1 Consult + 1 Free Follow-up within 14d)',
-      nameAr: 'مسار الكشف العادي (1 كشف + استشارة مجانية خلال 14 يوم)',
-      isDefault: false,
-      steps: [
-        {
-          index: 0,
-          labelEn: 'New Consultation',
-          labelAr: 'كشف جديد',
-          durationMin: 15,
-          feeEgp: 450,
-          maxDaysWindow: null,
-        },
-        {
-          index: 1,
-          labelEn: 'Free Revisit (14d)',
-          labelAr: 'استشارة مجانية (14 يوم)',
-          durationMin: 10,
-          feeEgp: 0,
-          maxDaysWindow: 14,
-        },
-      ],
-    },
   ];
 }
 
 export function getDefaultPatientCycleStates(): PatientCycleState[] {
-  const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
-  const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
-  return [
-    {
-      id: 'pcs-fatma-preg',
-      orgId: 'org-nile',
-      patientId: 'p-002',
-      trackId: 'track-pregnancy',
-      completedStepsInCycle: 1,
-      lastStepCompletedAt: fiveDaysAgo,
-      cycleNumber: 1,
-      updatedAt: fiveDaysAgo,
-    },
-    {
-      id: 'pcs-nour-preg',
-      orgId: 'org-nile',
-      patientId: 'p-007',
-      trackId: 'track-pregnancy',
-      completedStepsInCycle: 2,
-      lastStepCompletedAt: twoDaysAgo,
-      cycleNumber: 1,
-      updatedAt: twoDaysAgo,
-    },
-  ];
+  return [];
 }
 
-export function getDefaultClinicDayBlocks(dateKey: string): ClinicDayBlock[] {
-  const nowIso = new Date().toISOString();
-
-  const makeBlock = (
-    overrides: Partial<ClinicDayBlock> &
-      Pick<
-        ClinicDayBlock,
-        | 'id'
-        | 'hourSlot'
-        | 'startMin'
-        | 'durationMin'
-        | 'patientName'
-        | 'queueCode'
-        | 'stepLabelEn'
-        | 'stepLabelAr'
-        | 'queueStatus'
-      >
-  ): ClinicDayBlock => ({
-    orgId: 'org-nile',
-    clinicId: 'clinic-obgyn',
-    dateKey,
-    kind: 'cycle_step',
-    patientId: null,
-    trackId: 'track-pregnancy',
-    stepIndex: 0,
-    feeEgp: 450,
-    paymentStatus: 'unpaid',
-    createdAt: nowIso,
-    ...overrides,
-  });
-
-  return [
-    // ── 5:00 PM WAVE (17) — 60/60m PACKED (5 appointments, completed) ──
-    makeBlock({
-      id: 'blk-17-1',
-      hourSlot: 17,
-      startMin: 0,
-      durationMin: 15,
-      patientId: 'p-004',
-      patientName: 'أمينة فاروق',
-      queueCode: 'A-01',
-      stepLabelEn: 'Full Consultation',
-      stepLabelAr: 'كشف شامل',
-      queueStatus: 'completed',
-      feeEgp: 500,
-      paymentStatus: 'paid_cash',
-    }),
-    makeBlock({
-      id: 'blk-17-2',
-      hourSlot: 17,
-      startMin: 15,
-      durationMin: 10,
-      patientId: 'p-006',
-      patientName: 'سلمى محمود',
-      queueCode: 'A-02',
-      stepIndex: 1,
-      stepLabelEn: 'Follow-up 1 of 2',
-      stepLabelAr: 'إعادة أولى',
-      queueStatus: 'completed',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-17-3',
-      hourSlot: 17,
-      startMin: 25,
-      durationMin: 15,
-      patientId: 'p-008',
-      patientName: 'ليلى زكي',
-      queueCode: 'A-03',
-      stepLabelEn: 'New Consultation',
-      stepLabelAr: 'كشف جديد',
-      queueStatus: 'completed',
-      feeEgp: 450,
-      paymentStatus: 'paid_cash',
-    }),
-    makeBlock({
-      id: 'blk-17-4',
-      hourSlot: 17,
-      startMin: 40,
-      durationMin: 10,
-      patientName: 'منى عبد الرحمن',
-      queueCode: 'A-04',
-      stepIndex: 1,
-      stepLabelEn: 'Lab Review',
-      stepLabelAr: 'مراجعة تحاليل',
-      queueStatus: 'completed',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-17-5',
-      hourSlot: 17,
-      startMin: 50,
-      durationMin: 10,
-      patientName: 'هدى السعيد',
-      queueCode: 'A-05',
-      stepIndex: 2,
-      stepLabelEn: 'Follow-up 2 of 2',
-      stepLabelAr: 'إعادة ثانية',
-      queueStatus: 'completed',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-
-    // ── 6:00 PM WAVE (18) — 55/60m LIVE CROWDED HOUR (5 slots + 5m gap) ──
-    makeBlock({
-      id: 'blk-18-1',
-      hourSlot: 18,
-      startMin: 0,
-      durationMin: 10,
-      kind: 'break',
-      patientName: 'استراحة صلاة المغرب',
-      queueCode: 'BRK',
-      stepLabelEn: 'Prayer Break',
-      stepLabelAr: 'استراحة صلاة',
-      queueStatus: 'completed',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-18-2',
-      hourSlot: 18,
-      startMin: 10,
-      durationMin: 15,
-      patientId: 'p-002',
-      patientName: 'فاطمة حسن',
-      queueCode: 'B-01',
-      stepIndex: 0,
-      stepLabelEn: 'Full Consultation',
-      stepLabelAr: 'كشف شامل',
-      queueStatus: 'in_progress',
-      feeEgp: 500,
-      paymentStatus: 'paid_cash',
-    }),
-    makeBlock({
-      id: 'blk-18-3',
-      hourSlot: 18,
-      startMin: 25,
-      durationMin: 10,
-      patientId: 'p-007',
-      patientName: 'نور إبراهيم',
-      queueCode: 'B-02',
-      stepIndex: 1,
-      stepLabelEn: 'Follow-up 1 of 2',
-      stepLabelAr: 'إعادة أولى',
-      queueStatus: 'arrived',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-18-4',
-      hourSlot: 18,
-      startMin: 35,
-      durationMin: 10,
-      kind: 'urgent',
-      patientName: 'دينا طارق',
-      queueCode: 'U-01',
-      stepLabelEn: 'Urgent Case',
-      stepLabelAr: 'حالة مستعجلة',
-      queueStatus: 'arrived',
-      feeEgp: 600,
-      paymentStatus: 'paid_wallet',
-    }),
-    makeBlock({
-      id: 'blk-18-5',
-      hourSlot: 18,
-      startMin: 45,
-      durationMin: 10,
-      patientName: 'ياسمين عادل',
-      queueCode: 'B-03',
-      stepIndex: 0,
-      stepLabelEn: 'Quick Consult',
-      stepLabelAr: 'كشف سريع',
-      queueStatus: 'arrived',
-      feeEgp: 450,
-      paymentStatus: 'paid_cash',
-    }),
-
-    // ── 7:00 PM WAVE (19) — 60/60m DENSE PEAK HOUR (5 appointments) ──
-    makeBlock({
-      id: 'blk-19-1',
-      hourSlot: 19,
-      startMin: 0,
-      durationMin: 15,
-      patientName: 'رنا مصطفى',
-      queueCode: 'C-01',
-      stepLabelEn: 'Full Consultation',
-      stepLabelAr: 'كشف شامل',
-      queueStatus: 'early_arrival',
-      feeEgp: 500,
-      paymentStatus: 'paid_cash',
-    }),
-    makeBlock({
-      id: 'blk-19-2',
-      hourSlot: 19,
-      startMin: 15,
-      durationMin: 10,
-      patientName: 'مريم خالد',
-      queueCode: 'C-02',
-      stepIndex: 1,
-      stepLabelEn: 'Follow-up 1 of 2',
-      stepLabelAr: 'إعادة أولى',
-      queueStatus: 'early_arrival',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-19-3',
-      hourSlot: 19,
-      startMin: 25,
-      durationMin: 15,
-      patientName: 'سارة الشناوي',
-      queueCode: 'C-03',
-      stepLabelEn: 'New Consultation',
-      stepLabelAr: 'كشف جديد',
-      queueStatus: 'booked',
-      feeEgp: 450,
-      paymentStatus: 'unpaid',
-    }),
-    makeBlock({
-      id: 'blk-19-4',
-      hourSlot: 19,
-      startMin: 40,
-      durationMin: 10,
-      patientName: 'إنجي سامح',
-      queueCode: 'C-04',
-      stepIndex: 2,
-      stepLabelEn: 'Follow-up 2 of 2',
-      stepLabelAr: 'إعادة ثانية',
-      queueStatus: 'booked',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-19-5',
-      hourSlot: 19,
-      startMin: 50,
-      durationMin: 10,
-      kind: 'medical_rep',
-      patientName: 'مندوب شركة فايزر',
-      queueCode: 'REP-1',
-      stepLabelEn: 'Medical Rep',
-      stepLabelAr: 'مندوب علمي',
-      queueStatus: 'booked',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-
-    // ── 8:00 PM WAVE (20) — 55/60m CROWDED HOUR (5 appointments + 5m gap) ──
-    makeBlock({
-      id: 'blk-20-1',
-      hourSlot: 20,
-      startMin: 0,
-      durationMin: 15,
-      patientName: 'نادية المصري',
-      queueCode: 'D-01',
-      stepLabelEn: 'Full Consultation',
-      stepLabelAr: 'كشف شامل',
-      queueStatus: 'booked',
-      feeEgp: 500,
-      paymentStatus: 'unpaid',
-    }),
-    makeBlock({
-      id: 'blk-20-2',
-      hourSlot: 20,
-      startMin: 15,
-      durationMin: 10,
-      patientName: 'آية شريف',
-      queueCode: 'D-02',
-      stepIndex: 1,
-      stepLabelEn: 'Follow-up',
-      stepLabelAr: 'إعادة متابعة',
-      queueStatus: 'booked',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-20-3',
-      hourSlot: 20,
-      startMin: 25,
-      durationMin: 10,
-      patientName: 'غادة نبيل',
-      queueCode: 'D-03',
-      stepLabelEn: 'Consultation',
-      stepLabelAr: 'كشف جديد',
-      queueStatus: 'booked',
-      feeEgp: 450,
-      paymentStatus: 'paid_wallet',
-    }),
-    makeBlock({
-      id: 'blk-20-4',
-      hourSlot: 20,
-      startMin: 35,
-      durationMin: 10,
-      kind: 'urgent',
-      patientName: 'كريم منصور',
-      queueCode: 'U-02',
-      stepLabelEn: 'Urgent Triage',
-      stepLabelAr: 'طوارئ عاجل',
-      queueStatus: 'booked',
-      feeEgp: 600,
-      paymentStatus: 'unpaid',
-    }),
-    makeBlock({
-      id: 'blk-20-5',
-      hourSlot: 20,
-      startMin: 45,
-      durationMin: 10,
-      patientName: 'نهال أشرف',
-      queueCode: 'D-04',
-      stepIndex: 1,
-      stepLabelEn: 'Lab Review',
-      stepLabelAr: 'مراجعة تحاليل',
-      queueStatus: 'booked',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-
-    // ── 9:00 PM WAVE (21) — 50/60m CLOSING HOUR (4 appointments + 10m gap) ──
-    makeBlock({
-      id: 'blk-21-1',
-      hourSlot: 21,
-      startMin: 0,
-      durationMin: 15,
-      patientName: 'ريهام عبد الله',
-      queueCode: 'E-01',
-      stepLabelEn: 'Full Consultation',
-      stepLabelAr: 'كشف شامل',
-      queueStatus: 'booked',
-      feeEgp: 500,
-      paymentStatus: 'unpaid',
-    }),
-    makeBlock({
-      id: 'blk-21-2',
-      hourSlot: 21,
-      startMin: 15,
-      durationMin: 10,
-      patientName: 'شيماء حسام',
-      queueCode: 'E-02',
-      stepIndex: 1,
-      stepLabelEn: 'Follow-up',
-      stepLabelAr: 'إعادة متابعة',
-      queueStatus: 'booked',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-    makeBlock({
-      id: 'blk-21-3',
-      hourSlot: 21,
-      startMin: 25,
-      durationMin: 15,
-      patientName: 'عبير فتحي',
-      queueCode: 'E-03',
-      stepLabelEn: 'New Consultation',
-      stepLabelAr: 'كشف جديد',
-      queueStatus: 'booked',
-      feeEgp: 450,
-      paymentStatus: 'unpaid',
-    }),
-    makeBlock({
-      id: 'blk-21-4',
-      hourSlot: 21,
-      startMin: 40,
-      durationMin: 10,
-      patientName: 'مها كمال',
-      queueCode: 'E-04',
-      stepIndex: 2,
-      stepLabelEn: 'Follow-up 2 of 2',
-      stepLabelAr: 'إعادة ثانية',
-      queueStatus: 'booked',
-      feeEgp: 0,
-      paymentStatus: 'free_followup',
-    }),
-  ];
+export function getDefaultClinicDayBlocks(_dateKey: string): ClinicDayBlock[] {
+  return [];
 }

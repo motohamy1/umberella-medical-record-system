@@ -37,8 +37,8 @@ export function AIReceptionistDrawer({
       timestamp: 'Live',
       text:
         locale === 'ar'
-          ? `أهلاً بك في ${clinic.nameAr}. أنا مساعد الحجز الذكي، شايف جدول ${clinic.doctorNameAr} لحظة بلحظة. قولي اسم المريضة والوقت المناسب وهحسبلك الدورة تلقائياً!`
-          : `Hello! I'm the smart receptionist for ${clinic.nameEn}. Tell me who you'd like to book (e.g. "Book Fatma Hassan at 7 PM") and I'll auto-resolve their visit cycle & book live.`,
+          ? `أهلاً بك في ${clinic.nameAr}. أنا مساعد الحجز الذكي، شايف جدول ${clinic.doctorNameAr} لحظة بلحظة. قولي اسم المريض والوقت المناسب وهجهزلك الموعد تلقائياً.`
+          : `Hello! I'm the smart receptionist for ${clinic.nameEn}. Tell me who you'd like to book and the preferred time, and I'll check live availability.`,
     },
   ]);
   const [inputText, setInputText] = useState('');

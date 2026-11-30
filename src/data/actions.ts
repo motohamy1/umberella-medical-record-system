@@ -11,7 +11,6 @@ import {
   getPatientVitals,
   getPatientAllergies,
   getPatientLabs,
-  sendPatientInvite,
   createCareEvent,
   createVital,
   getPatientMedications,
@@ -38,19 +37,16 @@ import {
   deleteAllergy,
   getPatientGenetics,
   createGeneticFinding,
-  recordPatientObservation,
-  recordPatientMedicationTaken,
-  getPatientHomeData,
   confirmAndPrescribeOCRItem,
   getPatientMessages,
   sendChatMessage,
   dispatchExternalNotification,
-  type PatientObservationInput,
 } from './repository';
 import { processPrescriptionOCR, type PrescriptionScanResult, type ExtractedPrescriptionItem } from './ocrService';
 import { generateEnsembleAIAnalytics, type EnsembleAIAnalyticsResult } from './aiEnsembleEngine';
 import { generateSignedMediaUrl } from '@/lib/signedAccess';
-import { readStore, writeStore } from './db';
+import { resolveTenantOrgId } from './db';
+import { readMemoryStore as readStore, writeMemoryStore as writeStore } from './memoryFallback';
 import { CreatePatientSchema } from './schemas';
 import type {
   Patient,
@@ -164,10 +160,6 @@ export async function fetchPatientsAction(
   return getPatients(filter, search, limit, offset);
 }
 
-export async function sendPatientInviteAction(patientId: string): Promise<{ success: boolean; inviteToken: string }> {
-  return sendPatientInvite(patientId);
-}
-
 export async function fetchPatientByIdAction(id: string): Promise<Patient | null> {
   return getPatientById(id);
 }
@@ -260,13 +252,13 @@ export async function add30DaysVitalsAction(patientId: string): Promise<{ added:
 
     newVitals.push({
       id: `vit-extra-${Date.now()}-${i}`,
-      orgId: 'org-nile',
+      orgId: await resolveTenantOrgId(),
       patientId,
       metric: 'pressure',
       value: `${sys}/${dia}`,
       unit: 'mmHg',
       measuredAt: dateStr,
-      source: 'patient',
+      source: 'staff',
     });
   }
 
@@ -277,35 +269,36 @@ export async function add30DaysVitalsAction(patientId: string): Promise<{ added:
 
 export async function addRandomVisitAction(patientId: string): Promise<{ success: boolean }> {
   const store = readStore();
+  const orgId = await resolveTenantOrgId();
   const visitId = `vst-extra-${Date.now()}`;
   const now = new Date().toISOString();
 
   const newVisit = {
     id: visitId,
-    orgId: 'org-nile',
+    orgId,
     patientId,
     title: 'Ad-hoc Progress Encounter',
     visitType: 'Follow-up',
-    reason: 'Interim blood pressure and metabolic evaluation',
-    notes: 'Patient attended clinic for scheduled progress assessment. Tolerating therapy.',
+    reason: 'Interim clinical evaluation',
+    notes: 'Patient attended clinic for scheduled progress assessment.',
     status: 'completed',
     stage: 'after',
     occurredAt: now,
     source: 'doctor',
-    createdBy: 'Dr. Tarek',
+    createdBy: 'Attending Physician',
   };
 
   const newCareEvent: CareEvent = {
     id: `ce-extra-${Date.now()}`,
-    orgId: 'org-nile',
+    orgId,
     patientId,
     kind: 'visit',
     occurredAt: now,
     visitId,
     label: newVisit.title,
-    summary: 'Interim blood pressure and metabolic evaluation',
+    summary: 'Interim clinical evaluation',
     source: 'doctor',
-    createdBy: 'Dr. Tarek',
+    createdBy: 'Attending Physician',
   };
 
   store.visits = [newVisit, ...(store.visits || [])];
@@ -784,54 +777,6 @@ export async function createGeneticFindingAction(input: {
   }
 }
 
-/**
- * ============================================================================
- * SLICE S13: PATIENT HOME SERVER ACTIONS (PACK.md §6.7 & §11)
- * ============================================================================
- */
-
-export async function fetchPatientHomeDataAction(patientId: string) {
-  return getPatientHomeData(patientId);
-}
-
-export async function recordPatientObservationAction(
-  input: PatientObservationInput
-): Promise<ActionState<CareEvent>> {
-  try {
-    const event = await recordPatientObservation(input);
-    return {
-      success: true,
-      data: event,
-    };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to record patient observation';
-    return {
-      success: false,
-      error: message,
-    };
-  }
-}
-
-export async function recordPatientMedicationTakenAction(input: {
-  patientId: string;
-  medicationId: string;
-  medicationName: string;
-}): Promise<ActionState<CareEvent>> {
-  try {
-    const event = await recordPatientMedicationTaken(input);
-    return {
-      success: true,
-      data: event,
-    };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to record dose taken';
-    return {
-      success: false,
-      error: message,
-    };
-  }
-}
-
 export async function processPrescriptionOCRAction(params: {
   patientId: string;
   sampleId?: string;
@@ -1005,7 +950,7 @@ export async function checkComplianceGateAction(): Promise<ActionState<Complianc
 
 export async function getPatientConsentsAction(patientId: string): Promise<ActionState<PatientConsentRecord[]>> {
   try {
-    const consents = getPatientConsents(patientId);
+    const consents = await getPatientConsents(patientId);
     return { success: true, data: consents };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : 'Failed to retrieve consents' };
@@ -1018,7 +963,7 @@ export async function updatePatientConsentAction(
   granted: boolean
 ): Promise<ActionState<PatientConsentRecord>> {
   try {
-    const updated = recordPatientConsent(patientId, purpose, granted, 'Clinician');
+    const updated = await recordPatientConsent(patientId, purpose, granted, 'Clinician');
     return { success: true, data: updated };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : 'Failed to update consent' };
@@ -1027,7 +972,7 @@ export async function updatePatientConsentAction(
 
 export async function getAuditLogsAction(patientId?: string): Promise<ActionState<AuditLogEntry[]>> {
   try {
-    const logs = getAuditLogs(patientId);
+    const logs = await getAuditLogs(patientId);
     return { success: true, data: logs };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : 'Failed to retrieve audit trail' };
@@ -1036,7 +981,7 @@ export async function getAuditLogsAction(patientId?: string): Promise<ActionStat
 
 export async function verifyAuditTrailIntegrityAction(): Promise<ActionState<{ isValid: boolean; checkedCount: number; error?: string }>> {
   try {
-    const res = verifyAuditTrailIntegrity();
+    const res = await verifyAuditTrailIntegrity();
     return { success: true, data: res };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : 'Audit integrity check failed' };
@@ -1045,7 +990,7 @@ export async function verifyAuditTrailIntegrityAction(): Promise<ActionState<{ i
 
 export async function generateDSARAction(patientId: string): Promise<ActionState<DataSubjectAccessReport>> {
   try {
-    const report = generateDataSubjectAccessReport(patientId);
+    const report = await generateDataSubjectAccessReport(patientId);
     return { success: true, data: report };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : 'Failed to generate DSAR report' };
@@ -1109,7 +1054,7 @@ import {
   moveDayBlock,
   adjustDayBlockStart,
   borrowFromPreviousHour,
-  checkInAndCollectPayment,
+  checkInBlock,
   startConsultationFromTimeline,
   completeConsultationAndAdvanceQueue,
   overrideQueueWithAudit,
@@ -1122,7 +1067,6 @@ import {
 import type {
   ClinicDayBlock,
   DayBlockKind,
-  PaymentStatus,
   PatientQueueTrackerSnapshot,
   RegistrationHubSnapshot,
   ResolvedCycleStep,
@@ -1170,7 +1114,6 @@ export async function bookSmartTimelineSlotAction(input: {
   trackId?: string;
   customDurationMin?: number;
   customFeeEgp?: number;
-  paymentStatus?: PaymentStatus;
   notes?: string;
   arrivedNow?: boolean;
 }): Promise<ActionState<{ block: ClinicDayBlock; snapshot: RegistrationHubSnapshot }>> {
@@ -1251,13 +1194,12 @@ export async function borrowFromPreviousHourAction(
   }
 }
 
-export async function checkInAndCollectPaymentAction(
+export async function checkInBlockAction(
   blockId: string,
-  paymentStatus: PaymentStatus,
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
-    const data = await checkInAndCollectPayment(blockId, paymentStatus, clinicId);
+    const data = await checkInBlock(blockId, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
     return {

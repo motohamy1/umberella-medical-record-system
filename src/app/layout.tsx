@@ -16,8 +16,8 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: 'Umbrella System — Patient Clinical Workspace',
-  description: 'Dual-sided clinical workspace with a continuous clinical timeline',
+  title: 'Umbrella Clinic Platform',
+  description: 'Digital clinic manager for Egypt — scheduling, live day board, and clinical workspace',
 };
 
 export default function RootLayout({
@@ -26,11 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexArabic.variable}`}>
-      <body className="antialiased">{children}{/* impeccable-live-start */}
-<script src="http://localhost:8400/live.js"></script>
-{/* impeccable-live-end */}
-</body>
+    <html lang="ar" dir="rtl" className={`${inter.variable} ${ibmPlexArabic.variable}`}>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

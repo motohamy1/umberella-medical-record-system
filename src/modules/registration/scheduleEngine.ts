@@ -1,5 +1,5 @@
 import type {
-  CashLedgerSummary,
+  DayOperationsSummary,
   ClinicDayBlock,
   DoorQueueSnapshot,
   FreeHourSegment,
@@ -829,41 +829,29 @@ export function computeSystemDoorQueue(
   };
 }
 
-/**
- * Computes real-time Cash & Free Follow-up reconciliation totals from timeline blocks.
- */
-export function computeCashLedger(blocks: ClinicDayBlock[]): CashLedgerSummary {
-  let paidCashTotal = 0;
-  let paidWalletTotal = 0;
-  let unpaidTotal = 0;
-  let freeFollowupsCount = 0;
+export function computeDaySummary(blocks: ClinicDayBlock[]): DayOperationsSummary {
+  let totalBookedCount = 0;
+  let arrivedCount = 0;
   let completedCount = 0;
+  let freeFollowupsCount = 0;
   let urgentCount = 0;
   let medRepCount = 0;
 
   for (const b of blocks) {
     if (b.queueStatus === 'cancelled' || b.kind === 'break') continue;
+    totalBookedCount++;
+    if (b.queueStatus === 'arrived' || b.queueStatus === 'early_arrival') arrivedCount++;
     if (b.queueStatus === 'completed') completedCount++;
     if (b.kind === 'urgent') urgentCount++;
     if (b.kind === 'medical_rep') medRepCount++;
-
-    if (b.paymentStatus === 'free_followup' || b.feeEgp === 0) {
-      if (b.kind === 'cycle_step') freeFollowupsCount++;
-    } else if (b.paymentStatus === 'paid_cash') {
-      paidCashTotal += b.feeEgp;
-    } else if (b.paymentStatus === 'paid_wallet') {
-      paidWalletTotal += b.feeEgp;
-    } else if (b.paymentStatus === 'unpaid') {
-      unpaidTotal += b.feeEgp;
-    }
+    if (b.kind === 'cycle_step' && b.feeEgp === 0) freeFollowupsCount++;
   }
 
   return {
-    paidCashTotal,
-    paidWalletTotal,
-    unpaidTotal,
-    freeFollowupsCount,
+    totalBookedCount,
+    arrivedCount,
     completedCount,
+    freeFollowupsCount,
     urgentCount,
     medRepCount,
   };
@@ -950,7 +938,6 @@ export function parseAndApplyTimelineCommand(
       stepLabelAr: `استراحة (${dur} د)`,
       queueStatus: 'completed',
       feeEgp: 0,
-      paymentStatus: 'free_followup',
       createdAt: new Date().toISOString(),
     };
 
@@ -972,7 +959,7 @@ export function parseAndApplyTimelineCommand(
 
     const urgentBlk: ClinicDayBlock = {
       id: `blk-urg-${Date.now()}`,
-      orgId: 'org-nile',
+      orgId: blocks[0]?.orgId || 'org-demo-main',
       clinicId,
       dateKey,
       hourSlot: targetHour,
@@ -987,7 +974,6 @@ export function parseAndApplyTimelineCommand(
       stepLabelAr: 'كشف مستعجل / طوارئ',
       queueStatus: 'arrived',
       feeEgp: 650,
-      paymentStatus: 'paid_cash',
       createdAt: new Date().toISOString(),
     };
 

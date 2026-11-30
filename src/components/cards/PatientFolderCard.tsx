@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import Folder from '@/components/ui/Folder';
 import type { Patient, PatientStatus } from '@/data/types';
-import { deletePatientAction, sendPatientInviteAction } from '@/data/actions';
+import { deletePatientAction } from '@/data/actions';
 import { getDictionary, type Locale } from '@/i18n';
 
 export interface PatientFolderCardProps {
@@ -60,7 +60,6 @@ export function PatientFolderCard({
   const router = useRouter();
   const dict = getDictionary(locale);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [inviteSent, setInviteSent] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -81,19 +80,6 @@ export function PatientFolderCard({
       onOpenWorkspace(patient.id);
     } else {
       router.push(`/clinic/patients/${patient.id}`);
-    }
-  };
-
-  const handleSendInvite = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      const res = await sendPatientInviteAction(patient.id);
-      if (res.success) {
-        setInviteSent(true);
-        setTimeout(() => setIsMenuOpen(false), 800);
-      }
-    } catch (err) {
-      console.error('Failed to send invite:', err);
     }
   };
 
@@ -321,27 +307,6 @@ export function PatientFolderCard({
                   <ArrowUpRight className="w-3.5 h-3.5 text-[var(--color-ink-muted)]" />
                   <span>{dict.folder.openWorkspace}</span>
                 </button>
-
-                {!patient.userId && (
-                  <button
-                    type="button"
-                    onClick={handleSendInvite}
-                    className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
-                  >
-                    {inviteSent ? (
-                      <Check className="w-3.5 h-3.5 text-[var(--color-status-success)]" />
-                    ) : (
-                      <Send className="w-3.5 h-3.5 text-[var(--color-ink-muted)]" />
-                    )}
-                    <span>
-                      {inviteSent
-                        ? locale === 'ar'
-                          ? 'تم إرسال الدعوة'
-                          : 'Invite sent'
-                        : dict.folder.sendInvite}
-                    </span>
-                  </button>
-                )}
 
                 <div className="my-1 border-t border-[var(--color-border-grid)]" />
 

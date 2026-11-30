@@ -14,6 +14,7 @@ import { PatientsWorkspace } from '@/components/clinic/PatientsWorkspace';
 import { SmartIntakeWorkspace } from '@/components/clinic/SmartIntakeWorkspace';
 import { authClient } from '@/lib/auth/client';
 import type { Locale } from '@/i18n';
+import { applyDocumentLocale, getClientLocale, setClientLocale } from '@/i18n/client';
 import {
   deletePatientAction,
   fetchClinicStatsAction,
@@ -40,6 +41,11 @@ function UnifiedClinicShell() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [locale, setLocale] = useState<Locale>('ar');
+  useEffect(() => {
+    const saved = getClientLocale();
+    setLocale(saved);
+    applyDocumentLocale(saved);
+  }, []);
   const activeTab = parseTabParam(searchParams.get('tab'));
 
   const handleTabChange = (tab: ClinicTabId) => {
@@ -173,7 +179,11 @@ function UnifiedClinicShell() {
           activeTab={activeTab}
           onTabChange={handleTabChange}
           locale={locale}
-          onToggleLocale={() => setLocale((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+          onToggleLocale={() => {
+            const next: Locale = locale === 'ar' ? 'en' : 'ar';
+            setLocale(next);
+            setClientLocale(next);
+          }}
           doctorDisplayName={doctorDisplayName}
           doctorEmail={sessionUser?.email ?? undefined}
           doctorAvatarUrl={sessionUser?.image ?? undefined}

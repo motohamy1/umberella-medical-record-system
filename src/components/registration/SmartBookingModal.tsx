@@ -10,7 +10,6 @@ import type { Patient } from '@/data/types';
 import type {
   ClinicConfig,
   DayBlockKind,
-  PaymentStatus,
   RegistrationHubSnapshot,
   ResolvedCycleStep,
   VisitCycleTrack,
@@ -54,7 +53,6 @@ export function SmartBookingModal({
   const [durationMin, setDurationMin] = useState<number>(15);
   const [feeEgp, setFeeEgp] = useState<number>(450);
   const [arrivedNow, setArrivedNow] = useState<boolean>(false);
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('unpaid');
   const [notes, setNotes] = useState<string>('');
   const [resolvedCycle, setResolvedCycle] = useState<ResolvedCycleStep | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -70,7 +68,6 @@ export function SmartBookingModal({
       setResolvedCycle(res.data);
       setDurationMin(res.data.step.durationMin);
       setFeeEgp(res.data.step.feeEgp);
-      setPaymentStatus(res.data.step.feeEgp === 0 ? 'free_followup' : 'unpaid');
     });
     return () => {
       cancelled = true;
@@ -86,15 +83,12 @@ export function SmartBookingModal({
     if (nextKind === 'urgent') {
       setDurationMin(15);
       setFeeEgp(650);
-      setPaymentStatus('paid_cash');
     } else if (nextKind === 'medical_rep') {
       setDurationMin(5);
       setFeeEgp(0);
-      setPaymentStatus('free_followup');
     } else if (nextKind === 'break') {
       setDurationMin(15);
       setFeeEgp(0);
-      setPaymentStatus('free_followup');
     }
   };
 
@@ -113,7 +107,6 @@ export function SmartBookingModal({
       trackId: kind === 'cycle_step' ? trackId : undefined,
       customDurationMin: durationMin,
       customFeeEgp: feeEgp,
-      paymentStatus,
       notes: notes.trim() || undefined,
       arrivedNow,
     });
@@ -312,9 +305,9 @@ export function SmartBookingModal({
           </div>
         </div>
 
-        {/* Check-in now + Cash status */}
+        {/* Check-in now */}
         {kind !== 'break' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div className="pt-1">
             <label className="flex items-center gap-2 text-xs font-semibold text-[var(--color-ink)] cursor-pointer bg-[var(--color-surface)] px-3 py-2 rounded-[var(--radius-pill)]">
               <input
                 type="checkbox"
@@ -324,17 +317,6 @@ export function SmartBookingModal({
               />
               <span>{reg.confirmArrival}</span>
             </label>
-
-            <select
-              value={paymentStatus}
-              onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-              className="px-3 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-xs text-[var(--color-ink)]"
-            >
-              <option value="unpaid">{reg.unpaid}</option>
-              <option value="paid_cash">{reg.paidCash}</option>
-              <option value="paid_wallet">{reg.paidWallet}</option>
-              <option value="free_followup">{reg.freeFollowup}</option>
-            </select>
           </div>
         )}
 

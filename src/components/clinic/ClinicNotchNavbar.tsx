@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
 import {
@@ -159,6 +160,42 @@ export function ClinicNotchNavbar({
                 <MessageSquare className="w-3.5 h-3.5 text-[var(--color-ink-muted)]" />
                 <span>{dict.doctorMenu.communication}</span>
               </button>
+              <Link
+                href="/onboarding"
+                onClick={() => setIsDoctorMenuOpen(false)}
+                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
+                role="menuitem"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <span>{dict.onboarding.pageTitle}</span>
+              </Link>
+              <Link
+                href="/clinic/inbox"
+                onClick={() => setIsDoctorMenuOpen(false)}
+                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
+                role="menuitem"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <span>{dict.inbox.pageTitle}</span>
+              </Link>
+              <Link
+                href="/clinic/board"
+                onClick={() => setIsDoctorMenuOpen(false)}
+                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
+                role="menuitem"
+              >
+                <Users className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <span>{dict.board.pageTitle}</span>
+              </Link>
+              <Link
+                href="/clinic/settings"
+                onClick={() => setIsDoctorMenuOpen(false)}
+                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
+                role="menuitem"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <span>{dict.settings.pageTitle}</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => setIsDoctorMenuOpen(false)}

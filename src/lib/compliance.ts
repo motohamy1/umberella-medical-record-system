@@ -1,21 +1,5 @@
-/**
- * compliance.ts — Phase L8: Security, Egypt PDPL Law 151/2020 Compliance Hardening & Audit Trail
- * Specification: docs/PACK.md §11 (Phase L8), D10 (Compliance Gate), Egypt Law 151 of 2020.
- *
- * Implements:
- * 1. D10 Production Compliance Gate (Sovereign Residency, DPO Registry, Consent Mandate)
- * 2. Patient Consent Lifecycle under Law 151/2020 (Explicit Consent, Revocation, DSAR Art. 12/13)
- * 3. Tamper-Evident SHA-256 Audit Trail for all PHI access and mutations
- * 4. Sensitive Data Masking & Redaction (Egyptian National ID, Phone, De-identification)
- */
-
 import crypto from 'node:crypto';
-import { readStore, writeStore } from '@/data/db';
-import type { ProvenanceSource } from '@/data/types';
-
-/* ========================================================================= */
-/* 1. Types & Interfaces                                                     */
-/* ========================================================================= */
+import { getDb, resolveTenantOrgId } from '@/data/db';
 
 export type ConsentPurpose =
   | 'treatment'
@@ -32,7 +16,7 @@ export interface PatientConsentRecord {
   grantedAt: string;
   revokedAt?: string | null;
   collectedBy: string;
-  legalBasis: string; // e.g. "Egypt PDPL Law 151/2020 Art. 5 (Explicit Consent)"
+  legalBasis: string;
 }
 
 export interface AuditLogEntry {
@@ -75,19 +59,9 @@ export interface DataSubjectAccessReport {
   summary: string;
 }
 
-/* ========================================================================= */
-/* 2. D10 Compliance Gate (Egypt PDPL Law 151/2020)                          */
-/* ========================================================================= */
-
-/**
- * Checks whether the environment meets the legal requirements of Egypt PDPL Law 151/2020 (D10)
- * before real patient data can be safely processed.
- */
 export function checkProductionComplianceGate(env = process.env.NODE_ENV): ComplianceGateStatus {
   const issues: string[] = [];
 
-  // In production, Egypt PDPL requires sensitive health data to be hosted locally
-  // or under an approved cross-border agreement (Art. 14 & 16)
   const hostingRegion = process.env.EGYPT_SOVEREIGN_REGION || 'eg-cairo-1';
   const isSovereignRegion = hostingRegion.startsWith('eg-') || hostingRegion === 'local-onprem';
 
@@ -95,14 +69,12 @@ export function checkProductionComplianceGate(env = process.env.NODE_ENV): Compl
     issues.push('Non-compliant hosting region: Medical data must reside in Egyptian sovereign boundary (Art. 14).');
   }
 
-  // DPO appointment check (Art. 8)
   const dpoContact = process.env.DPO_CONTACT !== undefined ? process.env.DPO_CONTACT : 'dpo@umbrella.health.eg';
   const dpoRegistered = Boolean(dpoContact && dpoContact.includes('@'));
   if (!dpoRegistered && env === 'production') {
     issues.push('Data Protection Officer (DPO) is not registered with Egyptian Data Protection Center (Art. 8).');
   }
 
-  // Cross-border outbound data transfer lock (Art. 16)
   const crossBorderTransferBlocked = process.env.ALLOW_CROSS_BORDER !== 'true';
 
   return {
@@ -118,76 +90,66 @@ export function checkProductionComplianceGate(env = process.env.NODE_ENV): Compl
   };
 }
 
-/* ========================================================================= */
-/* 3. Patient Consent Lifecycle (Egypt Law 151/2020 Art. 3, 5, 12)           */
-/* ========================================================================= */
-
-/**
- * Check if active, unrevoked consent exists for a specific processing purpose.
- */
-export function verifyPatientConsent(patientId: string, purpose: ConsentPurpose): boolean {
-  const store = readStore();
-  const consents = (store as any).patientConsents || [];
-  
-  const record = consents.find(
-    (c: PatientConsentRecord) => c.patientId === patientId && c.purpose === purpose
-  );
-
-  // Default to true for standard clinical treatment if patient exists
-  if (!record && purpose === 'treatment') {
-    return true;
+export async function verifyPatientConsent(
+  patientId: string,
+  purpose: ConsentPurpose
+): Promise<boolean> {
+  const db = getDb();
+  if (!db) {
+    return purpose === 'treatment';
   }
+  const rows = (await db`
+    SELECT status, revoked_at
+    FROM compliance_consents
+    WHERE patient_id = ${patientId} AND purpose = ${purpose}
+    LIMIT 1
+  `) as Array<{ status: string; revoked_at: string | null }>;
 
-  return Boolean(record && record.granted && !record.revokedAt);
+  if (rows.length === 0) {
+    return purpose === 'treatment';
+  }
+  return rows[0].status === 'granted' && !rows[0].revoked_at;
 }
 
-/**
- * Record or update patient consent (including Art. 12 Right of Revocation)
- */
-export function recordPatientConsent(
+export async function recordPatientConsent(
   patientId: string,
   purpose: ConsentPurpose,
   granted: boolean,
-  collectedBy = 'Staff Receptionist'
-): PatientConsentRecord {
-  const store = readStore();
-  if (!(store as any).patientConsents) {
-    (store as any).patientConsents = [];
-  }
-
-  const existingIndex = (store as any).patientConsents.findIndex(
-    (c: PatientConsentRecord) => c.patientId === patientId && c.purpose === purpose
-  );
-
+  collectedBy = 'Clinic Staff'
+): Promise<PatientConsentRecord> {
   const now = new Date().toISOString();
-  let record: PatientConsentRecord;
+  const id = `cst-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const legalBasis = 'Egypt PDPL Law 151/2020 Art. 5 (Explicit Patient Consent)';
+  const status = granted ? 'granted' : 'revoked';
 
-  if (existingIndex >= 0) {
-    record = {
-      ...(store as any).patientConsents[existingIndex],
-      granted,
-      revokedAt: granted ? null : now,
-      collectedBy,
-    };
-    (store as any).patientConsents[existingIndex] = record;
-  } else {
-    record = {
-      id: `cst-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      patientId,
-      purpose,
-      granted,
-      grantedAt: now,
-      revokedAt: granted ? null : now,
-      collectedBy,
-      legalBasis: 'Egypt PDPL Law 151/2020 Art. 5 (Explicit Patient Consent)',
-    };
-    (store as any).patientConsents.push(record);
+  const db = getDb();
+  if (db) {
+    const orgId = await resolveTenantOrgId();
+    await db`
+      INSERT INTO compliance_consents (id, org_id, patient_id, purpose, status, legal_basis, granted_at, revoked_at, notes, updated_at)
+      VALUES (${id}, ${orgId}, ${patientId}, ${purpose}, ${status}, ${legalBasis}, ${granted ? now : null}, ${granted ? null : now}, ${collectedBy}, NOW())
+      ON CONFLICT (org_id, patient_id, purpose)
+      DO UPDATE SET
+        status = EXCLUDED.status,
+        granted_at = COALESCE(EXCLUDED.granted_at, compliance_consents.granted_at),
+        revoked_at = EXCLUDED.revoked_at,
+        notes = EXCLUDED.notes,
+        updated_at = NOW()
+    `;
   }
 
-  writeStore(store);
+  const record: PatientConsentRecord = {
+    id,
+    patientId,
+    purpose,
+    granted,
+    grantedAt: now,
+    revokedAt: granted ? null : now,
+    collectedBy,
+    legalBasis,
+  };
 
-  // Record audit log for consent modification
-  recordAuditLog({
+  await recordAuditLog({
     actorId: collectedBy,
     actorRole: 'staff',
     action: 'CONSENT_CHANGE',
@@ -200,18 +162,36 @@ export function recordPatientConsent(
   return record;
 }
 
-/**
- * Retrieve all consent records for a given patient.
- */
-export function getPatientConsents(patientId: string): PatientConsentRecord[] {
-  const store = readStore();
-  const consents = (store as any).patientConsents || [];
-  return consents.filter((c: PatientConsentRecord) => c.patientId === patientId);
-}
+export async function getPatientConsents(patientId: string): Promise<PatientConsentRecord[]> {
+  const db = getDb();
+  if (!db) return [];
+  const rows = (await db`
+    SELECT id, patient_id, purpose, status, legal_basis, granted_at, revoked_at, notes
+    FROM compliance_consents
+    WHERE patient_id = ${patientId}
+    ORDER BY updated_at DESC
+  `) as Array<{
+    id: string;
+    patient_id: string;
+    purpose: ConsentPurpose;
+    status: string;
+    legal_basis: string;
+    granted_at: string | null;
+    revoked_at: string | null;
+    notes: string | null;
+  }>;
 
-/* ========================================================================= */
-/* 4. Tamper-Evident SHA-256 Audit Trail                                     */
-/* ========================================================================= */
+  return rows.map((r) => ({
+    id: r.id,
+    patientId: r.patient_id,
+    purpose: r.purpose,
+    granted: r.status === 'granted' && !r.revoked_at,
+    grantedAt: r.granted_at ? new Date(r.granted_at).toISOString() : new Date().toISOString(),
+    revokedAt: r.revoked_at ? new Date(r.revoked_at).toISOString() : null,
+    collectedBy: r.notes || 'Clinic Staff',
+    legalBasis: r.legal_basis,
+  }));
+}
 
 const GENESIS_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
@@ -220,10 +200,7 @@ function computeAuditHash(entry: Omit<AuditLogEntry, 'hash'>): string {
   return crypto.createHash('sha256').update(data).digest('hex');
 }
 
-/**
- * Append an immutable, hash-chained audit log entry for any PHI event.
- */
-export function recordAuditLog(params: {
+export async function recordAuditLog(params: {
   actorId: string;
   actorRole: string;
   action: AuditLogEntry['action'];
@@ -233,14 +210,22 @@ export function recordAuditLog(params: {
   patientMrn?: string | null;
   details: string;
   ipAddress?: string;
-}): AuditLogEntry {
-  const store = readStore();
-  if (!(store as any).auditLogs) {
-    (store as any).auditLogs = [];
-  }
+}): Promise<AuditLogEntry> {
+  const db = getDb();
+  let prevHash = GENESIS_HASH;
+  const orgId = db ? await resolveTenantOrgId() : 'org-demo-main';
 
-  const logs: AuditLogEntry[] = (store as any).auditLogs;
-  const prevHash = logs.length > 0 ? logs[logs.length - 1].hash : GENESIS_HASH;
+  if (db) {
+    const lastRows = (await db`
+      SELECT hash FROM compliance_audit_logs
+      WHERE org_id = ${orgId}
+      ORDER BY timestamp DESC, id DESC
+      LIMIT 1
+    `) as Array<{ hash: string }>;
+    if (lastRows[0]?.hash) {
+      prevHash = lastRows[0].hash;
+    }
+  }
 
   const id = `aud-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const timestamp = new Date().toISOString();
@@ -261,85 +246,161 @@ export function recordAuditLog(params: {
   };
 
   const hash = computeAuditHash(entryCandidate);
-  const newEntry: AuditLogEntry = {
-    ...entryCandidate,
-    hash,
-  };
+  const newEntry: AuditLogEntry = { ...entryCandidate, hash };
 
-  logs.push(newEntry);
-  writeStore(store);
+  if (db) {
+    await db`
+      INSERT INTO compliance_audit_logs (
+        id, org_id, timestamp, actor_id, actor_role, action,
+        resource_type, resource_id, patient_id, details, metadata, prev_hash, hash
+      )
+      VALUES (
+        ${id}, ${orgId}, ${timestamp}, ${params.actorId}, ${params.actorRole}, ${params.action},
+        ${params.resourceType}, ${params.resourceId}, ${params.patientId || null},
+        ${params.details}, ${JSON.stringify({ patientMrn: params.patientMrn || null, ipAddress: entryCandidate.ipAddress })}::jsonb,
+        ${prevHash}, ${hash}
+      )
+    `;
+  }
 
   return newEntry;
 }
 
-/**
- * Verify integrity of the audit log hash chain to ensure no records have been altered or deleted.
- */
-export function verifyAuditTrailIntegrity(): { isValid: boolean; checkedCount: number; error?: string } {
-  const store = readStore();
-  const logs: AuditLogEntry[] = (store as any).auditLogs || [];
+export async function verifyAuditTrailIntegrity(): Promise<{
+  isValid: boolean;
+  checkedCount: number;
+  error?: string;
+}> {
+  const db = getDb();
+  if (!db) return { isValid: true, checkedCount: 0 };
 
-  if (logs.length === 0) {
+  const orgId = await resolveTenantOrgId();
+  const rows = (await db`
+    SELECT id, timestamp, actor_id, actor_role, action, resource_type, resource_id,
+           patient_id, details, prev_hash, hash
+    FROM compliance_audit_logs
+    WHERE org_id = ${orgId}
+    ORDER BY timestamp ASC, id ASC
+  `) as Array<{
+    id: string;
+    timestamp: string;
+    actor_id: string;
+    actor_role: string;
+    action: AuditLogEntry['action'];
+    resource_type: string;
+    resource_id: string;
+    patient_id: string | null;
+    details: string;
+    prev_hash: string;
+    hash: string;
+  }>;
+
+  if (rows.length === 0) {
     return { isValid: true, checkedCount: 0 };
   }
 
   let expectedPrevHash = GENESIS_HASH;
-
-  for (let i = 0; i < logs.length; i++) {
-    const entry = logs[i];
-
-    if (entry.prevHash !== expectedPrevHash) {
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.prev_hash !== expectedPrevHash) {
       return {
         isValid: false,
         checkedCount: i,
-        error: `Broken hash chain at entry index ${i} (ID: ${entry.id}). Expected prevHash ${expectedPrevHash}, found ${entry.prevHash}`,
+        error: `Broken hash chain at entry index ${i} (ID: ${r.id}).`,
       };
     }
-
-    const { hash, ...candidate } = entry;
+    const candidate: Omit<AuditLogEntry, 'hash'> = {
+      id: r.id,
+      timestamp: new Date(r.timestamp).toISOString(),
+      actorId: r.actor_id,
+      actorRole: r.actor_role,
+      action: r.action,
+      resourceType: r.resource_type,
+      resourceId: r.resource_id,
+      patientId: r.patient_id,
+      details: r.details,
+      prevHash: r.prev_hash,
+    };
     const computed = computeAuditHash(candidate);
-    if (computed !== hash) {
+    if (computed !== r.hash) {
       return {
         isValid: false,
         checkedCount: i,
-        error: `Hash mismatch at entry index ${i} (ID: ${entry.id}). Expected ${hash}, computed ${computed}`,
+        error: `Hash mismatch at entry index ${i} (ID: ${r.id}).`,
       };
     }
-
-    expectedPrevHash = hash;
+    expectedPrevHash = r.hash;
   }
 
-  return { isValid: true, checkedCount: logs.length };
+  return { isValid: true, checkedCount: rows.length };
 }
 
-/**
- * Query audit logs filtered by patient or action.
- */
-export function getAuditLogs(patientId?: string, limit = 50): AuditLogEntry[] {
-  const store = readStore();
-  const logs: AuditLogEntry[] = (store as any).auditLogs || [];
+export async function getAuditLogs(patientId?: string, limit = 50): Promise<AuditLogEntry[]> {
+  const db = getDb();
+  if (!db) return [];
 
-  let filtered = [...logs];
-  if (patientId) {
-    filtered = filtered.filter((l) => l.patientId === patientId);
+  const orgId = await resolveTenantOrgId();
+  const rows = (patientId
+    ? await db`
+        SELECT id, timestamp, actor_id, actor_role, action, resource_type, resource_id,
+               patient_id, details, prev_hash, hash
+        FROM compliance_audit_logs
+        WHERE org_id = ${orgId} AND patient_id = ${patientId}
+        ORDER BY timestamp DESC
+        LIMIT ${limit}
+      `
+    : await db`
+        SELECT id, timestamp, actor_id, actor_role, action, resource_type, resource_id,
+               patient_id, details, prev_hash, hash
+        FROM compliance_audit_logs
+        WHERE org_id = ${orgId}
+        ORDER BY timestamp DESC
+        LIMIT ${limit}
+      `) as Array<{
+    id: string;
+    timestamp: string;
+    actor_id: string;
+    actor_role: string;
+    action: AuditLogEntry['action'];
+    resource_type: string;
+    resource_id: string;
+    patient_id: string | null;
+    details: string;
+    prev_hash: string;
+    hash: string;
+  }>;
+
+  return rows.map((r) => ({
+    id: r.id,
+    timestamp: new Date(r.timestamp).toISOString(),
+    actorId: r.actor_id,
+    actorRole: r.actor_role,
+    action: r.action,
+    resourceType: r.resource_type,
+    resourceId: r.resource_id,
+    patientId: r.patient_id,
+    details: r.details,
+    prevHash: r.prev_hash,
+    hash: r.hash,
+  }));
+}
+
+export async function generateDataSubjectAccessReport(
+  patientId: string
+): Promise<DataSubjectAccessReport> {
+  const db = getDb();
+  let patient: { mrn?: string; name?: string } | null = null;
+  if (db) {
+    const rows = (await db`
+      SELECT mrn, name FROM patients WHERE id = ${patientId} LIMIT 1
+    `) as Array<{ mrn: string; name: string }>;
+    patient = rows[0] || null;
   }
 
-  return filtered.reverse().slice(0, limit);
-}
-
-/* ========================================================================= */
-/* 5. Data Subject Access Report (Egypt Law 151/2020 Art. 12 & 13)           */
-/* ========================================================================= */
-
-/**
- * Generate a DSAR (Data Subject Access Request) report for a patient.
- */
-export function generateDataSubjectAccessReport(patientId: string): DataSubjectAccessReport {
-  const store = readStore();
-  const patient = (store.patients || []).find((p: any) => p.id === patientId);
-
-  const consents = getPatientConsents(patientId);
-  const patientLogs = getAuditLogs(patientId, 100);
+  const [consents, patientLogs] = await Promise.all([
+    getPatientConsents(patientId),
+    getAuditLogs(patientId, 100),
+  ]);
 
   const recentAccessors = patientLogs.slice(0, 5).map((l) => ({
     actorRole: l.actorRole,
@@ -347,9 +408,8 @@ export function generateDataSubjectAccessReport(patientId: string): DataSubjectA
     timestamp: l.timestamp,
   }));
 
-  // Record an audit entry that DSAR was generated
-  recordAuditLog({
-    actorId: 'Patient DPO System',
+  await recordAuditLog({
+    actorId: 'Clinic Compliance System',
     actorRole: 'compliance',
     action: 'EXPORT',
     resourceType: 'DSAR',
@@ -368,18 +428,10 @@ export function generateDataSubjectAccessReport(patientId: string): DataSubjectA
     activeConsents: consents,
     accessAuditCount: patientLogs.length,
     recentAccessors,
-    summary: `Complete legal record of processing activities, access audit events, and consent status.`,
+    summary: 'Complete legal record of processing activities, access audit events, and consent status.',
   };
 }
 
-/* ========================================================================= */
-/* 6. Sensitive Data Masking & Redaction Utilities                           */
-/* ========================================================================= */
-
-/**
- * Masks Egyptian National ID number (14 digits) keeping first 3 and last 3 digits.
- * e.g. 29010151234567 -> 290********567
- */
 export function maskNationalId(nationalId: string): string {
   if (!nationalId || nationalId.length < 6) return '***';
   const prefix = nationalId.slice(0, 3);
@@ -388,10 +440,6 @@ export function maskNationalId(nationalId: string): string {
   return `${prefix}${maskedMiddle}${suffix}`;
 }
 
-/**
- * Masks phone numbers for display in unauthorized contexts.
- * e.g. +20 100 123 4567 -> +20 100 *** *567
- */
 export function maskPhoneNumber(phone: string): string {
   if (!phone) return '';
   const clean = phone.trim();
@@ -401,10 +449,6 @@ export function maskPhoneNumber(phone: string): string {
   return `${prefix} *** *${suffix}`;
 }
 
-/**
- * Redacts a full name for de-identified research or analytics.
- * e.g. "Ahmed Mansour" -> "A**** M******"
- */
 export function redactPatientName(name: string): string {
   if (!name) return '';
   return name

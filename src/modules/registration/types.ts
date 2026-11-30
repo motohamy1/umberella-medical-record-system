@@ -70,8 +70,6 @@ export type QueueDoorStatus =
   | 'completed'
   | 'cancelled';
 
-export type PaymentStatus = 'unpaid' | 'paid_cash' | 'paid_wallet' | 'free_followup';
-
 export interface ClinicDayBlock {
   id: string;
   orgId: string;
@@ -90,8 +88,7 @@ export interface ClinicDayBlock {
   stepLabelEn: string;
   stepLabelAr: string;
   queueStatus: QueueDoorStatus;
-  feeEgp: number;
-  paymentStatus: PaymentStatus;
+  feeEgp: number; // informational only
   notes?: string;
   actualStart?: string | null;
   actualEnd?: string | null;
@@ -128,12 +125,11 @@ export interface HourTimelineRow {
   pullableFromPrevMin: number;
 }
 
-export interface CashLedgerSummary {
-  paidCashTotal: number;
-  paidWalletTotal: number;
-  unpaidTotal: number;
-  freeFollowupsCount: number;
+export interface DayOperationsSummary {
+  totalBookedCount: number;
+  arrivedCount: number;
   completedCount: number;
+  freeFollowupsCount: number;
   urgentCount: number;
   medRepCount: number;
 }
@@ -173,7 +169,7 @@ export interface RegistrationHubSnapshot {
   rows: HourTimelineRow[];
   blocks: ClinicDayBlock[];
   doorQueue: DoorQueueSnapshot;
-  cashLedger: CashLedgerSummary;
+  daySummary: DayOperationsSummary;
   overrides: QueueOverrideAudit[];
   patientCycleStates: PatientCycleState[];
 }
