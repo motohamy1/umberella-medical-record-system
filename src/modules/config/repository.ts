@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { getDrizzle, resolveTenantOrgId } from '@/data/db';
 import {
   automationSettings,
   bookingRules,
   branches,
   customFields,
+  memberships,
   organizations,
   providerBranches,
   providers,
@@ -134,24 +135,49 @@ function makeId(prefix: string): string {
   return `${prefix}-${crypto.randomBytes(6).toString('hex')}`;
 }
 
-export async function listOrganizations(): Promise<OrganizationSummary[]> {
-  const db = getDrizzle();
-  const rows = await db.select().from(organizations).orderBy(asc(organizations.createdAt));
-  return rows.map((r) => ({
+function mapOrganizationRow(r: typeof organizations.$inferSelect): OrganizationSummary {
+  return {
     id: r.id,
     name: r.name,
     type: (r.type as ClinicOrgType) || 'solo',
     trialEndsAt: r.trialEndsAt.toISOString(),
     defaultLocale: r.defaultLocale === 'en' ? 'en' : 'ar',
     timezone: r.timezone || 'Africa/Cairo',
-  }));
+  };
+}
+
+export async function listOrganizations(userId?: string): Promise<OrganizationSummary[]> {
+  const db = getDrizzle();
+  if (userId) {
+    const memberRows = await db
+      .select({ orgId: memberships.orgId })
+      .from(memberships)
+      .where(eq(memberships.userId, userId))
+      .orderBy(desc(memberships.createdAt));
+
+    const userOrgIds = memberRows.map((m) => m.orgId);
+    if (userOrgIds.length > 0) {
+      const orgRows = await db
+        .select()
+        .from(organizations)
+        .where(inArray(organizations.id, userOrgIds));
+      const byId = new Map(orgRows.map((r) => [r.id, mapOrganizationRow(r)]));
+      return userOrgIds
+        .map((id) => byId.get(id))
+        .filter((o): o is OrganizationSummary => Boolean(o));
+    }
+  }
+
+  const rows = await db.select().from(organizations).orderBy(asc(organizations.createdAt));
+  return rows.map(mapOrganizationRow);
 }
 
 export async function getClinicConfigurationSnapshot(
-  requestedOrgId?: string
+  requestedOrgId?: string,
+  userId?: string
 ): Promise<ClinicConfigurationSnapshot> {
   const db = getDrizzle();
-  const allOrgs = await listOrganizations();
+  const allOrgs = await listOrganizations(userId);
   const orgId = requestedOrgId && allOrgs.some((o) => o.id === requestedOrgId)
     ? requestedOrgId
     : allOrgs[0]?.id || (await resolveTenantOrgId());

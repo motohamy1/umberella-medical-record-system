@@ -28,6 +28,9 @@ import { STATUS_TRANSITIONS } from '@/modules/scheduling/transitions';
 import type { AppointmentStatus, BookingReason } from '@/modules/scheduling/types';
 import { DisruptionsAndApprovalsPanel } from './DisruptionsAndApprovalsPanel';
 import { CompletedVisitFilePrompts } from './CompletedVisitFilePrompts';
+import { ClinicAIAssistantCard } from './ClinicAIAssistantCard';
+import { TrialBanner } from './TrialBanner';
+import { computeTrialStatus } from '@/modules/onboarding/schemas';
 import { AlertTriangle, Check, Clock, Radio, Zap } from 'lucide-react';
 
 const POLL_MS = 4000;
@@ -42,8 +45,15 @@ const STATUS_TONE: Record<AppointmentStatus, string> = {
   cancelled: 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)]',
 };
 
-export function LiveDayBoard() {
-  const [locale, setLocale] = useState<Locale>('ar');
+export function LiveDayBoard({
+  embedded = false,
+  externalLocale,
+}: {
+  embedded?: boolean;
+  externalLocale?: Locale;
+} = {}) {
+  const [internalLocale, setLocale] = useState<Locale>('ar');
+  const locale = externalLocale ?? internalLocale;
   const [config, setConfig] = useState<ClinicConfigurationSnapshot | null>(null);
   const [orgId, setOrgId] = useState<string | undefined>(undefined);
   const [branchId, setBranchId] = useState('');
@@ -259,33 +269,16 @@ export function LiveDayBoard() {
   const input =
     'w-full px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs text-[var(--color-ink)]';
 
-  return (
-    <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
-      <AppFrame>
-        <NotchHeader
-          title={t.pageTitle}
-          controls={
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleLocale}
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)] cursor-pointer"
-              >
-                {isAr ? 'EN' : 'عربي'}
-              </button>
-              <Link
-                href="/clinic"
-                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold"
-              >
-                {t.backToClinic}
-              </Link>
-            </div>
-          }
-        />
+  const trial = useMemo(
+    () => (config ? computeTrialStatus(config.organization.trialEndsAt) : null),
+    [config]
+  );
 
-        <main className="flex-1 p-4 sm:p-6 space-y-4 overflow-y-auto">
+  const content = (
+    <div className="space-y-4">
+      {!embedded && trial?.isExpired && <TrialBanner trial={trial} locale={locale} />}
           <div className="flex flex-wrap items-center gap-2">
-            {config && config.availableOrganizations.length > 1 && (
+            {config && config.availableOrganizations.length > 1 ? (
               <select
                 aria-label="Organization"
                 value={activeOrgId}
@@ -298,32 +291,47 @@ export function LiveDayBoard() {
                   </option>
                 ))}
               </select>
+            ) : config ? (
+              <span className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold text-[var(--color-ink)] border border-[var(--color-border-hairline)]">
+                {config.organization.name}
+              </span>
+            ) : null}
+
+            {config && config.branches.length > 1 ? (
+              <select
+                aria-label={t.branch}
+                value={branchId}
+                onChange={(e) => setBranchId(e.target.value)}
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
+              >
+                {config.branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {isAr ? b.nameAr : b.nameEn}
+                  </option>
+                ))}
+              </select>
+            ) : config?.branches[0] ? (
+              <span className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-semibold text-[var(--color-ink-muted)] border border-[var(--color-border-hairline)]">
+                {isAr ? config.branches[0].nameAr : config.branches[0].nameEn}
+              </span>
+            ) : null}
+
+            {formProviders.length > 1 && (
+              <select
+                aria-label={t.provider}
+                value={providerFilter}
+                onChange={(e) => setProviderFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
+              >
+                <option value="">{t.allProviders}</option>
+                {formProviders.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {isAr ? p.displayNameAr : p.displayNameEn}
+                  </option>
+                ))}
+              </select>
             )}
-            <select
-              aria-label={t.branch}
-              value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
-              className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
-            >
-              {config?.branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {isAr ? b.nameAr : b.nameEn}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={t.provider}
-              value={providerFilter}
-              onChange={(e) => setProviderFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
-            >
-              <option value="">{t.allProviders}</option>
-              {formProviders.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {isAr ? p.displayNameAr : p.displayNameEn}
-                </option>
-              ))}
-            </select>
+
             <input
               type="date"
               aria-label={t.date}
@@ -350,7 +358,31 @@ export function LiveDayBoard() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2 space-y-4">
-              {!board ? (
+              {config && config.branches.length === 0 ? (
+                <ModuleCard title={t.pageTitle}>
+                  <div className="mt-3 space-y-3 text-xs text-[var(--color-ink-muted)]">
+                    <p>
+                      {isAr
+                        ? 'لم يتم إعداد فروع أو أطباء لهذه العيادة بعد. أكمل إعداد العيادة للبدء في الحجز وتشغيل البوت.'
+                        : 'No branches or providers are configured for this clinic yet. Complete clinic setup to start booking and testing the bot.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href="/onboarding"
+                        className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold"
+                      >
+                        {dict.onboarding.pageTitle}
+                      </Link>
+                      <Link
+                        href="/clinic/settings"
+                        className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)]"
+                      >
+                        {dict.settings.pageTitle}
+                      </Link>
+                    </div>
+                  </div>
+                </ModuleCard>
+              ) : !board ? (
                 <LoadingSkeleton />
               ) : grouped.length === 0 ? (
                 <ModuleCard title={t.pageTitle}>
@@ -420,22 +452,38 @@ export function LiveDayBoard() {
               )}
             </div>
 
-            <ModuleCard title={t.newBooking}>
-              <div className="space-y-3 mt-3">
-                <select
-                  value={form.providerId}
-                  onChange={(e) => {
-                    setForm({ ...form, providerId: e.target.value, visitTypeId: '' });
-                    setAvailability(null);
-                  }}
-                  className={input}
-                >
-                  {formProviders.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {isAr ? p.displayNameAr : p.displayNameEn}
-                    </option>
-                  ))}
-                </select>
+            <div className="space-y-4">
+              {activeOrgId && (
+                <ClinicAIAssistantCard
+                  orgId={activeOrgId}
+                  locale={locale}
+                  autonomyLevel={config?.automationSettings.botAutonomyLevel ?? 2}
+                  onBoardMutated={refreshBoard}
+                />
+              )}
+
+              <ModuleCard title={t.newBooking}>
+                <div className="space-y-3 mt-3">
+                  {formProviders.length > 1 ? (
+                    <select
+                      value={form.providerId}
+                      onChange={(e) => {
+                        setForm({ ...form, providerId: e.target.value, visitTypeId: '' });
+                        setAvailability(null);
+                      }}
+                      className={input}
+                    >
+                      {formProviders.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {isAr ? p.displayNameAr : p.displayNameEn}
+                        </option>
+                      ))}
+                    </select>
+                  ) : formProviders[0] ? (
+                    <div className="px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)]">
+                      {isAr ? formProviders[0].displayNameAr : formProviders[0].displayNameEn}
+                    </div>
+                  ) : null}
                 <select
                   value={form.visitTypeId}
                   onChange={(e) => {
@@ -557,7 +605,8 @@ export function LiveDayBoard() {
                   </div>
                 )}
               </div>
-            </ModuleCard>
+              </ModuleCard>
+            </div>
           </div>
 
           <CompletedVisitFilePrompts
@@ -574,7 +623,36 @@ export function LiveDayBoard() {
             locale={locale}
             onMutated={refreshBoard}
           />
-        </main>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
+      <AppFrame>
+        <NotchHeader
+          title={t.pageTitle}
+          controls={
+            <div className="flex flex-wrap items-center gap-2">
+              {trial && !trial.isExpired && <TrialBanner trial={trial} locale={locale} />}
+              <button
+                type="button"
+                onClick={toggleLocale}
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)] cursor-pointer"
+              >
+                {isAr ? 'EN' : 'عربي'}
+              </button>
+              <Link
+                href="/clinic"
+                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold"
+              >
+                {t.backToClinic}
+              </Link>
+            </div>
+          }
+        />
+        <main className="flex-1 p-4 sm:p-6 overflow-y-auto">{content}</main>
       </AppFrame>
     </div>
   );

@@ -400,6 +400,18 @@ export async function resetSandboxOrgData(orgId: string): Promise<void> {
   await sql.query(`DELETE FROM contacts WHERE org_id = $1`, [orgId]);
 }
 
+export async function getUserPrimaryOrgId(userId: string): Promise<string | null> {
+  const db = getDrizzle();
+  const rows = await db
+    .select({ orgId: memberships.orgId })
+    .from(memberships)
+    .where(eq(memberships.userId, userId))
+    .orderBy(desc(memberships.createdAt))
+    .limit(1);
+
+  return rows[0]?.orgId ?? null;
+}
+
 export async function getOrgTrialStatus(orgId: string): Promise<TrialStatus> {
   if (orgId.startsWith('org-demo-')) {
     return {

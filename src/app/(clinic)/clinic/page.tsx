@@ -12,6 +12,9 @@ import {
 import { ScheduleWorkspace } from '@/components/clinic/ScheduleWorkspace';
 import { PatientsWorkspace } from '@/components/clinic/PatientsWorkspace';
 import { SmartIntakeWorkspace } from '@/components/clinic/SmartIntakeWorkspace';
+import { LiveDayBoard } from '@/components/clinic/LiveDayBoard';
+import { StaffInboxWorkspace } from '@/components/clinic/StaffInboxWorkspace';
+import { ClinicSettingsWorkspace } from '@/components/clinic/ClinicSettingsWorkspace';
 import { authClient } from '@/lib/auth/client';
 import type { Locale } from '@/i18n';
 import { applyDocumentLocale, getClientLocale, setClientLocale } from '@/i18n/client';
@@ -21,14 +24,24 @@ import {
   fetchPatientsAction,
 } from '@/data/actions';
 import type { ClinicStats, Patient } from '@/data/types';
+import { TrialBanner } from '@/components/clinic/TrialBanner';
+import { getCurrentOrgTrialAction } from '@/modules/onboarding/actions';
+import type { TrialStatus } from '@/modules/onboarding/schemas';
 
 const PAGE_SIZE = 9;
 
 function parseTabParam(raw: string | null): ClinicTabId {
-  if (raw === 'patients' || raw === 'intake' || raw === 'schedule') {
+  if (
+    raw === 'board' ||
+    raw === 'inbox' ||
+    raw === 'patients' ||
+    raw === 'intake' ||
+    raw === 'schedule' ||
+    raw === 'settings'
+  ) {
     return raw;
   }
-  return 'schedule';
+  return 'board';
 }
 
 interface SessionUser {
@@ -89,6 +102,21 @@ function UnifiedClinicShell() {
   const [activeFilter, setActiveFilter] = useState<'recent' | 'today' | 'needsAttention' | 'critical'>('recent');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
+  const [trial, setTrial] = useState<TrialStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentOrgTrialAction()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setTrial(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -190,10 +218,16 @@ function UnifiedClinicShell() {
           onSignOut={handleSignOut}
           onAddPatient={() => setIsAddPatientOpen(true)}
           unreadCount={attentionCount}
+          trial={trial}
         />
 
         {/* Connected Workspace Canvas — switches directly from the Navbar Notch Tabs */}
         <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto bg-[var(--color-canvas)]">
+          {trial?.isExpired && (
+            <div className="mb-4">
+              <TrialBanner trial={trial} locale={locale} />
+            </div>
+          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -202,6 +236,10 @@ function UnifiedClinicShell() {
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
             >
+              {activeTab === 'board' && <LiveDayBoard embedded externalLocale={locale} />}
+
+              {activeTab === 'inbox' && <StaffInboxWorkspace embedded externalLocale={locale} />}
+
               {activeTab === 'schedule' && (
                 <ScheduleWorkspace
                   locale={locale}
@@ -238,6 +276,8 @@ function UnifiedClinicShell() {
                   }}
                 />
               )}
+
+              {activeTab === 'settings' && <ClinicSettingsWorkspace embedded externalLocale={locale} />}
             </motion.div>
           </AnimatePresence>
         </main>

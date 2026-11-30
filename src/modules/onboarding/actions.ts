@@ -1,11 +1,13 @@
 'use server';
 
 import { auth } from '@/lib/auth/server';
+import { ONBOARDING_PATH, STAFF_HOME_PATH } from '@/lib/auth/role';
 import { getClinicConfigurationSnapshot } from '@/modules/config/repository';
 import {
   applySpecialtyTemplateToDraft,
   getOrCreateOnboardingSession,
   getOrgTrialStatus,
+  getUserPrimaryOrgId,
   processOnboardingChatTurn,
   publishOnboardingProfile,
   resetSandboxOrgData,
@@ -118,5 +120,34 @@ export async function checkOrgTrialAction(orgId: string): Promise<OnboardingActi
     return { success: true, data };
   } catch (err) {
     return wrapErr(err, 'Failed to check trial status');
+  }
+}
+
+export async function resolvePostAuthPathAction(): Promise<string> {
+  try {
+    const { data } = await auth.getSession();
+    const userId = data?.user?.id;
+    if (!userId) return STAFF_HOME_PATH;
+    const orgId = await getUserPrimaryOrgId(userId);
+    return orgId ? STAFF_HOME_PATH : ONBOARDING_PATH;
+  } catch {
+    return STAFF_HOME_PATH;
+  }
+}
+
+export async function getCurrentOrgTrialAction(): Promise<OnboardingActionResult<TrialStatus>> {
+  try {
+    const { data } = await auth.getSession();
+    const userId = data?.user?.id;
+    const userOrgId = userId ? await getUserPrimaryOrgId(userId) : null;
+    if (userOrgId) {
+      const trial = await getOrgTrialStatus(userOrgId);
+      return { success: true, data: trial };
+    }
+    const cfg = await getClinicConfigurationSnapshot();
+    const trial = await getOrgTrialStatus(cfg.organization.id);
+    return { success: true, data: trial };
+  } catch (err) {
+    return wrapErr(err, 'Failed to load trial status');
   }
 }
