@@ -12,6 +12,9 @@ import {
 import { ScheduleWorkspace } from '@/components/clinic/ScheduleWorkspace';
 import { PatientsWorkspace } from '@/components/clinic/PatientsWorkspace';
 import { SmartIntakeWorkspace } from '@/components/clinic/SmartIntakeWorkspace';
+import { LiveDayBoard } from '@/components/clinic/LiveDayBoard';
+import { StaffInboxWorkspace } from '@/components/clinic/StaffInboxWorkspace';
+import { ClinicSettingsWorkspace } from '@/components/clinic/ClinicSettingsWorkspace';
 import { authClient } from '@/lib/auth/client';
 import type { Locale } from '@/i18n';
 import { applyDocumentLocale, getClientLocale, setClientLocale } from '@/i18n/client';
@@ -28,10 +31,17 @@ import type { TrialStatus } from '@/modules/onboarding/schemas';
 const PAGE_SIZE = 9;
 
 function parseTabParam(raw: string | null): ClinicTabId {
-  if (raw === 'patients' || raw === 'intake' || raw === 'schedule') {
+  if (
+    raw === 'board' ||
+    raw === 'inbox' ||
+    raw === 'patients' ||
+    raw === 'intake' ||
+    raw === 'schedule' ||
+    raw === 'settings'
+  ) {
     return raw;
   }
-  return 'schedule';
+  return 'board';
 }
 
 interface SessionUser {
@@ -226,6 +236,10 @@ function UnifiedClinicShell() {
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
             >
+              {activeTab === 'board' && <LiveDayBoard embedded externalLocale={locale} />}
+
+              {activeTab === 'inbox' && <StaffInboxWorkspace embedded externalLocale={locale} />}
+
               {activeTab === 'schedule' && (
                 <ScheduleWorkspace
                   locale={locale}
@@ -262,6 +276,8 @@ function UnifiedClinicShell() {
                   }}
                 />
               )}
+
+              {activeTab === 'settings' && <ClinicSettingsWorkspace embedded externalLocale={locale} />}
             </motion.div>
           </AnimatePresence>
         </main>

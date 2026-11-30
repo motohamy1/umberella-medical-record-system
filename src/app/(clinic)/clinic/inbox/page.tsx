@@ -1,6 +1,5 @@
-import React from 'react';
-import { StaffInboxWorkspace } from '@/components/clinic/StaffInboxWorkspace';
+import { redirect } from 'next/navigation';
 
 export default function ClinicInboxPage() {
-  return <StaffInboxWorkspace />;
+  redirect('/clinic?tab=inbox');
 }

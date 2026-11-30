@@ -46,8 +46,15 @@ type SettingsTab = 'overview' | 'branches' | 'providers' | 'hours' | 'visitTypes
 const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export function ClinicSettingsWorkspace() {
-  const [locale, setLocale] = useState<Locale>('ar');
+export function ClinicSettingsWorkspace({
+  embedded = false,
+  externalLocale,
+}: {
+  embedded?: boolean;
+  externalLocale?: Locale;
+} = {}) {
+  const [internalLocale, setLocale] = useState<Locale>('ar');
+  const locale = externalLocale ?? internalLocale;
   const [activeTab, setActiveTab] = useState<SettingsTab>('overview');
   const [snapshot, setSnapshot] = useState<ClinicConfigurationSnapshot | null>(null);
   const [selectedOrgId, setSelectedOrgId] = useState<string | undefined>(undefined);
@@ -163,60 +170,11 @@ export function ClinicSettingsWorkspace() {
 
   const orgId = snapshot?.organization.id || '';
 
-  return (
-    <div dir={locale === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
-      <AppFrame>
-        <NotchHeader
-          title={s.pageTitle}
-          controls={
-            <div className="flex items-center gap-2">
-              {snapshot && snapshot.availableOrganizations.length > 1 && (
-                <select
-                  aria-label={s.orgSwitcherLabel}
-                  value={snapshot.organization.id}
-                  onChange={(e) => setSelectedOrgId(e.target.value)}
-                  className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold text-[var(--color-ink)] border border-[var(--color-border-hairline)]"
-                >
-                  {snapshot.availableOrganizations.map((org) => (
-                    <option key={org.id} value={org.id}>
-                      {org.name} ({org.type})
-                    </option>
-                  ))}
-                </select>
-              )}
-              <Link
-                href="/clinic/board"
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
-              >
-                {dict.board.pageTitle}
-              </Link>
-              <Link
-                href="/clinic/inbox"
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
-              >
-                {dict.inbox.pageTitle}
-              </Link>
-              <button
-                type="button"
-                onClick={toggleLocale}
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)] cursor-pointer"
-              >
-                {locale === 'ar' ? 'EN' : 'عربي'}
-              </button>
-              <Link
-                href="/clinic"
-                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold"
-              >
-                {s.backToClinic}
-              </Link>
-            </div>
-          }
-        />
-
-        <main className="flex-1 p-4 sm:p-6 space-y-5 overflow-y-auto">
-          {snapshot && (
-            <TrialBanner trial={computeTrialStatus(snapshot.organization.trialEndsAt)} locale={locale} />
-          )}
+  const content = (
+    <div className="space-y-5">
+      {!embedded && snapshot && (
+        <TrialBanner trial={computeTrialStatus(snapshot.organization.trialEndsAt)} locale={locale} />
+      )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <PillTabs
               tabs={tabs}
@@ -904,7 +862,35 @@ export function ClinicSettingsWorkspace() {
               )}
             </>
           )}
-        </main>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div dir={locale === 'ar' ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
+      <AppFrame>
+        <NotchHeader
+          title={s.pageTitle}
+          controls={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleLocale}
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)] cursor-pointer"
+              >
+                {locale === 'ar' ? 'EN' : 'عربي'}
+              </button>
+              <Link
+                href="/clinic"
+                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold"
+              >
+                {s.backToClinic}
+              </Link>
+            </div>
+          }
+        />
+        <main className="flex-1 p-4 sm:p-6 overflow-y-auto">{content}</main>
       </AppFrame>
     </div>
   );

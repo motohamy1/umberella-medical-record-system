@@ -1,5 +1,6 @@
 'use server';
 
+import { auth } from '@/lib/auth/server';
 import {
   applySpecialtyTemplate,
   createBranch,
@@ -50,11 +51,21 @@ function wrapError(err: unknown, fallback: string): ConfigActionResult<never> {
   };
 }
 
+async function getSessionUserId(): Promise<string | undefined> {
+  try {
+    const { data } = await auth.getSession();
+    return data?.user?.id ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchClinicConfigAction(
   orgId?: string
 ): Promise<ConfigActionResult<ClinicConfigurationSnapshot>> {
   try {
-    const data = await getClinicConfigurationSnapshot(orgId);
+    const userId = await getSessionUserId();
+    const data = await getClinicConfigurationSnapshot(orgId, userId);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to load clinic configuration');

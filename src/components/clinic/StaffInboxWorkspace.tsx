@@ -33,8 +33,15 @@ interface SimTurn {
   statusUrl?: string | null;
 }
 
-export function StaffInboxWorkspace() {
-  const [locale, setLocale] = useState<Locale>('ar');
+export function StaffInboxWorkspace({
+  embedded = false,
+  externalLocale,
+}: {
+  embedded?: boolean;
+  externalLocale?: Locale;
+} = {}) {
+  const [internalLocale, setLocale] = useState<Locale>('ar');
+  const locale = externalLocale ?? internalLocale;
   const [activeTab, setActiveTab] = useState<InboxTab>('inbox');
   const [config, setConfig] = useState<ClinicConfigurationSnapshot | null>(null);
   const [orgId, setOrgId] = useState<string | undefined>(undefined);
@@ -137,59 +144,10 @@ export function StaffInboxWorkspace() {
 
   const trial = config ? computeTrialStatus(config.organization.trialEndsAt) : null;
 
-  return (
-    <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
-      <AppFrame>
-        <NotchHeader
-          title={t.pageTitle}
-          controls={
-            <div className="flex flex-wrap items-center gap-2">
-              {trial && !trial.isExpired && <TrialBanner trial={trial} locale={locale} />}
-              {config && config.availableOrganizations.length > 1 && (
-                <select
-                  value={activeOrgId}
-                  onChange={(e) => setOrgId(e.target.value)}
-                  className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
-                >
-                  {config.availableOrganizations.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <Link
-                href="/clinic/board"
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
-              >
-                {dict.board.pageTitle}
-              </Link>
-              <Link
-                href="/clinic/settings"
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
-              >
-                {dict.settings.pageTitle}
-              </Link>
-              <button
-                type="button"
-                onClick={toggleLocale}
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold cursor-pointer"
-              >
-                {isAr ? 'EN' : 'عربي'}
-              </button>
-              <Link
-                href="/clinic"
-                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold"
-              >
-                {t.backToClinic}
-              </Link>
-            </div>
-          }
-        />
-
-        <main className="flex-1 p-4 sm:p-6 space-y-4 overflow-y-auto">
-          {trial?.isExpired && <TrialBanner trial={trial} locale={locale} />}
-          <PillTabs tabs={tabs} activeTab={activeTab} onChange={(id) => setActiveTab(id as InboxTab)} />
+  const content = (
+    <div className="space-y-4">
+      {!embedded && trial?.isExpired && <TrialBanner trial={trial} locale={locale} />}
+      <PillTabs tabs={tabs} activeTab={activeTab} onChange={(id) => setActiveTab(id as InboxTab)} />
 
           {error && (
             <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-semibold">
@@ -467,7 +425,36 @@ export function StaffInboxWorkspace() {
               </form>
             </ModuleCard>
           )}
-        </main>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
+      <AppFrame>
+        <NotchHeader
+          title={t.pageTitle}
+          controls={
+            <div className="flex flex-wrap items-center gap-2">
+              {trial && !trial.isExpired && <TrialBanner trial={trial} locale={locale} />}
+              <button
+                type="button"
+                onClick={toggleLocale}
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold cursor-pointer"
+              >
+                {isAr ? 'EN' : 'عربي'}
+              </button>
+              <Link
+                href="/clinic"
+                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold"
+              >
+                {t.backToClinic}
+              </Link>
+            </div>
+          }
+        />
+        <main className="flex-1 p-4 sm:p-6 overflow-y-auto">{content}</main>
       </AppFrame>
     </div>
   );

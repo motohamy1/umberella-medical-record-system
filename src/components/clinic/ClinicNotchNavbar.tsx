@@ -26,7 +26,7 @@ import { TrialBanner } from '@/components/clinic/TrialBanner';
 import type { TrialStatus } from '@/modules/onboarding/schemas';
 import { getDictionary, type Locale } from '@/i18n';
 
-export type ClinicTabId = 'schedule' | 'patients' | 'intake';
+export type ClinicTabId = 'board' | 'inbox' | 'schedule' | 'patients' | 'intake' | 'settings';
 
 export interface ClinicNotchNavbarProps {
   activeTab: ClinicTabId;
@@ -89,6 +89,16 @@ export function ClinicNotchNavbar({
 
   const tabs: { id: ClinicTabId; label: string; icon: React.ReactNode }[] = [
     {
+      id: 'board',
+      label: dict.board.pageTitle,
+      icon: <Radio className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'inbox',
+      label: dict.inbox.pageTitle,
+      icon: <Sparkles className="w-4 h-4 shrink-0" />,
+    },
+    {
       id: 'schedule',
       label: dict.platform.tabSchedule,
       icon: <CalendarClock className="w-4 h-4 shrink-0" />,
@@ -103,24 +113,8 @@ export function ClinicNotchNavbar({
       label: dict.platform.tabIntake,
       icon: <Bot className="w-4 h-4 shrink-0" />,
     },
-  ];
-
-  const opsLinks: { id: string; href: string; label: string; icon: React.ReactNode }[] = [
-    {
-      id: 'board',
-      href: '/clinic/board',
-      label: dict.board.pageTitle,
-      icon: <Radio className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'inbox',
-      href: '/clinic/inbox',
-      label: dict.inbox.pageTitle,
-      icon: <MessageSquare className="w-4 h-4 shrink-0" />,
-    },
     {
       id: 'settings',
-      href: '/clinic/settings',
       label: dict.settings.pageTitle,
       icon: <Settings className="w-4 h-4 shrink-0" />,
     },
@@ -182,33 +176,42 @@ export function ClinicNotchNavbar({
                 <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                 <span>{dict.onboarding.pageTitle}</span>
               </Link>
-              <Link
-                href="/clinic/board"
-                onClick={() => setIsDoctorMenuOpen(false)}
+              <button
+                type="button"
+                onClick={() => {
+                  onTabChange('board');
+                  setIsDoctorMenuOpen(false);
+                }}
                 className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
                 <Radio className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                 <span>{dict.board.pageTitle}</span>
-              </Link>
-              <Link
-                href="/clinic/inbox"
-                onClick={() => setIsDoctorMenuOpen(false)}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onTabChange('inbox');
+                  setIsDoctorMenuOpen(false);
+                }}
                 className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
                 <MessageSquare className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                 <span>{dict.inbox.pageTitle}</span>
-              </Link>
-              <Link
-                href="/clinic/settings"
-                onClick={() => setIsDoctorMenuOpen(false)}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onTabChange('settings');
+                  setIsDoctorMenuOpen(false);
+                }}
                 className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
                 <Settings className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                 <span>{dict.settings.pageTitle}</span>
-              </Link>
+              </button>
               <div className="my-1 border-t border-[var(--color-border-grid)]" />
               <button
                 type="button"
@@ -258,23 +261,12 @@ export function ClinicNotchNavbar({
           </div>
         </div>
 
-        {/* 2. CENTER: Fluid iPhone-Notch Tab Switcher + Direct Ops Workspaces */}
+        {/* 2. CENTER: Fluid iPhone-Notch Tab Switcher for ALL Clinic Services */}
         <nav
           aria-label="Primary Clinic Services"
           role="tablist"
           className="order-last xl:order-none w-full xl:w-auto flex items-end justify-center gap-1 sm:gap-1.5 px-3 pt-1 overflow-x-auto shrink-0"
         >
-          {opsLinks.slice(0, 2).map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              data-testid={`nav-link-${item.id}`}
-              className="relative flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-bold transition-colors whitespace-nowrap select-none shrink-0 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]/55 rounded-t-[16px] mb-1"
-            >
-              <span className="mt-0.5 text-[var(--color-primary)]">{item.icon}</span>
-              <span className="mt-0.5">{item.label}</span>
-            </Link>
-          ))}
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -309,17 +301,6 @@ export function ClinicNotchNavbar({
               </button>
             );
           })}
-          {opsLinks.slice(2).map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              data-testid={`nav-link-${item.id}`}
-              className="relative flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-bold transition-colors whitespace-nowrap select-none shrink-0 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]/55 rounded-t-[16px] mb-1"
-            >
-              <span className="mt-0.5 text-[var(--color-ink-muted)]">{item.icon}</span>
-              <span className="mt-0.5">{item.label}</span>
-            </Link>
-          ))}
         </nav>
 
         {/* 3. END: Live Trial Status + Switches */}

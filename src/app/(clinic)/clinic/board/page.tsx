@@ -1,6 +1,5 @@
-import React from 'react';
-import { LiveDayBoard } from '@/components/clinic/LiveDayBoard';
+import { redirect } from 'next/navigation';
 
 export default function ClinicBoardPage() {
-  return <LiveDayBoard />;
+  redirect('/clinic?tab=board');
 }

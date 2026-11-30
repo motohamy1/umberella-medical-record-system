@@ -1,6 +1,5 @@
-import React from 'react';
-import { ClinicSettingsWorkspace } from '@/components/clinic/ClinicSettingsWorkspace';
+import { redirect } from 'next/navigation';
 
 export default function ClinicSettingsPage() {
-  return <ClinicSettingsWorkspace />;
+  redirect('/clinic?tab=settings');
 }
