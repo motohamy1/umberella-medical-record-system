@@ -1,14 +1,9 @@
 'use server';
 
 import { auth } from '@/lib/auth/server';
-import { homePathForEmail } from '@/lib/auth/role';
+import { STAFF_HOME_PATH } from '@/lib/auth/role';
 import { redirect } from 'next/navigation';
 
-/**
- * Turns raw upstream auth errors into actionable messages.
- * A 404 / "Not Found" almost always means NEON_AUTH_BASE_URL is missing or
- * points at a branch where Managed Better Auth has not been enabled.
- */
 function describeAuthError(error: unknown): string {
   const err = error as { message?: string; status?: number } | undefined;
   const message = err?.message || 'Authentication failed.';
@@ -28,7 +23,7 @@ export async function signInAction(formData: FormData) {
     return { error: describeAuthError(error) };
   }
 
-  redirect(homePathForEmail(email));
+  redirect(STAFF_HOME_PATH);
 }
 
 export async function signUpAction(formData: FormData) {
@@ -42,5 +37,5 @@ export async function signUpAction(formData: FormData) {
     return { error: describeAuthError(error) };
   }
 
-  redirect(homePathForEmail(email));
+  redirect(STAFF_HOME_PATH);
 }

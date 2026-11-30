@@ -1,4 +1,5 @@
-import { getDb, readStore, writeStore } from './db';
+import { getDb, resolveTenantOrgId } from './db';
+import { readMemoryStore as readStore, writeMemoryStore as writeStore } from './memoryFallback';
 import type {
   Patient,
   CareEvent,
@@ -393,7 +394,7 @@ export async function createPatient(input: CreatePatientInput): Promise<Patient>
 
   const newPatient: Patient = {
     id: `p-${Date.now()}`,
-    orgId: 'org-nile',
+    orgId: await resolveTenantOrgId(),
     mrn: `MRN-2026-${seqPadded}`,
     name: input.name,
     sex: input.sex || 'Other',
@@ -624,7 +625,7 @@ export async function createVital(input: {
 }): Promise<VitalObservation> {
   const store = readStore();
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
   const now = input.measuredAt || new Date().toISOString();
   const vitalId = `vit-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
@@ -689,7 +690,7 @@ export async function getClinicAppointments(): Promise<Appointment[]> {
   if (sql) {
     try {
       const rows = (await (sql as any).query(
-        `SELECT * FROM appointments ORDER BY scheduled_time ASC`
+        `SELECT * FROM appointments WHERE scheduled_time IS NOT NULL ORDER BY scheduled_time ASC`
       )) as any[];
       if (rows && rows.length > 0) {
         return rows.map((r) => ({
@@ -849,7 +850,7 @@ export async function createCareEvent(eventData: {
 
   const newEvent: CareEvent = {
     id: `ce-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    orgId: patient?.orgId || 'org-nile',
+    orgId: await resolveTenantOrgId(patient?.orgId),
     patientId: eventData.patientId,
     kind: eventData.kind,
     label: eventData.label,
@@ -993,7 +994,7 @@ export async function createMedication(input: {
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
   const now = input.startDate || new Date().toISOString();
   const medId = `med-${Date.now()}`;
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
 
   // Format active ingredients if present
   let activeIngredientsText = '';
@@ -1362,7 +1363,7 @@ export async function createVisit(input: {
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
   const now = input.occurredAt || new Date().toISOString();
   const visitId = `vst-${Date.now()}`;
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
 
   const newVisit: Visit = {
     id: visitId,
@@ -1579,7 +1580,7 @@ export async function createLabResult(input: {
 }): Promise<LabResult> {
   const store = readStore();
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
   const now = input.occurredAt || new Date().toISOString();
   const labId = `lab-${Date.now()}`;
 
@@ -1735,7 +1736,7 @@ export async function createImagingStudy(input: {
 }): Promise<ImagingStudy> {
   const store = readStore();
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
   const now = input.occurredAt || new Date().toISOString();
   const studyId = `img-${Date.now()}`;
 
@@ -1808,7 +1809,7 @@ export async function createAllergy(input: {
 }): Promise<Allergy> {
   const store = readStore();
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
   const now = new Date().toISOString();
   const allergyId = `alg-${Date.now()}`;
 
@@ -1981,7 +1982,7 @@ export async function createGeneticFinding(input: {
 }): Promise<GeneticFinding> {
   const store = readStore();
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
   const now = input.occurredAt || new Date().toISOString();
   const findingId = `gen-${Date.now()}`;
 
@@ -2062,7 +2063,7 @@ export async function recordPatientObservation(input: PatientObservationInput): 
   const store = readStore();
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
   const patientName = patient?.name || 'Patient';
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
   const now = new Date().toISOString();
 
   let label = 'Patient-reported observation';
@@ -2176,7 +2177,7 @@ export async function recordPatientMedicationTaken(input: {
   const store = readStore();
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
   const patientName = patient?.name || 'Patient';
-  const orgId = patient?.orgId || 'org-nile';
+  const orgId = await resolveTenantOrgId(patient?.orgId);
   const now = new Date().toISOString();
 
   const medEventId = `me-pt-${Date.now()}`;
@@ -2323,45 +2324,7 @@ import {
   renderTemplate,
 } from './messagingAdapters';
 
-const DEFAULT_SEED_MESSAGES: ChatMessage[] = [
-  {
-    id: 'msg-seed-1',
-    orgId: 'org-nile',
-    patientId: 'p-tiffany',
-    senderRole: 'doctor',
-    senderName: 'Dr. Tarek',
-    channel: 'in_app',
-    content: 'Hello Tiffany, I reviewed your follow-up notes. How are your symptoms progressing?',
-    sentAt: '2026-10-18T10:15:00Z',
-    status: 'read',
-  },
-  {
-    id: 'msg-seed-2',
-    orgId: 'org-nile',
-    patientId: 'p-tiffany',
-    senderRole: 'patient',
-    senderName: 'Tiffany Woodward',
-    channel: 'in_app',
-    content: 'Good morning Dr. Tarek! The headaches have significantly decreased since starting the new medication.',
-    sentAt: '2026-10-18T10:22:00Z',
-    status: 'read',
-  },
-  {
-    id: 'msg-seed-3',
-    orgId: 'org-nile',
-    patientId: 'p-tiffany',
-    senderRole: 'doctor',
-    senderName: 'Dr. Tarek',
-    channel: 'whatsapp',
-    content: 'Excellent news. Please continue the regimen and record your blood pressure twice weekly in the app.',
-    sentAt: '2026-10-18T10:30:00Z',
-    status: 'delivered',
-    metadata: {
-      recipientPhone: '+1 (555) 382-9012',
-      consentObtained: true,
-    },
-  },
-];
+const DEFAULT_SEED_MESSAGES: ChatMessage[] = [];
 
 export async function getPatientMessages(patientId: string): Promise<ChatMessage[]> {
   const store = readStore();
@@ -2388,7 +2351,7 @@ export async function sendChatMessage(input: {
   const patient = (store.patients || []).find((p: Patient) => p.id === input.patientId);
   const newMsg: ChatMessage = {
     id: `msg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    orgId: patient?.orgId || 'org-nile',
+    orgId: await resolveTenantOrgId(patient?.orgId),
     patientId: input.patientId,
     senderRole: input.senderRole,
     senderName: input.senderName,

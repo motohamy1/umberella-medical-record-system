@@ -39,9 +39,9 @@ export const CLINICAL_MESSAGE_TEMPLATES: Record<string, MessageTemplate> = {
     category: 'lab',
     descriptionEn: 'Diagnostic Results Ready',
     descriptionAr: 'نتائج التحاليل جاهزة',
-    templateEn: 'Hello {{patientName}}, your diagnostic results for {{testName}} are now available. Dr. Tarek has reviewed them in your Umbrella health portal.',
-    templateAr: 'مرحباً {{patientName}}، نتائج تحاليل {{testName}} متوفرة الآن وتمت مراجعتها من قِبل د. طارق في ملفكم الطبي بنظام أمبريلا.',
-    requiredParams: ['patientName', 'testName'],
+    templateEn: 'Hello {{patientName}}, your diagnostic results for {{testName}} are now available and have been reviewed by {{doctorName}}.',
+    templateAr: 'مرحباً {{patientName}}، نتائج تحاليل {{testName}} متوفرة الآن وتمت مراجعتها من قِبل {{doctorName}}.',
+    requiredParams: ['patientName', 'testName', 'doctorName'],
   },
   medication_refill: {
     name: 'medication_refill',

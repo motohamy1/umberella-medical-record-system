@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-http';
+import * as schema from './drizzle-schema';
 
-// Automatically load .env.local if present in runtime
 const envLocal = path.join(process.cwd(), '.env.local');
 const envDefault = path.join(process.cwd(), '.env');
 if (fs.existsSync(envLocal)) {
@@ -18,56 +19,48 @@ export function getDb(): NeonQueryFunction<false, false> | null {
   return neon(url);
 }
 
-// Local store fallback for fast development and unit testing
-const dataDir = path.join(process.cwd(), '.data');
-const storeFilePath = path.join(dataDir, 'store.json');
-
-function emptyStore() {
-  return {
-    patients: [],
-    careEvents: [],
-    vitals: [],
-    appointments: [],
-    visits: [],
-    medications: [],
-    labs: [],
-    imaging: [],
-    clinics: [],
-    visitCycleTracks: [],
-    patientCycleStates: [],
-    clinicDayBlocks: [],
-    queueOverrideAudits: [],
-    patientDependentLinks: {},
-  };
+export function requireDb(): NeonQueryFunction<false, false> {
+  const db = getDb();
+  if (!db) {
+    throw new Error('DATABASE_URL is required. Local JSON file storage has been removed.');
+  }
+  return db;
 }
 
-export function readStore(): any {
-  try {
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-    if (!fs.existsSync(storeFilePath)) {
-      return emptyStore();
-    }
-    const raw = fs.readFileSync(storeFilePath, 'utf8');
-    const parsed = JSON.parse(raw);
-    return {
-      ...emptyStore(),
-      ...parsed,
-    };
-  } catch (err) {
-    console.error('Failed reading local store:', err);
-    return emptyStore();
-  }
+export function getDrizzle() {
+  const sql = requireDb();
+  return drizzle(sql, { schema });
 }
 
-export function writeStore(data: any): void {
-  try {
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-    fs.writeFileSync(storeFilePath, JSON.stringify(data, null, 2), 'utf8');
-  } catch (err) {
-    console.error('Failed writing local store:', err);
+export async function withTenantContext<T>(
+  orgId: string,
+  queries: (sql: NeonQueryFunction<false, false>) => Promise<T>
+): Promise<T> {
+  if (!orgId || !orgId.trim()) {
+    throw new Error('Tenant orgId is required for RLS-scoped database access.');
   }
+  const sql = requireDb();
+  await sql`SELECT set_config('app.current_org_id', ${orgId}, false)`;
+  return queries(sql);
+}
+
+export async function resolveTenantOrgId(explicitOrgId?: string | null): Promise<string> {
+  if (explicitOrgId && explicitOrgId.trim()) {
+    return explicitOrgId.trim();
+  }
+  const db = getDb();
+  if (db) {
+    try {
+      const rows = (await db`SELECT id FROM organizations ORDER BY created_at ASC LIMIT 1`) as Array<{ id: string }>;
+      if (rows[0]?.id) return rows[0].id;
+    } catch {
+      // Fall through to env fallback
+    }
+  }
+  const envDefaultOrg = process.env.DEFAULT_ORG_ID;
+  if (envDefaultOrg) return envDefaultOrg;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Unable to resolve organization context for authenticated request.');
+  }
+  return 'org-demo-main';
 }

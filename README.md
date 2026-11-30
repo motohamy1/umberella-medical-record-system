@@ -1,34 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Umbrella Clinic Platform (v2)
 
-## Getting Started
+A **digital clinic manager for Egypt** — specialty-agnostic, multi-branch, multi-provider, bilingual (Arabic RTL / English LTR), and built for real-time clinic operations.
 
-First, run the development server:
+## Tech Stack
+- **Framework:** Next.js 16 (App Router) + TypeScript (strict) + Tailwind CSS v4
+- **Database:** Neon Postgres + Drizzle ORM + Row Level Security (RLS)
+- **Auth:** Neon Auth (Managed Better Auth — staff only, Email/Password + Google)
+- **Object Storage:** Cloudflare R2 (S3-compatible private storage with presigned URLs)
+- **AI:** Google Gemini 2.5 Flash (`@google/genai`)
+- **Testing & CI:** Vitest (unit), Playwright (E2E/visual), GitHub Actions
+
+## Local Development
 
 ```bash
+npm install
+npm run tokens:generate
+npm run db:migrate
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quality Checks
 
-## Learn More
+```bash
+npm run lint   # tokens + guards + ESLint + TypeScript check
+npm run test   # Vitest unit tests
+npm run build  # Production build
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Documentation
+- [AGENT_BRIEF.md](./AGENT_BRIEF.md) — v2 product direction & milestones
+- [docs/AUDIT.md](./docs/AUDIT.md) — Phase 0 codebase audit
+- [docs/STACK.md](./docs/STACK.md) — Stack decisions & milestone plan
+- [PROJECT_REFERENCE.md](./PROJECT_REFERENCE.md) — Current architecture reference

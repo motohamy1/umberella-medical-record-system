@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
-import { getDb, readStore, writeStore } from '@/data/db';
+import { getDb } from '@/data/db';
+import { readMemoryStore as readStore, writeMemoryStore as writeStore } from '@/data/memoryFallback';
 import { createVisit, getPatientById, getPatients } from '@/data/repository';
 import type { Patient } from '@/data/types';
 import {
@@ -14,7 +15,7 @@ import {
   advanceCycleStateOnCompletion,
   borrowMinutesFromPreviousHour,
   buildVerticalDayGrid,
-  computeCashLedger,
+  computeDaySummary,
   computeSystemDoorQueue,
   moveBlockToHourSlot,
   parseAndApplyTimelineCommand,
@@ -28,7 +29,6 @@ import type {
   DayBlockKind,
   PatientCycleState,
   PatientQueueTrackerSnapshot,
-  PaymentStatus,
   QueueOverrideAudit,
   RegistrationHubSnapshot,
   ResolvedCycleStep,
@@ -112,7 +112,7 @@ export async function getRegistrationHubSnapshot(
   const currentHour = getDefaultCurrentHour(activeClinic);
   const rows = buildVerticalDayGrid(blocks, activeClinic.startHour, activeClinic.endHour);
   const doorQueue = computeSystemDoorQueue(blocks, currentHour);
-  const cashLedger = computeCashLedger(blocks);
+  const daySummary = computeDaySummary(blocks);
   const overrides: QueueOverrideAudit[] = (store.queueOverrideAudits || []).filter(
     (o: QueueOverrideAudit) => o.clinicId === activeClinic.id
   );
@@ -126,7 +126,7 @@ export async function getRegistrationHubSnapshot(
     rows,
     blocks,
     doorQueue,
-    cashLedger,
+    daySummary,
     overrides,
     patientCycleStates: store.patientCycleStates || [],
   };
@@ -177,7 +177,6 @@ export async function bookSmartTimelineSlot(input: {
   trackId?: string;
   customDurationMin?: number;
   customFeeEgp?: number;
-  paymentStatus?: PaymentStatus;
   notes?: string;
   arrivedNow?: boolean;
 }): Promise<{ block: ClinicDayBlock; snapshot: RegistrationHubSnapshot }> {
@@ -286,9 +285,6 @@ export async function bookSmartTimelineSlot(input: {
     queueStatus = chosenHour > currentHour ? 'early_arrival' : 'arrived';
   }
 
-  const paymentStatus: PaymentStatus =
-    input.paymentStatus || (feeEgp === 0 ? 'free_followup' : 'unpaid');
-
   const newBlock: ClinicDayBlock = {
     id: `blk-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     orgId: clinic.orgId,
@@ -311,7 +307,6 @@ export async function bookSmartTimelineSlot(input: {
     stepLabelAr,
     queueStatus,
     feeEgp,
-    paymentStatus,
     notes: input.notes,
     createdAt: new Date().toISOString(),
   };
@@ -338,8 +333,8 @@ export async function bookSmartTimelineSlot(input: {
       await sqlRunner
         .query(
           `INSERT INTO clinic_day_blocks
-           (id, org_id, clinic_id, date_key, hour_slot, start_min, duration_min, kind, patient_id, patient_name, guardian_name, queue_code, track_id, step_index, step_label_en, step_label_ar, queue_status, fee_egp, payment_status, notes)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+           (id, org_id, clinic_id, date_key, hour_slot, start_min, duration_min, kind, patient_id, patient_name, guardian_name, queue_code, track_id, step_index, step_label_en, step_label_ar, queue_status, fee_egp, notes)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
           [
             newBlock.id,
             newBlock.orgId,
@@ -359,7 +354,6 @@ export async function bookSmartTimelineSlot(input: {
             newBlock.stepLabelAr,
             newBlock.queueStatus,
             newBlock.feeEgp,
-            newBlock.paymentStatus,
             newBlock.notes || null,
           ]
         )
@@ -492,9 +486,8 @@ export async function borrowFromPreviousHour(
   return getRegistrationHubSnapshot(clinic.id, dateKey);
 }
 
-export async function checkInAndCollectPayment(
+export async function checkInBlock(
   blockId: string,
-  paymentStatus: PaymentStatus,
   clinicId: string
 ): Promise<RegistrationHubSnapshot> {
   const store = ensureInitializedStore();
@@ -513,7 +506,6 @@ export async function checkInAndCollectPayment(
           : isEarly
           ? 'early_arrival'
           : 'arrived',
-      paymentStatus: b.feeEgp === 0 ? 'free_followup' : paymentStatus,
     };
   });
 

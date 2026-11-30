@@ -11,7 +11,7 @@ import { AIReceptionistDrawer } from '@/components/registration/AIReceptionistDr
 import {
   adjustDayBlockStartAction,
   borrowFromPreviousHourAction,
-  checkInAndCollectPaymentAction,
+  checkInBlockAction,
   completeConsultationAndAdvanceQueueAction,
   executeTimelineAICommandAction,
   fetchPatientsAction,
@@ -26,7 +26,7 @@ import {
   adjustBlockStartWithMagneticBorrow,
   borrowMinutesFromPreviousHour,
   buildVerticalDayGrid,
-  computeCashLedger,
+  computeDaySummary,
   computeSystemDoorQueue,
   moveBlock2DWithMagneticRipple,
   resizeBlockWithAutoRipple,
@@ -47,7 +47,6 @@ import {
   Plus,
   ShieldAlert,
   Sparkles,
-  Wallet,
 } from 'lucide-react';
 
 export interface ScheduleWorkspaceProps {
@@ -65,7 +64,7 @@ export function ScheduleWorkspace({
 
   const [snapshot, setSnapshot] = useState<RegistrationHubSnapshot | null>(null);
   const [patients, setPatients] = useState<Patient[]>(externalPatients || []);
-  const activeClinicId = 'clinic-obgyn';
+  const [activeClinicId, setActiveClinicId] = useState<string | undefined>(undefined);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -119,7 +118,7 @@ export function ScheduleWorkspace({
           prev.activeClinic.endHour
         ),
         doorQueue: computeSystemDoorQueue(nextClinicBlocks, prev.currentHour),
-        cashLedger: computeCashLedger(nextClinicBlocks),
+        daySummary: computeDaySummary(nextClinicBlocks),
       };
     });
   };
@@ -250,12 +249,9 @@ export function ScheduleWorkspace({
     }
   };
 
-  const handleCheckInAndPay = async (
-    blockId: string,
-    payment: 'paid_cash' | 'paid_wallet' | 'free_followup'
-  ) => {
+  const handleCheckIn = async (blockId: string) => {
     if (!snapshot) return;
-    const res = await checkInAndCollectPaymentAction(blockId, payment, snapshot.activeClinic.id);
+    const res = await checkInBlockAction(blockId, snapshot.activeClinic.id);
     if (res.success && res.data) applySnapshot(res.data);
   };
 
@@ -592,33 +588,13 @@ export function ScheduleWorkspace({
 
                 {selectedBlock.kind !== 'break' && (
                   <div className="flex flex-wrap gap-2">
-                    {selectedBlock.feeEgp > 0 ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleCheckInAndPay(selectedBlock.id, 'paid_cash')}
-                          className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Wallet className="w-3.5 h-3.5" />
-                          <span>{reg.collectCash}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleCheckInAndPay(selectedBlock.id, 'paid_wallet')}
-                          className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs font-semibold text-[var(--color-ink)] cursor-pointer"
-                        >
-                          {reg.collectWallet}
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleCheckInAndPay(selectedBlock.id, 'free_followup')}
-                        className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold cursor-pointer"
-                      >
-                        {reg.confirmArrival}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleCheckIn(selectedBlock.id)}
+                      className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold cursor-pointer"
+                    >
+                      {reg.confirmArrival}
+                    </button>
 
                     {selectedBlock.patientId && (
                       <Link
@@ -636,32 +612,32 @@ export function ScheduleWorkspace({
           </ModuleCard>
         </div>
 
-        {/* Card 3: Today's Cash Drawer & Audit Summary */}
+        {/* Card 3: Today's Operations & Audit Summary */}
         <div className="lg:col-span-3">
-          <ModuleCard title={reg.cashDrawerTitle}>
+          <ModuleCard title={reg.daySummaryTitle}>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)]">
-                <span className="text-[10px] text-[var(--color-ink-muted)] block">{reg.totalCashCollected}</span>
+                <span className="text-[10px] text-[var(--color-ink-muted)] block">{reg.bookedCount}</span>
                 <span className="text-base font-bold font-mono text-[var(--color-ink)]">
-                  {snapshot.cashLedger.paidCashTotal} EGP
+                  {snapshot.daySummary.totalBookedCount}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)]">
+                <span className="text-[10px] text-[var(--color-ink-muted)] block">{reg.arrivedCount}</span>
+                <span className="text-base font-bold font-mono text-[var(--color-ink)]">
+                  {snapshot.daySummary.arrivedCount}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)]">
+                <span className="text-[10px] text-[var(--color-ink-muted)] block">{reg.completedCount}</span>
+                <span className="text-base font-bold font-mono text-[var(--color-ink)]">
+                  {snapshot.daySummary.completedCount}
                 </span>
               </div>
               <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)]">
                 <span className="text-[10px] text-[var(--color-ink-muted)] block">{reg.freeFollowupsCount}</span>
                 <span className="text-base font-bold font-mono text-[var(--color-ink)]">
-                  {snapshot.cashLedger.freeFollowupsCount}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)]">
-                <span className="text-[10px] text-[var(--color-ink-muted)] block">{reg.walletCollected}</span>
-                <span className="text-base font-bold font-mono text-[var(--color-ink)]">
-                  {snapshot.cashLedger.paidWalletTotal} EGP
-                </span>
-              </div>
-              <div className="p-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)]">
-                <span className="text-[10px] text-[var(--color-ink-muted)] block">{reg.pendingCash}</span>
-                <span className="text-base font-bold font-mono text-[var(--color-ink)]">
-                  {snapshot.cashLedger.unpaidTotal} EGP
+                  {snapshot.daySummary.freeFollowupsCount}
                 </span>
               </div>
             </div>

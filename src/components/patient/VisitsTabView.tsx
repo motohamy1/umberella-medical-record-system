@@ -797,7 +797,7 @@ export function VisitsTabView({
           patient || {
             id: patientId,
             name: patientName,
-            orgId: 'org-nile',
+            orgId: '',
             mrn: `MRN-${patientId}`,
             sex: 'Other',
             age: 40,
