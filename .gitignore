@@ -46,9 +46,17 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 
-# local agent scratch & runtime data
+# local agent scratch, build-journey docs & runtime data
+AGENT_BRIEF.md
+PROJECT_REFERENCE.md
+DESIGN.md
+PRODUCT.md
 AGENTS.md
 CONTEXT.md
+docs/*
+!docs/design/
+docs/design/*
+!docs/design/tokens.json
 clinic-step1.png
 clinic-step2.png
 .data

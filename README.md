@@ -25,12 +25,6 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ```bash
 npm run lint   # tokens + guards + ESLint + TypeScript check
-npm run test   # Vitest unit tests
+npm run test   # Vitest unit & concurrency tests
 npm run build  # Production build
 ```
-
-## Documentation
-- [AGENT_BRIEF.md](./AGENT_BRIEF.md) — v2 product direction & milestones
-- [docs/AUDIT.md](./docs/AUDIT.md) — Phase 0 codebase audit
-- [docs/STACK.md](./docs/STACK.md) — Stack decisions & milestone plan
-- [PROJECT_REFERENCE.md](./PROJECT_REFERENCE.md) — Current architecture reference
