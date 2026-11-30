@@ -292,6 +292,12 @@ export function OnboardingWizard() {
                     {t.openBoardBtn}
                   </Link>
                   <Link
+                    href="/clinic/inbox"
+                    className="px-4 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)]"
+                  >
+                    {dict.inbox.pageTitle}
+                  </Link>
+                  <Link
                     href="/clinic/settings"
                     className="px-4 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)]"
                   >

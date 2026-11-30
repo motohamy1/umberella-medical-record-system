@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
-import { STAFF_HOME_PATH } from '@/lib/auth/role';
+import { resolvePostAuthPathAction } from '@/modules/onboarding/actions';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -16,7 +16,8 @@ export default function AuthCallbackPage() {
         const { data } = await authClient.getSession();
         if (cancelled) return;
         if (data?.user?.email) {
-          router.replace(STAFF_HOME_PATH);
+          const target = await resolvePostAuthPathAction();
+          if (!cancelled) router.replace(target);
           return;
         }
       } catch {

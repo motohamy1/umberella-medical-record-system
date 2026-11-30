@@ -21,6 +21,9 @@ import {
   fetchPatientsAction,
 } from '@/data/actions';
 import type { ClinicStats, Patient } from '@/data/types';
+import { TrialBanner } from '@/components/clinic/TrialBanner';
+import { getCurrentOrgTrialAction } from '@/modules/onboarding/actions';
+import type { TrialStatus } from '@/modules/onboarding/schemas';
 
 const PAGE_SIZE = 9;
 
@@ -89,6 +92,21 @@ function UnifiedClinicShell() {
   const [activeFilter, setActiveFilter] = useState<'recent' | 'today' | 'needsAttention' | 'critical'>('recent');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
+  const [trial, setTrial] = useState<TrialStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentOrgTrialAction()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setTrial(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -190,10 +208,16 @@ function UnifiedClinicShell() {
           onSignOut={handleSignOut}
           onAddPatient={() => setIsAddPatientOpen(true)}
           unreadCount={attentionCount}
+          trial={trial}
         />
 
         {/* Connected Workspace Canvas — switches directly from the Navbar Notch Tabs */}
         <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto bg-[var(--color-canvas)]">
+          {trial?.isExpired && (
+            <div className="mb-4">
+              <TrialBanner trial={trial} locale={locale} />
+            </div>
+          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}

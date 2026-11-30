@@ -28,6 +28,8 @@ import { STATUS_TRANSITIONS } from '@/modules/scheduling/transitions';
 import type { AppointmentStatus, BookingReason } from '@/modules/scheduling/types';
 import { DisruptionsAndApprovalsPanel } from './DisruptionsAndApprovalsPanel';
 import { CompletedVisitFilePrompts } from './CompletedVisitFilePrompts';
+import { TrialBanner } from './TrialBanner';
+import { computeTrialStatus } from '@/modules/onboarding/schemas';
 import { AlertTriangle, Check, Clock, Radio, Zap } from 'lucide-react';
 
 const POLL_MS = 4000;
@@ -259,13 +261,31 @@ export function LiveDayBoard() {
   const input =
     'w-full px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs text-[var(--color-ink)]';
 
+  const trial = useMemo(
+    () => (config ? computeTrialStatus(config.organization.trialEndsAt) : null),
+    [config]
+  );
+
   return (
     <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
       <AppFrame>
         <NotchHeader
           title={t.pageTitle}
           controls={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {trial && !trial.isExpired && <TrialBanner trial={trial} locale={locale} />}
+              <Link
+                href="/clinic/inbox"
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
+              >
+                {dict.inbox.pageTitle}
+              </Link>
+              <Link
+                href="/clinic/settings"
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
+              >
+                {dict.settings.pageTitle}
+              </Link>
               <button
                 type="button"
                 onClick={toggleLocale}
@@ -284,6 +304,7 @@ export function LiveDayBoard() {
         />
 
         <main className="flex-1 p-4 sm:p-6 space-y-4 overflow-y-auto">
+          {trial?.isExpired && <TrialBanner trial={trial} locale={locale} />}
           <div className="flex flex-wrap items-center gap-2">
             {config && config.availableOrganizations.length > 1 && (
               <select

@@ -27,6 +27,8 @@ import {
 import type { ClinicConfigurationSnapshot } from '@/modules/config/repository';
 import type { BookingMode, BotAutonomyLevel, ClinicOrgType } from '@/modules/config/schemas';
 import { ClinicInsightsCard } from './ClinicInsightsCard';
+import { TrialBanner } from './TrialBanner';
+import { computeTrialStatus } from '@/modules/onboarding/schemas';
 import {
   Building2,
   CalendarClock,
@@ -182,6 +184,18 @@ export function ClinicSettingsWorkspace() {
                   ))}
                 </select>
               )}
+              <Link
+                href="/clinic/board"
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
+              >
+                {dict.board.pageTitle}
+              </Link>
+              <Link
+                href="/clinic/inbox"
+                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)]"
+              >
+                {dict.inbox.pageTitle}
+              </Link>
               <button
                 type="button"
                 onClick={toggleLocale}
@@ -200,6 +214,9 @@ export function ClinicSettingsWorkspace() {
         />
 
         <main className="flex-1 p-4 sm:p-6 space-y-5 overflow-y-auto">
+          {snapshot && (
+            <TrialBanner trial={computeTrialStatus(snapshot.organization.trialEndsAt)} locale={locale} />
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <PillTabs
               tabs={tabs}

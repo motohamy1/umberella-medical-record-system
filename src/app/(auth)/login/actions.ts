@@ -1,7 +1,7 @@
 'use server';
 
 import { auth } from '@/lib/auth/server';
-import { STAFF_HOME_PATH } from '@/lib/auth/role';
+import { ONBOARDING_PATH, STAFF_HOME_PATH } from '@/lib/auth/role';
 import { redirect } from 'next/navigation';
 
 function describeAuthError(error: unknown): string {
@@ -37,5 +37,5 @@ export async function signUpAction(formData: FormData) {
     return { error: describeAuthError(error) };
   }
 
-  redirect(STAFF_HOME_PATH);
+  redirect(ONBOARDING_PATH);
 }
