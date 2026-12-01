@@ -138,7 +138,7 @@ export function ClinicNotchNavbar({
                 {doctorAvatarUrl ? (
                   <img src={doctorAvatarUrl} alt={doctorDisplayName} className="w-full h-full object-cover" />
                 ) : (
-                  <User className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                  <User className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
                 )}
               </div>
               <span className="hidden sm:inline font-bold truncate max-w-[96px] 2xl:max-w-[140px]">
@@ -173,7 +173,7 @@ export function ClinicNotchNavbar({
                 className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
                 <span>{dict.onboarding.pageTitle}</span>
               </Link>
               <button
@@ -185,7 +185,7 @@ export function ClinicNotchNavbar({
                 className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
-                <Radio className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <Radio className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
                 <span>{dict.board.pageTitle}</span>
               </button>
               <button
@@ -197,7 +197,7 @@ export function ClinicNotchNavbar({
                 className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
                 <span>{dict.inbox.pageTitle}</span>
               </button>
               <button
@@ -209,14 +209,14 @@ export function ClinicNotchNavbar({
                 className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
-                <Settings className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                <Settings className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
                 <span>{dict.settings.pageTitle}</span>
               </button>
               <div className="my-1 border-t border-[var(--color-border-grid)]" />
               <button
                 type="button"
                 onClick={onSignOut}
-                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-status-critical)] hover:bg-[var(--color-status-critical-soft)] flex items-center gap-2 cursor-pointer"
+                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -250,7 +250,7 @@ export function ClinicNotchNavbar({
                 <span className="font-bold text-[var(--color-ink)]">
                   {locale === 'ar' ? 'التنبيهات السريرية' : 'Clinical Alerts'}
                 </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-bold">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] font-bold">
                   {unreadCount}
                 </span>
               </div>
@@ -294,7 +294,7 @@ export function ClinicNotchNavbar({
                   />
                 )}
 
-                <span className={clsx('mt-0.5', isActive ? 'text-[var(--color-primary)]' : 'text-[var(--color-ink-muted)]')}>
+                <span className={clsx('mt-0.5', isActive ? 'text-[var(--color-primary-ink)]' : 'text-[var(--color-ink-muted)]')}>
                   {tab.icon}
                 </span>
                 <span className="mt-0.5">{tab.label}</span>
@@ -317,7 +317,7 @@ export function ClinicNotchNavbar({
             aria-label={dict.doctorMenu.language}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface-raised)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-white)] transition-colors cursor-pointer"
           >
-            <Languages className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+            <Languages className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
             <span>{locale === 'ar' ? 'EN' : 'AR'}</span>
           </button>
 

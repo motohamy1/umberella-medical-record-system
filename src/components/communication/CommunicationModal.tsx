@@ -156,26 +156,26 @@ export function CommunicationModal({
       case 'read':
         return (
           <span title={dict.read}>
-            <CheckCheck className="w-3.5 h-3.5 text-blue-500 stroke-[2.2]" />
+            <CheckCheck className="w-3.5 h-3.5 text-[var(--color-status-info-ink)] stroke-[2.2]" />
           </span>
         );
       case 'delivered':
         return (
           <span title={dict.delivered}>
-            <CheckCheck className="w-3.5 h-3.5 text-stone-400 stroke-[2]" />
+            <CheckCheck className="w-3.5 h-3.5 text-[var(--color-ink-soft)] stroke-[2]" />
           </span>
         );
       case 'sent':
         return (
           <span title={dict.sent}>
-            <Check className="w-3.5 h-3.5 text-stone-400 stroke-[2]" />
+            <Check className="w-3.5 h-3.5 text-[var(--color-ink-soft)] stroke-[2]" />
           </span>
         );
       case 'queued':
       default:
         return (
           <span title={dict.queued}>
-            <Clock className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
+            <Clock className="w-3.5 h-3.5 text-[var(--color-status-warning-ink)] animate-pulse" />
           </span>
         );
     }
@@ -231,8 +231,8 @@ export function CommunicationModal({
               className={clsx(
                 'px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer',
                 selectedChannel === 'whatsapp'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-[var(--color-ink-muted)] hover:text-emerald-700'
+                  ? 'bg-[var(--color-status-success)] text-[var(--color-on-primary)] shadow-xs'
+                  : 'text-[var(--color-ink-muted)] hover:text-[var(--color-status-success-ink)]'
               )}
               data-testid="channel-pill-whatsapp"
             >
@@ -244,8 +244,8 @@ export function CommunicationModal({
               className={clsx(
                 'px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer',
                 selectedChannel === 'telegram'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-[var(--color-ink-muted)] hover:text-sky-700'
+                  ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-xs'
+                  : 'text-[var(--color-ink-muted)] hover:text-[var(--color-primary-ink)]'
               )}
               data-testid="channel-pill-telegram"
             >
@@ -258,9 +258,9 @@ export function CommunicationModal({
         {/* 2. LAW 151/2020 CONSENT INDICATOR FOR EXTERNAL CHANNELS                  */}
         {/* ========================================================================= */}
         {selectedChannel !== 'in_app' && (
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 text-[11px] mb-2 flex items-start justify-between gap-2">
+          <div className="p-2.5 rounded-xl bg-[var(--color-status-warning)]/15 border border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)] text-[11px] mb-2 flex items-start justify-between gap-2">
             <div className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-[var(--color-status-warning-ink)] shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">{dict.consentLaw151}</p>
                 <label className="flex items-center gap-1.5 mt-1 cursor-pointer select-none">
@@ -345,7 +345,7 @@ export function CommunicationModal({
             <button
               type="button"
               onClick={() => handleApplyTemplate('appointment_reminder')}
-              className="px-2.5 py-1 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
               data-testid="template-pill-appointment"
             >
               {dict.templateAppointment}
@@ -353,7 +353,7 @@ export function CommunicationModal({
             <button
               type="button"
               onClick={() => handleApplyTemplate('lab_ready')}
-              className="px-2.5 py-1 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
               data-testid="template-pill-lab"
             >
               {dict.templateLab}
@@ -361,7 +361,7 @@ export function CommunicationModal({
             <button
               type="button"
               onClick={() => handleApplyTemplate('medication_refill')}
-              className="px-2.5 py-1 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
               data-testid="template-pill-medication"
             >
               {dict.templateMedication}
@@ -369,7 +369,7 @@ export function CommunicationModal({
             <button
               type="button"
               onClick={() => handleApplyTemplate('care_plan_checkin')}
-              className="px-2.5 py-1 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[11px] font-medium text-[var(--color-ink)] transition-all cursor-pointer shadow-2xs"
               data-testid="template-pill-checkin"
             >
               {dict.templateCheckin}
@@ -379,7 +379,7 @@ export function CommunicationModal({
 
         {/* Error notification */}
         {errorMessage && (
-          <div className="p-2 mb-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+          <div className="p-2 mb-2 rounded-xl bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-[var(--color-status-critical-ink)] text-xs flex items-center gap-2">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -394,7 +394,7 @@ export function CommunicationModal({
             value={messageText}
             onChange={(e) => setMessageText(e.target.value)}
             placeholder={dict.messagePlaceholder}
-            className="flex-1 p-2.5 rounded-xl bg-white border border-stone-200 text-xs text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)] resize-none"
+            className="flex-1 p-2.5 rounded-xl bg-white border border-[var(--color-border-hairline)] text-xs text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)] resize-none"
             data-testid="chat-input-textarea"
           />
           <button

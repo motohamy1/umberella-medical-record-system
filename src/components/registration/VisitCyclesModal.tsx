@@ -196,7 +196,7 @@ export function VisitCyclesModal({
                     <button
                       type="button"
                       onClick={() => removeStep(idx)}
-                      className="text-[var(--color-status-critical)] hover:opacity-80 cursor-pointer"
+                      className="text-[var(--color-status-critical-ink)] hover:opacity-80 cursor-pointer"
                       aria-label="Remove step"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

@@ -61,7 +61,7 @@ export function ClinicInsightsCard({
                 className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex flex-wrap items-center justify-between gap-2"
               >
                 <span className="text-[var(--color-ink)] inline-flex items-center gap-1.5">
-                  <Lightbulb className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0" />
+                  <Lightbulb className="w-3.5 h-3.5 text-[var(--color-primary-ink)] shrink-0" />
                   {t.durationSuggestionText
                     .replace('{name}', isAr ? s.nameAr : s.nameEn)
                     .replace('{avg}', String(s.actualAvgMin))
@@ -94,7 +94,7 @@ export function ClinicInsightsCard({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] space-y-1.5">
             <div className="font-bold text-[var(--color-ink)] flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5 text-[var(--color-status-warning)]" />
+              <AlertCircle className="w-3.5 h-3.5 text-[var(--color-status-warning-ink)]" />
               {t.repeatNoShowsTitle}
             </div>
             {insights.repeatNoShows.length === 0 ? (
@@ -103,7 +103,7 @@ export function ClinicInsightsCard({
               insights.repeatNoShows.map((c) => (
                 <div key={c.contactId} className="flex justify-between">
                   <span>{c.name}</span>
-                  <span className="font-mono font-bold text-[var(--color-status-warning)]">
+                  <span className="font-mono font-bold text-[var(--color-status-warning-ink)]">
                     {c.noShowCount}/{c.totalCount} ({c.noShowRatePct}%)
                   </span>
                 </div>

@@ -328,14 +328,14 @@ export function PrescriptionOCRModal({
         </p>
 
         {/* AI Rule 12 Clinical Safety Banner */}
-        <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 text-xs flex items-center gap-2.5">
-          <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
+        <div className="p-2.5 rounded-xl bg-[var(--color-status-warning)]/15 border border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)] text-xs flex items-center gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-[var(--color-status-warning-ink)] shrink-0" />
           <span>{dict.aiDisclaimer}</span>
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-900 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+          <div className="p-2.5 rounded-xl bg-[var(--color-status-critical)]/15 border border-[var(--color-status-critical-border)] text-[var(--color-status-critical-ink)] text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[var(--color-status-critical-ink)] shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -354,20 +354,20 @@ export function PrescriptionOCRModal({
                     <span className="text-xs font-bold text-[var(--color-ink)]">
                       {selectedImageName || 'Prescription Image'}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)]">
                       Ready for OCR
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedImageUri(null)}
-                    className="text-xs font-semibold text-stone-600 hover:text-black underline cursor-pointer"
+                    className="text-xs font-semibold text-[var(--color-ink-secondary)] hover:text-black underline cursor-pointer"
                   >
                     Change Image / Retake
                   </button>
                 </div>
 
-                <div className="relative rounded-2xl overflow-hidden border border-black/10 bg-stone-900 aspect-[16/9] max-h-72 flex items-center justify-center">
+                <div className="relative rounded-2xl overflow-hidden border border-[var(--color-border-hairline)] bg-[var(--color-ink)] aspect-[16/9] max-h-72 flex items-center justify-center">
                   <img
                     src={selectedImageUri}
                     alt="Prescription preview"
@@ -390,7 +390,7 @@ export function PrescriptionOCRModal({
               /* If no image selected yet, show the 3 Intake Modes */
               <div>
                 {/* Intake Mode Switcher Tabs */}
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-stone-200/60 w-fit mb-3">
+                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--color-surface)] w-fit mb-3">
                   <button
                     type="button"
                     onClick={() => setIntakeMode('upload')}
@@ -398,7 +398,7 @@ export function PrescriptionOCRModal({
                       'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
                       intakeMode === 'upload'
                         ? 'bg-white text-[var(--color-ink)] shadow-2xs'
-                        : 'text-stone-600 hover:text-black'
+                        : 'text-[var(--color-ink-secondary)] hover:text-black'
                     )}
                   >
                     <Upload className="w-3.5 h-3.5" />
@@ -412,7 +412,7 @@ export function PrescriptionOCRModal({
                       'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
                       intakeMode === 'camera'
                         ? 'bg-white text-[var(--color-ink)] shadow-2xs'
-                        : 'text-stone-600 hover:text-black'
+                        : 'text-[var(--color-ink-secondary)] hover:text-black'
                     )}
                   >
                     <Camera className="w-3.5 h-3.5" />
@@ -426,7 +426,7 @@ export function PrescriptionOCRModal({
                       'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
                       intakeMode === 'mobile'
                         ? 'bg-white text-[var(--color-ink)] shadow-2xs'
-                        : 'text-stone-600 hover:text-black'
+                        : 'text-[var(--color-ink-secondary)] hover:text-black'
                     )}
                   >
                     <QrCode className="w-3.5 h-3.5" />
@@ -440,7 +440,7 @@ export function PrescriptionOCRModal({
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-stone-300 hover:border-black rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-2.5 bg-stone-50 hover:bg-stone-100 transition-all cursor-pointer"
+                    className="border-2 border-dashed border-[var(--color-border-hairline)] hover:border-black rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-2.5 bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface)] transition-all cursor-pointer"
                   >
                     <input
                       ref={fileInputRef}
@@ -452,14 +452,14 @@ export function PrescriptionOCRModal({
                       }}
                       className="hidden"
                     />
-                    <div className="w-12 h-12 rounded-full bg-white shadow-xs border border-stone-200 flex items-center justify-center text-stone-700">
+                    <div className="w-12 h-12 rounded-full bg-white shadow-xs border border-[var(--color-border-hairline)] flex items-center justify-center text-[var(--color-ink-secondary)]">
                       <Upload className="w-6 h-6" />
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-stone-900">
+                      <span className="text-xs font-bold text-[var(--color-ink)]">
                         Click to browse or drag and drop prescription file
                       </span>
-                      <p className="text-[11px] text-stone-500 mt-0.5">
+                      <p className="text-[11px] text-[var(--color-ink-muted)] mt-0.5">
                         Supports high-resolution JPG, PNG, WEBP prescription photos
                       </p>
                     </div>
@@ -470,16 +470,16 @@ export function PrescriptionOCRModal({
                 {intakeMode === 'camera' && (
                   <div className="flex flex-col gap-3">
                     {cameraError ? (
-                      <div className="p-6 rounded-2xl border border-red-200 bg-red-50 text-center flex flex-col items-center gap-2">
-                        <AlertTriangle className="w-6 h-6 text-red-600" />
-                        <span className="text-xs font-bold text-red-900">Camera Unavailable</span>
-                        <p className="text-[11px] text-red-700 max-w-sm">
+                      <div className="p-6 rounded-2xl border border-[var(--color-status-critical-border)] bg-[var(--color-status-critical-soft)] text-center flex flex-col items-center gap-2">
+                        <AlertTriangle className="w-6 h-6 text-[var(--color-status-critical-ink)]" />
+                        <span className="text-xs font-bold text-[var(--color-status-critical-ink)]">Camera Unavailable</span>
+                        <p className="text-[11px] text-[var(--color-status-critical-ink)] max-w-sm">
                           {cameraError}. Please ensure browser camera permissions are enabled, or use the file upload or phone QR option.
                         </p>
                         <button
                           type="button"
                           onClick={() => setIntakeMode('upload')}
-                          className="mt-2 px-4 py-1.5 rounded-full bg-red-600 text-white text-xs font-bold cursor-pointer"
+                          className="mt-2 px-4 py-1.5 rounded-full bg-[var(--color-status-critical)] text-[var(--color-on-primary)] text-xs font-bold cursor-pointer"
                         >
                           Use File Upload Instead
                         </button>
@@ -525,8 +525,8 @@ export function PrescriptionOCRModal({
 
                 {/* 3. MOBILE QR TAB */}
                 {intakeMode === 'mobile' && (
-                  <div className="flex flex-col sm:flex-row items-center gap-5 p-5 rounded-2xl bg-stone-50 border border-stone-200">
-                    <div className="bg-white p-2.5 rounded-2xl border border-stone-200 shadow-xs shrink-0">
+                  <div className="flex flex-col sm:flex-row items-center gap-5 p-5 rounded-2xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
+                    <div className="bg-white p-2.5 rounded-2xl border border-[var(--color-border-hairline)] shadow-xs shrink-0">
                       {qrCodeDataUrl ? (
                         <img
                           src={qrCodeDataUrl}
@@ -534,7 +534,7 @@ export function PrescriptionOCRModal({
                           className="w-40 h-40 object-contain rounded-xl"
                         />
                       ) : (
-                        <div className="w-40 h-40 flex items-center justify-center text-xs text-stone-400">
+                        <div className="w-40 h-40 flex items-center justify-center text-xs text-[var(--color-ink-soft)]">
                           Generating QR...
                         </div>
                       )}
@@ -542,12 +542,12 @@ export function PrescriptionOCRModal({
 
                     <div className="flex flex-col gap-2 text-left">
                       <div className="flex items-center gap-2">
-                        <Smartphone className="w-4 h-4 text-stone-700" />
-                        <span className="text-xs font-bold text-stone-900">
+                        <Smartphone className="w-4 h-4 text-[var(--color-ink-secondary)]" />
+                        <span className="text-xs font-bold text-[var(--color-ink)]">
                           Scan with your Mobile Phone
                         </span>
                       </div>
-                      <p className="text-[11px] text-stone-600 leading-relaxed">
+                      <p className="text-[11px] text-[var(--color-ink-secondary)] leading-relaxed">
                         1. Point your smartphone camera at this QR code.<br />
                         2. Tap the link to open the camera capture page.<br />
                         3. Snap the paper prescription; it will sync directly onto this desktop screen!
@@ -557,13 +557,13 @@ export function PrescriptionOCRModal({
                         <button
                           type="button"
                           onClick={copyMobileLink}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-200 bg-white text-xs font-bold text-stone-800 hover:bg-stone-100 transition-all cursor-pointer"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--color-border-hairline)] bg-white text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-surface)] transition-all cursor-pointer"
                         >
-                          {isCopiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                          {isCopiedLink ? <Check className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>{isCopiedLink ? 'Link Copied!' : 'Copy Mobile Link'}</span>
                         </button>
-                        <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 animate-pulse">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span className="text-[10px] text-[var(--color-status-success-ink)] font-semibold flex items-center gap-1 animate-pulse">
+                          <span className="w-2 h-2 rounded-full bg-[var(--color-status-success)]" />
                           Waiting for phone upload...
                         </span>
                       </div>
@@ -578,14 +578,14 @@ export function PrescriptionOCRModal({
               <button
                 type="button"
                 onClick={() => setShowSamplesAccordion((prev) => !prev)}
-                className="flex items-center justify-between w-full text-[11px] font-semibold text-stone-500 hover:text-black py-1 cursor-pointer"
+                className="flex items-center justify-between w-full text-[11px] font-semibold text-[var(--color-ink-muted)] hover:text-black py-1 cursor-pointer"
               >
                 <span>Or evaluate with demo clinical prescriptions (Samples)</span>
                 {showSamplesAccordion ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
 
               {showSamplesAccordion && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 pt-2 border-t border-stone-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 pt-2 border-t border-[var(--color-border-hairline)]">
                   {SAMPLE_PRESCRIPTIONS.map((sample) => (
                     <button
                       key={sample.id}
@@ -606,7 +606,7 @@ export function PrescriptionOCRModal({
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-[var(--color-ink)]">{sample.title}</span>
                         {intakeMode === 'samples' && selectedSampleId === sample.id && !selectedImageUri && (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)] shrink-0" />
                         )}
                       </div>
                       <span className="text-[10px] text-[var(--color-ink-muted)] line-clamp-1">
@@ -779,9 +779,9 @@ export function PrescriptionOCRModal({
                     className={clsx(
                       'p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3',
                       isConfirmed
-                        ? 'bg-emerald-50/40 border-emerald-300'
+                        ? 'bg-[var(--color-status-success-soft)] border-[var(--color-status-success-border)]'
                         : item.isUncertain
-                        ? 'bg-amber-50/40 border-amber-300'
+                        ? 'bg-[var(--color-status-warning-soft)] border-[var(--color-status-warning-border)]'
                         : 'bg-white border-black/10 shadow-2xs'
                     )}
                   >
@@ -798,24 +798,24 @@ export function PrescriptionOCRModal({
                         </span>
 
                         {item.catalogMatch ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]">
                             EDA: {item.catalogMatch}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-700">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-surface)] text-[var(--color-ink-secondary)]">
                             Uncataloged Medication
                           </span>
                         )}
 
                         {item.isUncertain && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3 text-amber-700" />
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)] flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3 text-[var(--color-status-warning-ink)]" />
                             <span>Confidence {Math.round(item.confidence * 100)}% — Rule 12 Review</span>
                           </span>
                         )}
                       </div>
 
-                      <p className="text-xs text-stone-700">
+                      <p className="text-xs text-[var(--color-ink-secondary)]">
                         <span className="font-semibold">{item.frequency}</span>
                         {item.instructions ? ` · ${item.instructions}` : ''}
                       </p>
@@ -831,7 +831,7 @@ export function PrescriptionOCRModal({
                           <button
                             type="button"
                             onClick={() => setEditingItem(item)}
-                            className="p-2 rounded-full border border-stone-200 hover:bg-stone-100 text-stone-600 transition-all cursor-pointer"
+                            className="p-2 rounded-full border border-[var(--color-border-hairline)] hover:bg-[var(--color-surface)] text-[var(--color-ink-secondary)] transition-all cursor-pointer"
                             title="Edit fields"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -839,7 +839,7 @@ export function PrescriptionOCRModal({
                           <button
                             type="button"
                             onClick={() => handleDismissItem(item.id)}
-                            className="p-2 rounded-full border border-stone-200 hover:bg-red-50 text-stone-500 hover:text-red-700 transition-all cursor-pointer"
+                            className="p-2 rounded-full border border-[var(--color-border-hairline)] hover:bg-[var(--color-status-critical-soft)] text-[var(--color-ink-muted)] hover:text-[var(--color-status-critical-ink)] transition-all cursor-pointer"
                             title="Dismiss item"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -848,7 +848,7 @@ export function PrescriptionOCRModal({
                       )}
 
                       {isConfirmed ? (
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-2xs">
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--color-status-success)] text-[var(--color-on-primary)] text-xs font-bold shadow-2xs">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Added to Chart</span>
                         </div>

@@ -212,7 +212,7 @@ export function AIAnalyticsTabView({
                 {dict.aiGeneratedLabel} · {generatedAt}
               </span>
               {provenanceNote && (
-                <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-mono text-[var(--color-status-success-ink)] bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] px-2 py-0.5 rounded-full">
                   {provenanceNote}
                 </span>
               )}
@@ -231,7 +231,7 @@ export function AIAnalyticsTabView({
             type="button"
             onClick={handleRegenerate}
             disabled={isRegenerating || !hasClinicalData}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer disabled:opacity-50 select-none"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer disabled:opacity-50 select-none"
             data-testid="ai-regenerate-button"
           >
             <RefreshCw className={clsx('w-3.5 h-3.5', isRegenerating && 'animate-spin')} />
@@ -252,8 +252,8 @@ export function AIAnalyticsTabView({
       </div>
 
       {saveSuccessMsg && (
-        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200/60 text-xs font-semibold text-emerald-800 flex items-center gap-2 animate-in fade-in">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="p-3 rounded-xl bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-xs font-semibold text-[var(--color-status-success-ink)] flex items-center gap-2 animate-in fade-in">
+          <CheckCircle2 className="w-4 h-4 text-[var(--color-status-success-ink)] shrink-0" />
           <span>{saveSuccessMsg}</span>
         </div>
       )}
@@ -312,9 +312,9 @@ export function AIAnalyticsTabView({
                     className={clsx(
                       'w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 shadow-2xs',
                       item.significance === 'warning'
-                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                        ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)]'
                         : item.significance === 'positive'
-                        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                        ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]'
                         : 'bg-white text-[var(--color-ink)] border border-black/10'
                     )}
                   >
@@ -338,7 +338,7 @@ export function AIAnalyticsTabView({
                   onClick={() => {
                     if (onShowOnTimeline) onShowOnTimeline();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[11px] font-mono text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer shrink-0 select-none"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[11px] font-mono text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer shrink-0 select-none"
                   data-testid={`ai-source-chip-${item.id}`}
                   title={`${dict.openEvent}: ${item.sourceTitle}`}
                 >
@@ -442,12 +442,12 @@ export function AIAnalyticsTabView({
                         className={clsx(
                           'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0',
                           card.statusBadge.variant === 'positive'
-                            ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                            ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]'
                             : card.statusBadge.variant === 'warning'
-                            ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                            ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)]'
                             : card.statusBadge.variant === 'critical'
-                            ? 'bg-rose-100 text-rose-900 border border-rose-300'
-                            : 'bg-stone-100 text-stone-800 border border-stone-200'
+                            ? 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)]'
+                            : 'bg-[var(--color-surface)] text-[var(--color-ink)] border border-[var(--color-border-hairline)]'
                         )}
                       >
                         {card.statusBadge.label}
@@ -456,22 +456,22 @@ export function AIAnalyticsTabView({
 
                     {/* Dedicated Executive Case Summary Narrative - Modern Clinical Format */}
                     {card.caseSummary && (
-                      <div className="mt-3.5 p-4 rounded-2xl bg-gradient-to-br from-emerald-500/[0.06] via-teal-500/[0.03] to-[var(--color-surface-subtle)] border border-emerald-500/20 shadow-xs flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/15 pb-2.5">
+                      <div className="mt-3.5 p-4 rounded-2xl bg-gradient-to-br from-[var(--color-status-success)]/[0.06] via-[var(--color-primary)]/[0.03] to-[var(--color-surface-subtle)] border border-[var(--color-status-success-border)] shadow-xs flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-status-success-border)] pb-2.5">
                           <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-lg bg-emerald-600/10 flex items-center justify-center text-emerald-900 shadow-2xs">
+                            <div className="w-6 h-6 rounded-lg bg-[var(--color-status-success)]/15 flex items-center justify-center text-[var(--color-status-success-ink)] shadow-2xs">
                               <Sparkles className="w-3.5 h-3.5" />
                             </div>
                             <div>
-                              <span className="text-[11px] font-bold text-emerald-950 uppercase tracking-wider block">
+                              <span className="text-[11px] font-bold text-[var(--color-status-success-ink)] uppercase tracking-wider block">
                                 AI Clinical Case Summary
                               </span>
-                              <span className="text-[10px] text-emerald-800/80 font-medium block">
+                              <span className="text-[10px] text-[var(--color-status-success-ink)] font-medium block">
                                 Longitudinal Multi-System Inference · Rule 12 Grounded
                               </span>
                             </div>
                           </div>
-                          <span className="px-2 py-0.5 rounded-md bg-white/80 border border-emerald-500/20 text-[10px] font-mono font-semibold text-emerald-900 shadow-2xs">
+                          <span className="px-2 py-0.5 rounded-md bg-white/80 border border-[var(--color-status-success-border)] text-[10px] font-mono font-semibold text-[var(--color-status-success-ink)] shadow-2xs">
                             {patient.age} yrs · {patient.sex} · {visits.length} Encounters
                           </span>
                         </div>
@@ -482,10 +482,10 @@ export function AIAnalyticsTabView({
 
                         {/* Distinct Active Pharmacotherapy Regimen Pills */}
                         {card.regimenPills && card.regimenPills.length > 0 && (
-                          <div className="pt-2 border-t border-emerald-500/15">
+                          <div className="pt-2 border-t border-[var(--color-status-success-border)]">
                             <div className="flex items-center gap-1.5 mb-2">
-                              <Pill className="w-3.5 h-3.5 text-emerald-800" />
-                              <span className="text-[10px] font-bold text-emerald-950 uppercase tracking-wider">
+                              <Pill className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
+                              <span className="text-[10px] font-bold text-[var(--color-status-success-ink)] uppercase tracking-wider">
                                 Active Pharmacotherapy Regimen ({card.regimenPills.length} Distinct Agents)
                               </span>
                             </div>
@@ -493,10 +493,10 @@ export function AIAnalyticsTabView({
                               {card.regimenPills.map((med) => (
                                 <span
                                   key={med.id || med.name}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-600/20 shadow-2xs text-[11px] font-medium text-[var(--color-ink)] hover:border-emerald-600/40 transition-all"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[var(--color-status-success-border)] shadow-2xs text-[11px] font-medium text-[var(--color-ink)] hover:border-[var(--color-status-success)] transition-all"
                                 >
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                  <span className="font-semibold text-emerald-950">{med.name}</span>
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
+                                  <span className="font-semibold text-[var(--color-status-success-ink)]">{med.name}</span>
                                   {med.strength && (
                                     <span className="text-[10px] text-[var(--color-ink-muted)] font-mono">
                                       {med.strength}
@@ -534,8 +534,8 @@ export function AIAnalyticsTabView({
                             className={clsx(
                               'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold flex items-center gap-1 shadow-2xs',
                               card.keyMetric.deltaPositive
-                                ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                                : 'bg-amber-100 text-amber-900 border border-amber-300'
+                                ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]'
+                                : 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)]'
                             )}
                           >
                             {card.keyMetric.deltaDirection === 'down' ? (
@@ -567,10 +567,10 @@ export function AIAnalyticsTabView({
                     </div>
 
                     {/* Clinical Action */}
-                    <div className="mt-3 p-2.5 rounded-xl bg-amber-500/5 border border-amber-500/20 text-[11px] text-[var(--color-ink)] flex items-start gap-2">
-                      <Stethoscope className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                    <div className="mt-3 p-2.5 rounded-xl bg-[var(--color-status-warning)]/10 border border-[var(--color-status-warning-border)] text-[11px] text-[var(--color-ink)] flex items-start gap-2">
+                      <Stethoscope className="w-3.5 h-3.5 text-[var(--color-status-warning-ink)] shrink-0 mt-0.5" />
                       <div>
-                        <span className="font-bold text-amber-950 block">Suggested Clinical Follow-up:</span>
+                        <span className="font-bold text-[var(--color-status-warning-ink)] block">Suggested Clinical Follow-up:</span>
                         <p className="text-[var(--color-ink-muted)] mt-0.5 leading-tight">{card.clinicalAction}</p>
                       </div>
                     </div>
@@ -625,12 +625,12 @@ export function AIAnalyticsTabView({
         title={dict.saveConfirmTitle}
       >
         <div className="flex flex-col gap-4 text-left">
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 text-xs flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-[var(--color-status-warning)]/15 border border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)] text-xs flex items-start gap-2.5">
+            <ShieldAlert className="w-4 h-4 text-[var(--color-status-warning-ink)] shrink-0 mt-0.5" />
             <p>{dict.saveConfirmDesc}</p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-xs font-mono text-[var(--color-ink-muted)]">
+          <div className="p-3.5 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] text-xs font-mono text-[var(--color-ink-muted)]">
             <span className="font-bold block mb-1 text-[var(--color-ink)]">Summary Content to Record:</span>
             {pendingSaveText ? (
               <pre className="whitespace-pre-wrap font-sans text-xs text-[var(--color-ink)] leading-relaxed">

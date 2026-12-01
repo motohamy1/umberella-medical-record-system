@@ -318,7 +318,7 @@ export function ScheduleWorkspace({
             className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)] inline-flex items-center gap-1.5 shadow-2xs hover:bg-[var(--color-surface)] cursor-pointer"
             data-testid="ai-bot-btn"
           >
-            <Bot className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+            <Bot className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
             <span>{reg.aiBotBtn}</span>
           </button>
 
@@ -371,7 +371,7 @@ export function ScheduleWorkspace({
           className="flex items-center gap-2 flex-1 lg:max-w-lg"
         >
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] flex-1 min-w-[220px]">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary-ink)] shrink-0" />
             <input
               type="text"
               value={commandInput}
@@ -520,7 +520,7 @@ export function ScheduleWorkspace({
               {/* Wave-Locked Early Arrivals */}
               {snapshot.doorQueue.earlyHeldQueue.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-[var(--color-border-grid)]">
-                  <span className="text-[11px] font-bold text-[var(--color-status-warning)] inline-flex items-center gap-1">
+                  <span className="text-[11px] font-bold text-[var(--color-status-warning-ink)] inline-flex items-center gap-1">
                     <Lock className="w-3 h-3" />
                     <span>{reg.earlyHeldTitle}</span>
                   </span>

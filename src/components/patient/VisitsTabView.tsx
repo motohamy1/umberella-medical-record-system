@@ -249,10 +249,10 @@ export function VisitsTabView({
           <button
             type="button"
             onClick={() => setIsTelehealthOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-stone-900 hover:bg-black active:scale-98 text-xs font-bold text-white shadow-xs transition-all cursor-pointer select-none"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--color-ink)] hover:opacity-90 active:scale-98 text-xs font-bold text-[var(--color-white)] shadow-xs transition-all cursor-pointer select-none"
             data-testid="start-telehealth-btn"
           >
-            <Video className="w-3.5 h-3.5 text-emerald-400 stroke-[2.2]" />
+            <Video className="w-3.5 h-3.5 text-[var(--color-status-success)] stroke-[2.2]" />
             <span>Start Telehealth Consult</span>
           </button>
           <button
@@ -338,13 +338,13 @@ export function VisitsTabView({
                           </span>
 
                           {/* Three-segment Stage Pill Indicator */}
-                          <div className="inline-flex items-center p-0.5 rounded-full bg-stone-200/60 text-[10px] font-bold">
+                          <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--color-surface)] text-[10px] font-bold">
                             <span
                               className={clsx(
                                 'px-2 py-0.5 rounded-full transition-all',
                                 stage === 'before'
-                                  ? 'bg-amber-400 text-stone-900 shadow-2xs'
-                                  : 'text-stone-500'
+                                  ? 'bg-[var(--color-status-warning)] text-[var(--color-ink)] shadow-2xs'
+                                  : 'text-[var(--color-ink-muted)]'
                               )}
                             >
                               {dict.before}
@@ -354,7 +354,7 @@ export function VisitsTabView({
                                 'px-2 py-0.5 rounded-full transition-all',
                                 stage === 'during'
                                   ? 'bg-[var(--color-accent-neon)] text-[var(--color-ink)] shadow-2xs'
-                                  : 'text-stone-500'
+                                  : 'text-[var(--color-ink-muted)]'
                               )}
                             >
                               {dict.during}
@@ -363,8 +363,8 @@ export function VisitsTabView({
                               className={clsx(
                                 'px-2 py-0.5 rounded-full transition-all',
                                 stage === 'after'
-                                  ? 'bg-emerald-600 text-white shadow-2xs'
-                                  : 'text-stone-500'
+                                  ? 'bg-[var(--color-status-success)] text-[var(--color-on-primary)] shadow-2xs'
+                                  : 'text-[var(--color-ink-muted)]'
                               )}
                             >
                               {dict.after}
@@ -396,7 +396,7 @@ export function VisitsTabView({
                       {/* Bottom strip: Vitals Preview if recorded at visit */}
                       <div className="flex flex-wrap items-center justify-between text-[11px] text-[var(--color-ink-muted)] pt-1 border-t border-black/5">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                          <span className="font-semibold text-[var(--color-status-success-ink)] bg-[var(--color-status-success-soft)] px-2 py-0.5 rounded-md border border-[var(--color-status-success-border)]">
                             Verified Clinical Encounter
                           </span>
                           <span>·</span>
@@ -449,7 +449,7 @@ export function VisitsTabView({
               </div>
 
               {/* 3-Segment Switcher */}
-              <div className="grid grid-cols-3 gap-1 bg-stone-200/70 p-1 rounded-xl">
+              <div className="grid grid-cols-3 gap-1 bg-[var(--color-surface)] p-1 rounded-xl">
                 {(['before', 'during', 'after'] as const).map((stage) => (
                   <button
                     key={stage}
@@ -459,7 +459,7 @@ export function VisitsTabView({
                       'py-1.5 rounded-lg text-xs font-bold transition-all select-none flex items-center justify-center gap-1.5 cursor-pointer',
                       encounterStage === stage
                         ? 'bg-white text-[var(--color-ink)] shadow-xs'
-                        : 'text-stone-600 hover:text-black'
+                        : 'text-[var(--color-ink-secondary)] hover:text-black'
                     )}
                   >
                     <span>
@@ -486,36 +486,36 @@ export function VisitsTabView({
                 animate={{ opacity: 1, y: 0 }}
                 className="flex flex-col gap-3 text-xs"
               >
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900">
+                <div className="p-3.5 rounded-xl bg-[var(--color-status-warning)]/15 border border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)]">
                   <h4 className="font-bold flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-amber-800" />
+                    <Clock className="w-4 h-4 text-[var(--color-status-warning-ink)]" />
                     <span>Pre-Consultation Clinical Intake & Triage</span>
                   </h4>
-                  <p className="text-[11.5px] text-amber-800/90 mt-1">
+                  <p className="text-[11.5px] text-[var(--color-status-warning-ink)] mt-1">
                     Scheduled encounter with {patientName}. Review clinical baseline and chief complaint before initiating examination.
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <span className="font-bold text-[var(--color-ink)]">{dict.reason}:</span>
-                  <div className="p-3 rounded-xl bg-white border border-black/10 text-stone-800">
+                  <div className="p-3 rounded-xl bg-white border border-black/10 text-[var(--color-ink)]">
                     {selectedVisit.reason || 'Routine follow-up consultation'}
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <span className="font-bold text-[var(--color-ink)]">Pre-visit Checklist:</span>
-                  <div className="p-3 rounded-xl bg-white border border-black/10 flex flex-col gap-1.5 text-stone-700">
+                  <div className="p-3 rounded-xl bg-white border border-black/10 flex flex-col gap-1.5 text-[var(--color-ink-secondary)]">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
                       <span>Identification & MRN validated</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
                       <span>Allergy reconciliation confirmed</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
                       <span>Consent on file</span>
                     </div>
                   </div>
@@ -548,7 +548,7 @@ export function VisitsTabView({
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-[var(--color-ink)] flex items-center gap-1.5">
-                      <Activity className="w-4 h-4 text-emerald-600" />
+                      <Activity className="w-4 h-4 text-[var(--color-status-success-ink)]" />
                       <span>{dict.vitalsTaken}</span>
                     </span>
                     <span className="text-[10px] font-mono text-[var(--color-ink-muted)]">
@@ -557,7 +557,7 @@ export function VisitsTabView({
                   </div>
 
                   {visitVitals.length === 0 ? (
-                    <div className="p-3 rounded-xl bg-[var(--color-surface)] border border-black/5 text-stone-500 text-center">
+                    <div className="p-3 rounded-xl bg-[var(--color-surface)] border border-black/5 text-[var(--color-ink-muted)] text-center">
                       No vitals recorded specifically for this visit ID. Standard clinical telemetry active on Overview tab.
                     </div>
                   ) : (
@@ -582,7 +582,7 @@ export function VisitsTabView({
                 {/* SOAP Clinical Notes Editor */}
                 <div className="flex flex-col gap-1.5">
                   <span className="font-bold text-[var(--color-ink)] flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-blue-600" />
+                    <FileText className="w-4 h-4 text-[var(--color-status-info-ink)]" />
                     <span>{dict.notes} (SOAP Format)</span>
                   </span>
                   <textarea
@@ -599,7 +599,7 @@ export function VisitsTabView({
                     type="button"
                     onClick={handleSaveNotes}
                     disabled={isSavingNotes}
-                    className="px-3.5 py-1.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs"
+                    className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs"
                   >
                     {isSavingNotes ? 'Saving...' : dict.saveNotes}
                   </button>
@@ -608,7 +608,7 @@ export function VisitsTabView({
                     type="button"
                     onClick={() => handleAdvanceStage('after')}
                     disabled={isSavingNotes}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 text-white font-bold text-xs shadow-xs hover:bg-emerald-700 active:scale-98"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--color-status-success)] text-[var(--color-on-primary)] font-bold text-xs shadow-xs hover:opacity-90 active:scale-98"
                   >
                     <span>{dict.completeEncounter} (After)</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -629,7 +629,7 @@ export function VisitsTabView({
                 {/* Clinical Notes Recap */}
                 <div className="flex flex-col gap-1">
                   <span className="font-bold text-[var(--color-ink)]">{dict.notes}:</span>
-                  <div className="p-3 rounded-xl bg-white border border-black/10 text-stone-800 leading-relaxed whitespace-pre-wrap">
+                  <div className="p-3 rounded-xl bg-white border border-black/10 text-[var(--color-ink)] leading-relaxed whitespace-pre-wrap">
                     {editNotes || selectedVisit.notes || 'Routine encounter verified.'}
                   </div>
                 </div>
@@ -659,17 +659,17 @@ export function VisitsTabView({
                 </div>
 
                 {/* Clinician Signature & Stamp */}
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[var(--color-status-success-ink)] flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--color-status-success-ink)] shrink-0" />
                     <div>
                       <span className="font-bold block">{dict.verifiedBy}</span>
-                      <span className="text-[11px] text-emerald-800">
+                      <span className="text-[11px] text-[var(--color-status-success-ink)]">
                         Dr. Tarek · Nile Care Attending Physician · RLS Locked
                       </span>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-300 text-[10px] font-mono font-bold text-emerald-800">
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-[var(--color-status-success-border)] text-[10px] font-mono font-bold text-[var(--color-status-success-ink)]">
                     STAGE: AFTER
                   </span>
                 </div>

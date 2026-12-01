@@ -92,9 +92,9 @@ export function RangeBar({
               className={clsx(
                 'font-bold',
                 isLow || isHigh
-                  ? 'text-[var(--color-status-critical)]'
+                  ? 'text-[var(--color-status-critical-ink)]'
                   : isBorderline
-                  ? 'text-[var(--color-status-warning)]'
+                  ? 'text-[var(--color-status-warning-ink)]'
                   : 'text-[var(--color-ink)]'
               )}
             >
@@ -106,35 +106,35 @@ export function RangeBar({
       )}
 
       {/* 5-Zone Hatched Range Bar Track */}
-      <div className="relative w-full h-3 rounded-full bg-[var(--color-surface)] overflow-hidden flex shadow-inner border border-black/5 bg-[repeating-linear-gradient(45deg,oklch(0_0_0_/0.03),oklch(0_0_0_/0.03)_3px,transparent_3px,transparent_6px)]">
+      <div className="relative w-full h-3 rounded-full bg-[var(--color-surface)] overflow-hidden flex shadow-inner border border-[var(--color-border-hairline)] bg-[repeating-linear-gradient(45deg,oklch(0_0_0_/0.03),oklch(0_0_0_/0.03)_3px,transparent_3px,transparent_6px)]">
         {/* 1. Low zone */}
         <div
           style={{ width: `${lowPercent}%` }}
-          className="h-full bg-rose-500/30"
+          className="h-full bg-[var(--color-status-critical)]/35"
           title={`Low (< ${low})`}
         />
         {/* 2. Borderline Low zone */}
         <div
           style={{ width: `${Math.max(0, borderlineLowPercent - lowPercent)}%` }}
-          className="h-full bg-amber-400/30"
+          className="h-full bg-[var(--color-status-warning)]/35"
           title={`Borderline Low (${low} - ${formatBound(borderlineLowBound)})`}
         />
         {/* 3. Normal Target zone */}
         <div
           style={{ width: `${Math.max(0, borderlineHighPercent - borderlineLowPercent)}%` }}
-          className="h-full bg-emerald-500/35 border-x border-white/60"
+          className="h-full bg-[var(--color-status-success)]/45 border-x border-[var(--color-white)]/70"
           title={`Normal Target (${formatBound(borderlineLowBound)} - ${formatBound(borderlineHighBound)})`}
         />
         {/* 4. Borderline High zone */}
         <div
           style={{ width: `${Math.max(0, highPercent - borderlineHighPercent)}%` }}
-          className="h-full bg-amber-400/30"
+          className="h-full bg-[var(--color-status-warning)]/35"
           title={`Borderline High (${formatBound(borderlineHighBound)} - ${high})`}
         />
         {/* 5. High zone */}
         <div
           style={{ width: `${Math.max(0, 100 - highPercent)}%` }}
-          className="h-full bg-rose-500/30"
+          className="h-full bg-[var(--color-status-critical)]/35"
           title={`High (> ${high})`}
         />
 

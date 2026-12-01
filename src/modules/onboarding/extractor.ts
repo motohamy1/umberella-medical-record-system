@@ -165,7 +165,7 @@ export function heuristicExtractIntoProfile(
       nameEn: 'New Consultation',
       durationMin: consultDuration,
       priceEgp: 400,
-      color: '#0F6B6E',
+      color: '#00C2CB',
       requiresPriorVisit: false,
       bookableByBot: true,
     });
@@ -176,7 +176,7 @@ export function heuristicExtractIntoProfile(
         nameEn: 'Free Follow-up',
         durationMin: Math.max(10, Math.round(consultDuration * 0.65)),
         priceEgp: 0,
-        color: '#2E7D67',
+        color: '#A7C957',
         requiresPriorVisit: true,
         bookableByBot: true,
       });

@@ -92,7 +92,7 @@ export default function ResetPasswordPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-semibold">
+                <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-semibold">
                   {error}
                 </div>
               )}

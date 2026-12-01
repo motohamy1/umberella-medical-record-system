@@ -1,7 +1,7 @@
 .folder-root {
   --folder-ground: rgba(0, 0, 0, 0.42);
   --folder-ground-soft: rgba(0, 0, 0, 0.26);
-  --folder-focus: #ffffff;
+  --folder-focus: var(--color-white);
   position: relative;
   display: inline-block;
   width: var(--folder-w);
@@ -13,9 +13,9 @@
 }
 
 .folder-root[data-theme='light'] {
-  --folder-ground: rgba(24, 36, 38, 0.14);
-  --folder-ground-soft: rgba(24, 36, 38, 0.08);
-  --folder-focus: #0f6b6e;
+  --folder-ground: rgba(26, 21, 37, 0.14);
+  --folder-ground-soft: rgba(26, 21, 37, 0.08);
+  --folder-focus: var(--color-primary-ink);
 }
 
 .folder-stage {
@@ -114,7 +114,7 @@
   justify-content: center;
   padding-top: calc(1px * var(--folder-scale));
   overflow: hidden;
-  color: #fdf3e3;
+  color: var(--folder-tab-ink, var(--color-ink));
   opacity: var(--folder-label, 1);
   font-size: calc(10.5px * var(--folder-scale));
   font-weight: 700;

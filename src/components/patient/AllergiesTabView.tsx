@@ -212,15 +212,15 @@ export function AllergiesTabView({
         );
       case 'severe':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-900 border border-amber-500/30">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--color-status-warning)]/20 text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-warning)]" />
             <span>Severe</span>
           </span>
         );
       case 'moderate':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-500/15 text-yellow-900 border border-yellow-500/30">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-600" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--color-status-warning)]/20 text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-warning)]" />
             <span>Moderate</span>
           </span>
         );
@@ -228,7 +228,7 @@ export function AllergiesTabView({
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--color-surface-subtle)] text-[var(--color-ink-muted)] border border-black/10">
-            <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-ink-soft)]" />
             <span>Mild</span>
           </span>
         );
@@ -239,23 +239,23 @@ export function AllergiesTabView({
     const s = st.toLowerCase();
     if (s === 'active') {
       return (
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-status-success-ink)] bg-[var(--color-status-success-soft)] px-2 py-0.5 rounded-full border border-[var(--color-status-success-border)]">
+          <CheckCircle2 className="w-3 h-3 text-[var(--color-status-success-ink)]" />
           <span>Active</span>
         </span>
       );
     }
     if (s === 'resolved') {
       return (
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full border border-stone-200">
-          <CheckCircle2 className="w-3 h-3 text-stone-500" />
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-ink-secondary)] bg-[var(--color-surface)] px-2 py-0.5 rounded-full border border-[var(--color-border-hairline)]">
+          <CheckCircle2 className="w-3 h-3 text-[var(--color-ink-muted)]" />
           <span>Resolved</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full border border-stone-200">
-        <XCircle className="w-3 h-3 text-stone-500" />
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-ink-secondary)] bg-[var(--color-surface)] px-2 py-0.5 rounded-full border border-[var(--color-border-hairline)]">
+        <XCircle className="w-3 h-3 text-[var(--color-ink-muted)]" />
         <span>Inactive</span>
       </span>
     );
@@ -286,7 +286,7 @@ export function AllergiesTabView({
             <button
               type="button"
               onClick={onShowOnTimeline}
-              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-stone-50 text-[var(--color-ink)] border border-black/10 transition-colors shadow-2xs"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-[var(--color-surface-subtle)] text-[var(--color-ink)] border border-black/10 transition-colors shadow-2xs"
             >
               Timeline View
             </button>
@@ -361,7 +361,7 @@ export function AllergiesTabView({
             description={dict.noAllergiesDesc}
             actionLabel={dict.addAllergy}
             onAction={handleOpenAddModal}
-            icon={<ShieldCheck className="w-6 h-6 text-emerald-600" />}
+            icon={<ShieldCheck className="w-6 h-6 text-[var(--color-status-success-ink)]" />}
           />
         </div>
       ) : filteredAllergies.length === 0 ? (
@@ -399,7 +399,7 @@ export function AllergiesTabView({
                   className={clsx(
                     'w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs',
                     allergy.severity === 'critical'
-                      ? 'bg-[var(--color-status-critical)]/15 border-[var(--color-status-critical)]/30 text-[var(--color-status-critical)]'
+                      ? 'bg-[var(--color-status-critical)]/15 border-[var(--color-status-critical)]/30 text-[var(--color-status-critical-ink)]'
                       : 'bg-[var(--color-surface-subtle)] border-black/5 text-[var(--color-ink-muted)]'
                   )}
                 >
@@ -435,7 +435,7 @@ export function AllergiesTabView({
                       <span>{allergy.createdAt ? new Date(allergy.createdAt).toLocaleDateString() : 'Verified'}</span>
                     </span>
                     <span>•</span>
-                    <span className="text-emerald-700 font-medium">Verified Entry</span>
+                    <span className="text-[var(--color-status-success-ink)] font-medium">Verified Entry</span>
                   </div>
                 </div>
               </div>
@@ -445,7 +445,7 @@ export function AllergiesTabView({
                 <button
                   type="button"
                   onClick={() => handleOpenEditModal(allergy)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-stone-100 text-[var(--color-ink)] border border-black/10 transition-colors shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-[var(--color-surface)] text-[var(--color-ink)] border border-black/10 transition-colors shadow-2xs cursor-pointer"
                   data-testid={`edit-allergy-btn-${allergy.id}`}
                 >
                   <Edit2 className="w-3 h-3 stroke-[2]" />
@@ -490,7 +490,7 @@ export function AllergiesTabView({
                     setReaction(sug.reaction);
                     setSeverity(sug.severity);
                   }}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-100 hover:bg-stone-200 text-[var(--color-ink)] transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--color-surface)] hover:bg-[var(--color-border-grid)] text-[var(--color-ink)] transition-colors cursor-pointer"
                 >
                   + {sug.substance}
                 </button>
@@ -564,8 +564,8 @@ export function AllergiesTabView({
           </div>
 
           {/* Clinician provenance note */}
-          <div className="p-3 rounded-xl bg-stone-50 border border-black/5 text-[11px] text-[var(--color-ink-muted)] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-black/5 text-[11px] text-[var(--color-ink-muted)] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[var(--color-status-success-ink)] shrink-0" />
             <span>
               Recorded by Dr. Tarek under physician credentials. Automatically synchronized to care events timeline.
             </span>

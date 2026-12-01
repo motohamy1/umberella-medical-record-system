@@ -20,7 +20,7 @@ async function StatusContent({ params }: { params: Promise<{ token: string }> })
   if (!status) {
     return (
       <div className="max-w-md w-full p-6 rounded-3xl bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-center space-y-2">
-        <AlertTriangle className="w-8 h-8 mx-auto text-[var(--color-status-warning)]" />
+        <AlertTriangle className="w-8 h-8 mx-auto text-[var(--color-status-warning-ink)]" />
         <h1 className="text-lg font-bold text-[var(--color-ink)]">الرابط غير صالح أو منتهي</h1>
         <p className="text-xs text-[var(--color-ink-muted)]">
           تأكد من رابط متابعة الموعد أو تواصل مع العيادة.
@@ -32,12 +32,12 @@ async function StatusContent({ params }: { params: Promise<{ token: string }> })
   return (
     <div className="max-w-md w-full p-6 rounded-3xl bg-[var(--color-white)] border border-[var(--color-border-hairline)] shadow-sm space-y-4">
       <div className="text-center space-y-1">
-        <div className="text-xs font-bold text-[var(--color-primary)]">{status.orgName}</div>
+        <div className="text-xs font-bold text-[var(--color-primary-ink)]">{status.orgName}</div>
         <h1 className="text-xl font-bold text-[var(--color-ink)]">متابعة حالة موعدك</h1>
       </div>
 
       <div className="p-4 rounded-2xl bg-[var(--color-primary-soft)] text-center space-y-1">
-        <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-primary)]">
+        <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-primary-ink)]">
           <CheckCircle2 className="w-4 h-4" />
           <span>{STATUS_LABELS_AR[status.status] || status.status}</span>
         </div>
@@ -49,7 +49,7 @@ async function StatusContent({ params }: { params: Promise<{ token: string }> })
       </div>
 
       {status.delayMin > 0 && (
-        <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)] text-xs font-bold flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-xs font-bold flex items-center gap-2">
           <Clock className="w-4 h-4 shrink-0" />
           <span>يوجد تأخير حالي حوالي {status.delayMin} دقيقة — الموعد المتوقع محدث بالأسفل.</span>
         </div>

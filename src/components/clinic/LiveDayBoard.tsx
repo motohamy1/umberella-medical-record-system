@@ -37,12 +37,12 @@ const POLL_MS = 4000;
 
 const STATUS_TONE: Record<AppointmentStatus, string> = {
   booked: 'bg-[var(--color-surface)] text-[var(--color-ink)]',
-  arrived: 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]',
+  arrived: 'bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)]',
   waiting: 'bg-[var(--color-accent)] text-[var(--color-ink)]',
   in_visit: 'bg-[var(--color-ink)] text-[var(--color-white)]',
-  completed: 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success)]',
-  no_show: 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)]',
-  cancelled: 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)]',
+  completed: 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)]',
+  no_show: 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)]',
+  cancelled: 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)]',
 };
 
 export function LiveDayBoard({
@@ -344,14 +344,14 @@ export function LiveDayBoard({
             />
             {board && (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
-                <Radio className="w-3.5 h-3.5 text-[var(--color-status-success)]" />
+                <Radio className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
                 {t.liveUpdated.replace('{time}', timeLabel(board.generatedAt))}
               </span>
             )}
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-semibold">
+            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-semibold">
               {error}
             </div>
           )}
@@ -394,7 +394,7 @@ export function LiveDayBoard({
                   return (
                     <ModuleCard key={providerId} title={providerName(providerId)}>
                       {delay > 0 && (
-                        <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)] text-xs font-bold">
+                        <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-xs font-bold">
                           <Clock className="w-3.5 h-3.5" />
                           {t.delayBadge.replace('{min}', String(delay))}
                         </div>
@@ -414,7 +414,7 @@ export function LiveDayBoard({
                               <div className="min-w-0">
                                 <div className="text-sm font-bold text-[var(--color-ink)] truncate">
                                   {a.contactName || '—'}
-                                  {a.isUrgent && <Zap className="inline w-3.5 h-3.5 ms-1 text-[var(--color-status-critical)]" />}
+                                  {a.isUrgent && <Zap className="inline w-3.5 h-3.5 ms-1 text-[var(--color-status-critical-ink)]" />}
                                 </div>
                                 <div className="text-[11px] text-[var(--color-ink-muted)] truncate">
                                   <span style={{ color: a.visitTypeColor ?? undefined }}>●</span>{' '}
@@ -425,7 +425,7 @@ export function LiveDayBoard({
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                               {a.confirmationState === 'pending_approval' && (
-                                <span className="px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)] text-[10px] font-bold">
+                                <span className="px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-[10px] font-bold">
                                   {t.pendingBadge}
                                 </span>
                               )}
@@ -582,7 +582,7 @@ export function LiveDayBoard({
                 )}
 
                 {bookingResult && !bookingResult.created && (
-                  <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)] text-xs space-y-2">
+                  <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-xs space-y-2">
                     <div className="font-bold flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4" />
                       {bookingResult.needsOverride ? t.pendingTitle : t.noSlots}

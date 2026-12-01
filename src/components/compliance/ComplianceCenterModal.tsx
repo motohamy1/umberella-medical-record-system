@@ -204,8 +204,8 @@ export function ComplianceCenterModal({
 
         {/* Toast Alert */}
         {toastMsg && (
-          <div className="mb-3 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 text-xs font-medium flex items-center gap-2">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <div className="mb-3 px-3.5 py-2 rounded-xl bg-[var(--color-status-success)]/15 border border-[var(--color-status-success-border)] text-[var(--color-status-success-ink)] text-xs font-medium flex items-center gap-2">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)] shrink-0" />
             <span>{toastMsg}</span>
           </div>
         )}
@@ -217,14 +217,14 @@ export function ComplianceCenterModal({
               className={clsx(
                 'p-4 rounded-2xl border flex items-start gap-3.5 shadow-xs',
                 gateStatus?.isCompliant
-                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-900'
-                  : 'bg-amber-500/10 border-amber-500/20 text-amber-900'
+                  ? 'bg-[var(--color-status-success)]/15 border-[var(--color-status-success-border)] text-[var(--color-status-success-ink)]'
+                  : 'bg-[var(--color-status-warning)]/15 border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)]'
               )}
             >
               {gateStatus?.isCompliant ? (
-                <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-6 h-6 text-[var(--color-status-success-ink)] shrink-0 mt-0.5" />
               ) : (
-                <ShieldAlert className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+                <ShieldAlert className="w-6 h-6 text-[var(--color-status-warning-ink)] shrink-0 mt-0.5" />
               )}
               <div>
                 <h3 className="font-bold text-sm">
@@ -244,7 +244,7 @@ export function ComplianceCenterModal({
                     <Lock className="w-4 h-4 text-[var(--color-ink)]" />
                     <span className="text-xs font-bold text-[var(--color-ink)]">{t.sovereignResidency}</span>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--color-status-success)]/20 text-[var(--color-status-success-ink)]">
                     {gateStatus?.hostingRegion || 'eg-cairo-1'}
                   </span>
                 </div>
@@ -260,7 +260,7 @@ export function ComplianceCenterModal({
                     <UserCheck className="w-4 h-4 text-[var(--color-ink)]" />
                     <span className="text-xs font-bold text-[var(--color-ink)]">{t.dpoRegistry}</span>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--color-status-success)]/20 text-[var(--color-status-success-ink)]">
                     Registered
                   </span>
                 </div>
@@ -276,7 +276,7 @@ export function ComplianceCenterModal({
                     <KeyRound className="w-4 h-4 text-[var(--color-ink)]" />
                     <span className="text-xs font-bold text-[var(--color-ink)]">{t.crossBorderTransfer}</span>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--color-status-success)]/20 text-[var(--color-status-success-ink)]">
                     Restricted
                   </span>
                 </div>
@@ -292,7 +292,7 @@ export function ComplianceCenterModal({
                     <CheckCircle2 className="w-4 h-4 text-[var(--color-ink)]" />
                     <span className="text-xs font-bold text-[var(--color-ink)]">Audit Hash Chain</span>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--color-status-success)]/20 text-[var(--color-status-success-ink)]">
                     {integrityStatus?.isValid ? 'Verified' : 'Error'}
                   </span>
                 </div>
@@ -332,13 +332,13 @@ export function ComplianceCenterModal({
 
             {/* DSAR Modal Drawer / Box if generated */}
             {dsarReport && (
-              <div className="p-3.5 rounded-2xl bg-stone-900 border border-stone-800 text-stone-200 text-xs font-mono">
-                <div className="flex items-center justify-between pb-2 border-b border-stone-800 mb-2">
-                  <span className="font-bold text-amber-300">DATA SUBJECT ACCESS REPORT (DSAR)</span>
+              <div className="p-3.5 rounded-2xl bg-[var(--color-ink)] border border-[var(--color-tab-slate1)] text-[var(--color-white)] text-xs font-mono">
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--color-tab-slate1)] mb-2">
+                  <span className="font-bold text-[var(--color-accent-neon)]">DATA SUBJECT ACCESS REPORT (DSAR)</span>
                   <button
                     type="button"
                     onClick={() => setDsarReport(null)}
-                    className="text-stone-400 hover:text-white"
+                    className="text-[var(--color-white)]/65 hover:text-[var(--color-white)]"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -347,7 +347,7 @@ export function ComplianceCenterModal({
                 <p>Patient: {dsarReport.name} ({dsarReport.mrn})</p>
                 <p>Generated At: {dsarReport.generatedAt}</p>
                 <p>Total Access Logs: {dsarReport.accessAuditCount}</p>
-                <p className="mt-1 text-emerald-400">All data rights preserved under Egyptian Sovereign Jurisdiction.</p>
+                <p className="mt-1 text-[var(--color-status-success)]">All data rights preserved under Egyptian Sovereign Jurisdiction.</p>
               </div>
             )}
 
@@ -361,7 +361,7 @@ export function ComplianceCenterModal({
                   <div
                     key={p.key}
                     data-testid={`consent-row-${p.key}`}
-                    className="p-3 rounded-2xl bg-white border border-stone-200/80 flex items-center justify-between gap-3 shadow-2xs hover:border-black/20 transition-all"
+                    className="p-3 rounded-2xl bg-white border border-[var(--color-border-hairline)] flex items-center justify-between gap-3 shadow-2xs hover:border-black/20 transition-all"
                   >
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
@@ -370,8 +370,8 @@ export function ComplianceCenterModal({
                           className={clsx(
                             'text-[10px] font-bold px-2 py-0.5 rounded-full',
                             isGranted
-                              ? 'bg-emerald-500/15 text-emerald-800'
-                              : 'bg-rose-500/15 text-rose-800'
+                              ? 'bg-[var(--color-status-success)]/20 text-[var(--color-status-success-ink)]'
+                              : 'bg-[var(--color-status-critical)]/20 text-[var(--color-status-critical-ink)]'
                           )}
                         >
                           {isGranted ? t.granted : t.revoked}
@@ -388,8 +388,8 @@ export function ComplianceCenterModal({
                         className={clsx(
                           'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shadow-xs select-none',
                           isGranted
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                            : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                            ? 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)] hover:bg-[var(--color-status-critical-soft)]'
+                            : 'bg-[var(--color-status-success)] text-[var(--color-on-primary)] hover:opacity-90'
                         )}
                       >
                         {isGranted ? t.revokeAction : t.grantAction}
@@ -410,7 +410,7 @@ export function ComplianceCenterModal({
                 <CheckCircle2
                   className={clsx(
                     'w-4 h-4',
-                    integrityStatus?.isValid ? 'text-emerald-600' : 'text-rose-600'
+                    integrityStatus?.isValid ? 'text-[var(--color-status-success-ink)]' : 'text-[var(--color-status-critical-ink)]'
                   )}
                 />
                 <span className="font-semibold text-[var(--color-ink)]">
@@ -422,24 +422,24 @@ export function ComplianceCenterModal({
               </span>
             </div>
 
-            <div className="flex-1 rounded-2xl bg-stone-900 border border-stone-800 p-3 overflow-y-auto font-mono text-xs text-stone-200 shadow-inner flex flex-col gap-2">
+            <div className="flex-1 rounded-2xl bg-[var(--color-ink)] border border-[var(--color-tab-slate1)] p-3 overflow-y-auto font-mono text-xs text-[var(--color-white)] shadow-inner flex flex-col gap-2">
               {auditLogs.length === 0 ? (
-                <p className="text-stone-500 text-center py-6">{t.emptyAudit}</p>
+                <p className="text-[var(--color-white)]/60 text-center py-6">{t.emptyAudit}</p>
               ) : (
                 auditLogs.map((log) => (
                   <div
                     key={log.id}
                     data-testid="audit-log-row"
-                    className="p-2.5 rounded-xl bg-stone-950/80 border border-stone-800/80 flex flex-col gap-1 text-[11px]"
+                    className="p-2.5 rounded-xl bg-[var(--color-tab-slate1)]/60 border border-[var(--color-tab-slate2)] flex flex-col gap-1 text-[11px]"
                   >
-                    <div className="flex items-center justify-between text-stone-400">
-                      <span className="font-bold text-amber-300">
+                    <div className="flex items-center justify-between text-[var(--color-white)]/70">
+                      <span className="font-bold text-[var(--color-accent-neon)]">
                         [{log.action}] {log.resourceType.toUpperCase()}
                       </span>
                       <span>{new Date(log.timestamp).toLocaleTimeString()}</span>
                     </div>
-                    <p className="text-stone-200">{log.details}</p>
-                    <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-900">
+                    <p className="text-[var(--color-white)]/95">{log.details}</p>
+                    <div className="flex items-center justify-between text-[10px] text-[var(--color-white)]/60 pt-1 border-t border-[var(--color-tab-slate2)]">
                       <span>Actor: {log.actorId} ({log.actorRole})</span>
                       <span title={log.hash}>Hash: {log.hash.slice(0, 16)}...</span>
                     </div>

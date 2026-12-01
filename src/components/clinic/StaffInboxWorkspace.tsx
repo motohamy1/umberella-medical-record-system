@@ -150,7 +150,7 @@ export function StaffInboxWorkspace({
       <PillTabs tabs={tabs} activeTab={activeTab} onChange={(id) => setActiveTab(id as InboxTab)} />
 
           {error && (
-            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-semibold">
+            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-semibold">
               {error}
             </div>
           )}
@@ -180,8 +180,8 @@ export function StaffInboxWorkspace({
                           <span
                             className={`px-2 py-0.5 rounded-[var(--radius-pill)] text-[10px] font-bold ${
                               c.state === 'handed_off'
-                                ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)]'
-                                : 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
+                                ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)]'
+                                : 'bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)]'
                             }`}
                           >
                             {c.state === 'handed_off' ? t.handedOffBadge : t.botActiveBadge}
@@ -311,7 +311,7 @@ export function StaffInboxWorkspace({
                             <Link
                               href={turn.statusUrl}
                               target="_blank"
-                              className="text-[var(--color-primary)] font-bold underline"
+                              className="text-[var(--color-primary-ink)] font-bold underline"
                             >
                               {turn.statusUrl}
                             </Link>
@@ -411,7 +411,7 @@ export function StaffInboxWorkspace({
                 {tgSaved && (
                   <div className="p-3 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-ink)] text-xs space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
-                      <ShieldAlert className="w-4 h-4 text-[var(--color-primary)]" />
+                      <ShieldAlert className="w-4 h-4 text-[var(--color-primary-ink)]" />
                       {t.tgWebhookHint}
                     </div>
                     <code className="block font-mono break-all">

@@ -17,7 +17,7 @@ export function TrialBanner({
 
   if (trial.isExpired) {
     return (
-      <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] border border-[var(--color-status-warning)]/30 text-[var(--color-status-warning)] text-xs flex items-start gap-2">
+      <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] border border-[var(--color-status-warning)]/30 text-[var(--color-status-warning-ink)] text-xs flex items-start gap-2">
         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
         <div>
           <div className="font-bold">{t.trialExpiredTitle}</div>
@@ -28,7 +28,7 @@ export function TrialBanner({
   }
 
   return (
-    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-xs font-bold">
+    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] text-xs font-bold">
       <Clock className="w-3.5 h-3.5" />
       <span>{t.trialActive.replace('{days}', String(trial.daysRemaining))}</span>
     </div>

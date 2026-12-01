@@ -217,7 +217,7 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
             className="w-full px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-ink)]"
           />
           {fieldErrors.name && (
-            <p className="text-[11px] text-[var(--color-status-critical)] mt-0.5">{fieldErrors.name}</p>
+            <p className="text-[11px] text-[var(--color-status-critical-ink)] mt-0.5">{fieldErrors.name}</p>
           )}
         </div>
 
@@ -254,7 +254,7 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
               className="w-full px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-ink)]"
             />
             {fieldErrors.age && (
-              <p className="text-[11px] text-[var(--color-status-critical)] mt-0.5">{fieldErrors.age}</p>
+              <p className="text-[11px] text-[var(--color-status-critical-ink)] mt-0.5">{fieldErrors.age}</p>
             )}
           </div>
         </div>
@@ -273,7 +273,7 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
               className="w-full px-3 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-xs text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-ink)]"
             />
             {fieldErrors.dateOfBirth && (
-              <p className="text-[11px] text-[var(--color-status-critical)] mt-0.5">{fieldErrors.dateOfBirth}</p>
+              <p className="text-[11px] text-[var(--color-status-critical-ink)] mt-0.5">{fieldErrors.dateOfBirth}</p>
             )}
           </div>
           <div>
@@ -289,7 +289,7 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
               className="w-full px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-ink)]"
             />
             {fieldErrors.phone && (
-              <p className="text-[11px] text-[var(--color-status-critical)] mt-0.5">{fieldErrors.phone}</p>
+              <p className="text-[11px] text-[var(--color-status-critical-ink)] mt-0.5">{fieldErrors.phone}</p>
             )}
           </div>
         </div>
@@ -327,7 +327,7 @@ export function AddPatientSheet({ isOpen, onClose, onSuccess }: AddPatientSheetP
             className="w-full px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-ink)]"
           />
           {fieldErrors.primaryConcern && (
-            <p className="text-[11px] text-[var(--color-status-critical)] mt-0.5">{fieldErrors.primaryConcern}</p>
+            <p className="text-[11px] text-[var(--color-status-critical-ink)] mt-0.5">{fieldErrors.primaryConcern}</p>
           )}
         </div>
 

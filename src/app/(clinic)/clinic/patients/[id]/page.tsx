@@ -416,7 +416,7 @@ function PatientWorkspaceContent({ params }: PatientPageProps) {
   if (!patient && patientId !== 'p-tiffany') {
     return (
       <div className="min-h-screen bg-[var(--color-canvas)] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-14 h-14 rounded-full bg-stone-100 flex items-center justify-center text-[var(--color-ink-muted)] mb-4">
+        <div className="w-14 h-14 rounded-full bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-ink-muted)] mb-4">
           <ArrowLeft className="w-5 h-5" />
         </div>
         <h2 className="text-xl font-bold text-[var(--color-ink)] mb-1">
@@ -508,7 +508,7 @@ function PatientWorkspaceContent({ params }: PatientPageProps) {
             <select
               value={entryKind}
               onChange={(e) => setEntryKind(e.target.value as RecordKind)}
-              className="w-full px-3.5 py-2 rounded-xl bg-stone-100 border border-stone-200 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)]"
+              className="w-full px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)]"
             >
               <option value="visit">Clinical Visit / Consultation</option>
               <option value="vitals">Vital Signs Reading</option>
@@ -528,7 +528,7 @@ function PatientWorkspaceContent({ params }: PatientPageProps) {
               value={entryLabel}
               onChange={(e) => setEntryLabel(e.target.value)}
               placeholder="e.g. Fasting Glucose or Brain MRI Scan"
-              className="w-full px-3.5 py-2 rounded-xl bg-stone-100 border border-stone-200 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)]"
+              className="w-full px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)]"
             />
           </div>
 
@@ -541,15 +541,15 @@ function PatientWorkspaceContent({ params }: PatientPageProps) {
               value={entrySummary}
               onChange={(e) => setEntrySummary(e.target.value)}
               placeholder="e.g. 83 mg/dL, normal fasting glycemia, patient asymptomatic"
-              className="w-full px-3.5 py-2 rounded-xl bg-stone-100 border border-stone-200 text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)]"
+              className="w-full px-3.5 py-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)]"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-stone-200">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--color-border-hairline)]">
             <button
               type="button"
               onClick={() => setIsAddEntryOpen(false)}
-              className="px-4 py-2 rounded-full bg-stone-100 text-[var(--color-ink)] text-xs font-semibold hover:bg-stone-200 transition-colors"
+              className="px-4 py-2 rounded-full bg-[var(--color-surface)] text-[var(--color-ink)] text-xs font-semibold hover:bg-[var(--color-border-grid)] transition-colors"
             >
               Cancel
             </button>

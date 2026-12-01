@@ -128,7 +128,7 @@ export function GeneticsTabView({
             <button
               type="button"
               onClick={onShowOnTimeline}
-              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-stone-50 text-[var(--color-ink)] border border-black/10 transition-colors shadow-2xs"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-[var(--color-surface-subtle)] text-[var(--color-ink)] border border-black/10 transition-colors shadow-2xs"
             >
               Timeline View
             </button>
@@ -156,7 +156,7 @@ export function GeneticsTabView({
             description={dict.noGeneticsDesc}
             actionLabel={dict.addFinding}
             onAction={handleOpenAdd}
-            icon={<FileText className="w-6 h-6 text-stone-500" />}
+            icon={<FileText className="w-6 h-6 text-[var(--color-ink-muted)]" />}
           />
         </div>
       ) : (
@@ -194,7 +194,7 @@ export function GeneticsTabView({
                     <span>{formatDate(item.occurredAt)}</span>
                   </span>
                   <span>•</span>
-                  <span className="inline-flex items-center gap-1 font-sans text-stone-600">
+                  <span className="inline-flex items-center gap-1 font-sans text-[var(--color-ink-secondary)]">
                     <User className="w-3 h-3 shrink-0" />
                     <span>{item.createdBy || 'Dr. Tarek'}</span>
                   </span>

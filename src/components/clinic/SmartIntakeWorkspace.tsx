@@ -319,7 +319,7 @@ export function SmartIntakeWorkspace({
                       key={qr}
                       type="button"
                       onClick={() => handleAnswer(qr)}
-                      className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] border border-[var(--color-primary-border)] text-[var(--color-primary)] text-[11px] font-semibold hover:bg-[var(--color-accent)] transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] border border-[var(--color-primary-border)] text-[var(--color-primary-ink)] text-[11px] font-semibold hover:bg-[var(--color-accent)] transition-colors cursor-pointer"
                     >
                       {qr}
                     </button>
@@ -393,7 +393,7 @@ export function SmartIntakeWorkspace({
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-[var(--color-white)] border border-[var(--color-border-grid)] text-[11px] text-[var(--color-ink-secondary)] leading-relaxed flex items-start gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0 mt-0.5" />
+                      <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary-ink)] shrink-0 mt-0.5" />
                       <span>{locale === 'ar' ? sub.aiSummaryAr : sub.aiSummaryEn}</span>
                     </div>
 
@@ -412,7 +412,7 @@ export function SmartIntakeWorkspace({
                         onClick={() => onOpenPatientFolders(sub)}
                         className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-[11px] font-bold text-[var(--color-ink)] inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--color-surface-raised)]"
                       >
-                        <FolderOpen className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                        <FolderOpen className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
                         <span>{p.intakeOpenFolder}</span>
                       </button>
                     </div>

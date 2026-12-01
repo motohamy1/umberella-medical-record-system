@@ -1809,7 +1809,7 @@ const Folder = ({
     '--folder-front-bottom': rgbString(mixRgb(rgb, [0, 0, 0], 0.06)),
     '--folder-inside-top': insideTop,
     '--folder-inside-bottom': insideBottom,
-    '--folder-tab-ink': luma(backTone) > 0.6 ? 'rgba(0, 0, 0, 0.72)' : 'rgba(255, 255, 255, 0.92)',
+    '--folder-tab-ink': luma(backTone) > 0.42 ? 'rgba(26, 21, 37, 0.9)' : 'rgba(254, 253, 255, 0.94)',
     '--folder-paper': rgbString(paper),
     '--folder-paper-ink': rgbString(mixRgb(paper, [0, 0, 0], 0.11)),
     '--folder-paper-ink-strong': rgbString(mixRgb(paper, [0, 0, 0], 0.28)),

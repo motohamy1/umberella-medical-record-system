@@ -562,7 +562,7 @@ export function PaperPatientWorkspace({
             <button
               type="button"
               onClick={() => setIsCommunicationOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[var(--color-ink)] text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[var(--color-ink)] text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
               data-testid="message-patient-button"
             >
               <MessageSquare className="w-3.5 h-3.5 stroke-[2.2] text-[var(--color-ink)]" />
@@ -571,7 +571,7 @@ export function PaperPatientWorkspace({
             <button
               type="button"
               onClick={() => setIsFHIROpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[var(--color-ink)] text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[var(--color-ink)] text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
               data-testid="fhir-interop-btn"
             >
               <FileCode className="w-3.5 h-3.5 stroke-[2.2] text-[var(--color-ink)]" />
@@ -580,10 +580,10 @@ export function PaperPatientWorkspace({
             <button
               type="button"
               onClick={() => setIsComplianceOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[var(--color-ink)] text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[var(--color-ink)] text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer"
               data-testid="compliance-modal-btn"
             >
-              <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2] text-[var(--color-status-success)]" />
+              <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2] text-[var(--color-status-success-ink)]" />
               <span className="hidden sm:inline">Compliance</span>
             </button>
             <button
@@ -645,7 +645,7 @@ export function PaperPatientWorkspace({
             <div className="flex flex-col gap-2.5">
               {/* Top Identity Block */}
               <div className="flex items-start gap-3">
-                <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl overflow-hidden shrink-0 bg-stone-200 border-2 border-white shadow-xs flex items-center justify-center select-none">
+                <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl overflow-hidden shrink-0 bg-[var(--color-border-grid)] border-2 border-white shadow-xs flex items-center justify-center select-none">
                   {patient.photoPath ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -808,12 +808,12 @@ export function PaperPatientWorkspace({
                             <span
                               className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${
                                 patient.status === 'Critical'
-                                  ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                  ? 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border-[var(--color-status-critical-border)]'
                                   : patient.status === 'Follow-up' || patient.status === 'Needs review'
-                                  ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                  ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border-[var(--color-status-warning-border)]'
                                   : patient.status === 'Stable'
-                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                  : 'bg-sky-100 text-sky-800 border-sky-300'
+                                  ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border-[var(--color-status-success-border)]'
+                                  : 'bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] border-[var(--color-primary-border)]'
                               }`}
                             >
                               {patient.status}
@@ -859,7 +859,7 @@ export function PaperPatientWorkspace({
                           <button
                             type="button"
                             onClick={() => handleOpenRecordVital('pulse')}
-                            className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-white text-[var(--color-ink)] hover:bg-stone-100 border border-[var(--color-border-hairline)] shadow-2xs hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                            className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-white text-[var(--color-ink)] hover:bg-[var(--color-surface)] border border-[var(--color-border-hairline)] shadow-2xs hover:scale-105 active:scale-95 transition-all cursor-pointer"
                             title="Record new vital reading"
                           >
                             <Plus className="w-2.5 h-2.5 text-[var(--color-ink-muted)]" />
@@ -867,7 +867,7 @@ export function PaperPatientWorkspace({
                           </button>
                           <span className={clsx(
                             'flex items-center gap-1 text-[9.5px] font-semibold',
-                            hasTelemetry ? 'text-[var(--color-status-success)]' : 'text-[var(--color-ink-muted)]'
+                            hasTelemetry ? 'text-[var(--color-status-success-ink)]' : 'text-[var(--color-ink-muted)]'
                           )}>
                             <span className={clsx(
                               'w-1.5 h-1.5 rounded-full',
@@ -882,12 +882,12 @@ export function PaperPatientWorkspace({
                         <button
                           type="button"
                           onClick={() => handleOpenRecordVital('pulse')}
-                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-stone-100 border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
+                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface)] border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
                           title="Click to record Heart Rate"
                         >
                           <div className="flex items-center justify-between text-[9.5px] text-[var(--color-ink-muted)]">
                             <span className="font-medium">Heart Rate</span>
-                            <Activity className="w-2.5 h-2.5 text-[var(--color-status-success)]" />
+                            <Activity className="w-2.5 h-2.5 text-[var(--color-status-success-ink)]" />
                           </div>
                           <div className="mt-0.5 flex items-baseline gap-1">
                             <span className="text-sm sm:text-base font-bold text-[var(--color-ink)] leading-none">{latestPulse}</span>
@@ -899,12 +899,12 @@ export function PaperPatientWorkspace({
                         <button
                           type="button"
                           onClick={() => handleOpenRecordVital('pressure')}
-                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-stone-100 border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
+                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface)] border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
                           title="Click to record Blood Pressure"
                         >
                           <div className="flex items-center justify-between text-[9.5px] text-[var(--color-ink-muted)]">
                             <span className="font-medium">Blood Pressure</span>
-                            <Heart className="w-2.5 h-2.5 text-[var(--color-status-success)]" />
+                            <Heart className="w-2.5 h-2.5 text-[var(--color-status-success-ink)]" />
                           </div>
                           <div className="mt-0.5 flex items-baseline gap-1">
                             <span className="text-sm sm:text-base font-bold text-[var(--color-ink)] leading-none">{latestPressure}</span>
@@ -916,7 +916,7 @@ export function PaperPatientWorkspace({
                         <button
                           type="button"
                           onClick={() => handleOpenRecordVital('oxygen')}
-                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-stone-100 border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
+                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface)] border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
                           title="Click to record Oxygen SpO2"
                         >
                           <div className="flex items-center justify-between text-[9.5px] text-[var(--color-ink-muted)]">
@@ -933,7 +933,7 @@ export function PaperPatientWorkspace({
                         <button
                           type="button"
                           onClick={() => handleOpenRecordVital('glucose')}
-                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-stone-100 border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
+                          className="p-2 rounded-[12px] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface)] border border-white/40 hover:border-black/10 flex flex-col justify-between text-left cursor-pointer transition-all hover:scale-[1.02]"
                           title="Click to record Blood Glucose"
                         >
                           <div className="flex items-center justify-between text-[9.5px] text-[var(--color-ink-muted)]">
@@ -968,7 +968,7 @@ export function PaperPatientWorkspace({
                             {activeTab}
                           </span>
                           {activeTab === 'AI Analysis' && (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-semibold bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]">
                               Executive AI Case Summary
                             </span>
                           )}
@@ -1013,7 +1013,7 @@ export function PaperPatientWorkspace({
                                   key={med.id || med.name}
                                   className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-black/10 shadow-2xs text-[10.5px] font-medium text-[var(--color-ink)]"
                                 >
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                   <span className="font-semibold">{med.name}</span>
                                   {med.strength && (
                                     <span className="text-[9.5px] text-[var(--color-ink-muted)] font-mono">
@@ -1030,55 +1030,55 @@ export function PaperPatientWorkspace({
                         <div className="flex flex-wrap items-center gap-1.5">
                           {patient.id === 'p-008' ? (
                             <>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[10px] font-semibold text-[var(--color-status-success-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                 <span>Metabolic: HbA1c 6.4% · Amaryl Deprescribed</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[10px] font-semibold text-[var(--color-status-success-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                 <span>Hemodynamics: 122/80 mmHg · 98% Telemetry Adherence</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-[10px] font-semibold text-[var(--color-status-critical-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-critical)]" />
                                 <span>Safety Alert: Sulfonamides & NSAIDs Contraindicated</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-900">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-warning-soft)] border border-[var(--color-status-warning-border)] text-[10px] font-semibold text-[var(--color-status-warning-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-warning)]" />
                                 <span>Bone Density: Osteopenia T-score -1.8 · Vit D 34 ng/mL</span>
                               </span>
                             </>
                           ) : patient.id === 'p-001' ? (
                             <>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[10px] font-semibold text-[var(--color-status-success-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                 <span>Hemodynamics: 125/83 mmHg · Controlled on Dual Therapy</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[10px] font-semibold text-[var(--color-status-success-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                 <span>Glycemic Control: Fasting 111 mg/dL · T2D Monitored</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-[10px] font-semibold text-[var(--color-status-critical-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-critical)]" />
                                 <span>Critical Allergy Alert: Codeine (Bronchospasm Risk)</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[10px] font-semibold text-[var(--color-status-success-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                 <span>Adherence: 100% Prescription Telemetry Adherence</span>
                               </span>
                             </>
                           ) : (
                             <>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[10px] font-semibold text-[var(--color-status-success-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                 <span>Trajectory: Controlled on Guideline Care</span>
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[10px] font-semibold text-[var(--color-status-success-ink)]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                                 <span>Vitals: Normative Baseline</span>
                               </span>
                               {criticalAllergyItem && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-[10px] font-semibold text-rose-800">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-[10px] font-semibold text-[var(--color-status-critical-ink)]">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-critical)]" />
                                   <span>Allergy Alert: {criticalAllergyItem.substance} ({criticalAllergyItem.reaction})</span>
                                 </span>
                               )}
@@ -1099,9 +1099,9 @@ export function PaperPatientWorkspace({
                                 {allergies.map((alg) => (
                                   <span
                                     key={alg.id}
-                                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-[10.5px] font-semibold text-rose-800"
+                                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-[10.5px] font-semibold text-[var(--color-status-critical-ink)]"
                                   >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-critical)] animate-pulse" />
                                     <span>{alg.substance}:</span>
                                     <span className="font-normal">{alg.reaction} ({alg.severity})</span>
                                   </span>
@@ -1128,7 +1128,7 @@ export function PaperPatientWorkspace({
                       <button
                         type="button"
                         onClick={() => setActiveTab('Overview')}
-                        className="px-2 py-0.5 rounded bg-[var(--color-white)] hover:bg-stone-50 border border-black/5 text-[9.5px] font-semibold text-[var(--color-ink)] transition-colors cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-[var(--color-white)] hover:bg-[var(--color-surface-subtle)] border border-black/5 text-[9.5px] font-semibold text-[var(--color-ink)] transition-colors cursor-pointer"
                       >
                         Return to Clinical Overview
                       </button>
@@ -1455,7 +1455,7 @@ export function PaperPatientWorkspace({
                   {latestGlucose} mg/dL
                 </span>
               </div>
-              <span className="text-[10px] font-semibold text-[var(--color-status-success)] bg-[var(--color-status-success)]/30 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-semibold text-[var(--color-status-success-ink)] bg-[var(--color-status-success)]/30 px-2 py-0.5 rounded-full">
                 Normal
               </span>
             </div>
@@ -1512,7 +1512,7 @@ export function PaperPatientWorkspace({
       >
         <div className="space-y-4 text-xs font-['Inter',sans-serif]">
           {/* Identity snippet */}
-          <div className="flex items-center justify-between p-3 rounded-xl bg-stone-50 border border-stone-200">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
             <div>
               <span className="text-[10px] text-[var(--color-ink-muted)] block">Patient</span>
               <span className="font-bold text-sm text-[var(--color-ink)]">{patient.name}</span>
@@ -1525,7 +1525,7 @@ export function PaperPatientWorkspace({
 
           {/* Structured Lifestyle Grid */}
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
               <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider block mb-1">
                 Tobacco & Smoking
               </span>
@@ -1537,7 +1537,7 @@ export function PaperPatientWorkspace({
               <span className="text-[10px] text-[var(--color-ink-muted)] block mt-0.5">Zero pack-years documented</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
               <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider block mb-1">
                 Alcohol Consumption
               </span>
@@ -1547,7 +1547,7 @@ export function PaperPatientWorkspace({
               <span className="text-[10px] text-[var(--color-ink-muted)] block mt-0.5">No risk criteria flagged</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
               <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider block mb-1">
                 Physical Activity
               </span>
@@ -1557,7 +1557,7 @@ export function PaperPatientWorkspace({
               <span className="text-[10px] text-[var(--color-ink-muted)] block mt-0.5">Cardiovascular baseline stable</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
               <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider block mb-1">
                 Living & Environment
               </span>
@@ -1567,7 +1567,7 @@ export function PaperPatientWorkspace({
           </div>
 
           {/* Clinical Narrative */}
-          <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+          <div className="p-3.5 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
             <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider block mb-1.5">
               Documented Clinical Summary
             </span>
@@ -1576,7 +1576,7 @@ export function PaperPatientWorkspace({
             </p>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-stone-200 text-[11px] text-[var(--color-ink-muted)]">
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border-hairline)] text-[11px] text-[var(--color-ink-muted)]">
             <span>Reconciled by: Dr. Tarek (Attending)</span>
             <span>Last verified: {patient.lastVisitDate || '14 Oct 2026'}</span>
           </div>
@@ -1592,12 +1592,12 @@ export function PaperPatientWorkspace({
       >
         <div className="space-y-4 text-xs font-['Inter',sans-serif]">
           {/* Plan title card */}
-          <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+          <div className="p-3.5 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider">
                 Primary Protocol
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]">
                 Active Protocol
               </span>
             </div>
@@ -1615,8 +1615,8 @@ export function PaperPatientWorkspace({
               Key Action Items & Objectives
             </span>
 
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-start gap-3">
-              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] flex items-start gap-3">
+              <div className="w-5 h-5 rounded-full bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">
                 1
               </div>
               <div className="flex-1">
@@ -1629,8 +1629,8 @@ export function PaperPatientWorkspace({
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-start gap-3">
-              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] flex items-start gap-3">
+              <div className="w-5 h-5 rounded-full bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">
                 2
               </div>
               <div className="flex-1">
@@ -1643,8 +1643,8 @@ export function PaperPatientWorkspace({
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-start gap-3">
-              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] flex items-start gap-3">
+              <div className="w-5 h-5 rounded-full bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">
                 3
               </div>
               <div className="flex-1">
@@ -1658,7 +1658,7 @@ export function PaperPatientWorkspace({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-stone-200 text-[11px] text-[var(--color-ink-muted)]">
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border-hairline)] text-[11px] text-[var(--color-ink-muted)]">
             <span>Care Coordinator: Dr. Tarek</span>
             <span>Next Review: Scheduled 30-day interval</span>
           </div>
@@ -1675,22 +1675,22 @@ export function PaperPatientWorkspace({
         <div className="space-y-4 text-xs font-['Inter',sans-serif]">
           {/* Vitals Summary Strip */}
           <div className="grid grid-cols-4 gap-2">
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-center">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] text-center">
               <span className="text-[10px] text-[var(--color-ink-muted)] uppercase font-semibold block">Pulse</span>
               <span className="text-base font-bold text-[var(--color-ink)] mt-0.5 block">{latestPulse}</span>
               <span className="text-[9px] text-[var(--color-ink-muted)]">bpm</span>
             </div>
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-center">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] text-center">
               <span className="text-[10px] text-[var(--color-ink-muted)] uppercase font-semibold block">Blood Pressure</span>
               <span className="text-base font-bold text-[var(--color-ink)] mt-0.5 block">{latestPressure}</span>
               <span className="text-[9px] text-[var(--color-ink-muted)]">mmHg</span>
             </div>
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-center">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] text-center">
               <span className="text-[10px] text-[var(--color-ink-muted)] uppercase font-semibold block">SpO2</span>
               <span className="text-base font-bold text-[var(--color-ink)] mt-0.5 block">{latestOxygen}</span>
               <span className="text-[9px] text-[var(--color-ink-muted)]">%</span>
             </div>
-            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-center">
+            <div className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] text-center">
               <span className="text-[10px] text-[var(--color-ink-muted)] uppercase font-semibold block">Glucose</span>
               <span className="text-base font-bold text-[var(--color-ink)] mt-0.5 block">{latestGlucose}</span>
               <span className="text-[9px] text-[var(--color-ink-muted)]">mg/dL</span>
@@ -1716,9 +1716,9 @@ export function PaperPatientWorkspace({
               </div>
             </div>
 
-            <div className="max-h-[340px] overflow-y-auto border border-stone-200 rounded-xl overflow-hidden">
+            <div className="max-h-[340px] overflow-y-auto border border-[var(--color-border-hairline)] rounded-xl overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-stone-100 text-[10px] font-bold uppercase text-[var(--color-ink-muted)] border-b border-stone-200 sticky top-0">
+                <thead className="bg-[var(--color-surface)] text-[10px] font-bold uppercase text-[var(--color-ink-muted)] border-b border-[var(--color-border-hairline)] sticky top-0">
                   <tr>
                     <th className="py-2 px-3">Date</th>
                     <th className="py-2 px-3">Metric</th>
@@ -1726,9 +1726,9 @@ export function PaperPatientWorkspace({
                     <th className="py-2 px-3">Source</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-[var(--color-border-grid)]">
                   {sortedVitals.slice(0, 15).map((v) => (
-                    <tr key={v.id} className="hover:bg-stone-50 transition-colors">
+                    <tr key={v.id} className="hover:bg-[var(--color-surface-subtle)] transition-colors">
                       <td className="py-2 px-3 text-[11px] font-mono text-[var(--color-ink-muted)]">
                         {v.measuredAt ? v.measuredAt.slice(0, 10) : '14 Oct 2026'}
                       </td>
@@ -1779,7 +1779,7 @@ export function PaperPatientWorkspace({
                     'p-2 rounded-xl text-left border transition-all cursor-pointer',
                     selectedVitalMetric === m
                       ? 'bg-[var(--color-ink)] text-white border-[var(--color-ink)] shadow-xs'
-                      : 'bg-stone-50 hover:bg-stone-100 text-[var(--color-ink)] border-stone-200'
+                      : 'bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface)] text-[var(--color-ink)] border-[var(--color-border-hairline)]'
                   )}
                 >
                   <div className="font-bold text-[11px] capitalize">{m === 'oxygen' ? 'SpO2 Oxygen' : m === 'temp' ? 'Temperature' : m}</div>
@@ -1807,7 +1807,7 @@ export function PaperPatientWorkspace({
                 value={vitalValueInput}
                 onChange={(e) => setVitalValueInput(e.target.value)}
                 placeholder={VITAL_CONFIGS[selectedVitalMetric].placeholder}
-                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-bold bg-white text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-black/10 pr-16"
+                className="w-full px-3 py-2 rounded-xl border border-[var(--color-border-hairline)] text-sm font-bold bg-white text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-black/10 pr-16"
                 autoFocus
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[var(--color-ink-muted)] pointer-events-none">
@@ -1824,20 +1824,20 @@ export function PaperPatientWorkspace({
               type="datetime-local"
               value={vitalDateInput}
               onChange={(e) => setVitalDateInput(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs bg-white text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-black/10"
+              className="w-full px-3 py-2 rounded-xl border border-[var(--color-border-hairline)] text-xs bg-white text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-black/10"
             />
           </div>
 
-          <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex items-start gap-2 text-[11px] text-[var(--color-ink-muted)]">
+          <div className="p-2.5 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] flex items-start gap-2 text-[11px] text-[var(--color-ink-muted)]">
             <span className="font-bold text-[var(--color-ink)]">Note:</span>
             <span>Recorded vitals are instantly projected into the longitudinal timeline and telemetry strips with clinician provenance.</span>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-stone-200">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border-hairline)]">
             <button
               type="button"
               onClick={() => setIsRecordVitalOpen(false)}
-              className="px-4 py-2 rounded-full border border-stone-200 text-xs font-semibold text-[var(--color-ink)] hover:bg-stone-50 transition-all cursor-pointer"
+              className="px-4 py-2 rounded-full border border-[var(--color-border-hairline)] text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] transition-all cursor-pointer"
             >
               Cancel
             </button>
@@ -1860,7 +1860,7 @@ export function PaperPatientWorkspace({
         className="max-w-2xl"
       >
         <div className="space-y-4 text-xs font-['Inter',sans-serif]">
-          <div className="flex items-center justify-between p-3 rounded-xl bg-stone-50 border border-stone-200">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
             <div>
               <span className="text-[10px] text-[var(--color-ink-muted)] uppercase font-semibold block">Total Events</span>
               <span className="text-sm font-bold text-[var(--color-ink)]">{careEvents.length} entries logged</span>
@@ -1886,11 +1886,11 @@ export function PaperPatientWorkspace({
               return (
                 <div
                   key={idx}
-                  className="p-3 rounded-xl bg-stone-50 border border-stone-200 hover:border-stone-300 transition-colors flex items-start justify-between gap-3"
+                  className="p-3 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] hover:border-[var(--color-ink-soft)] transition-colors flex items-start justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white text-[var(--color-ink)] border border-stone-200 uppercase">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white text-[var(--color-ink)] border border-[var(--color-border-hairline)] uppercase">
                         {kind}
                       </span>
                       <span className="text-[10px] font-mono text-[var(--color-ink-muted)]">
@@ -1918,12 +1918,12 @@ export function PaperPatientWorkspace({
       >
         <div className="space-y-4 text-xs font-['Inter',sans-serif]">
           {/* Highlight zone card */}
-          <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+          <div className="p-3.5 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider">
                 Glycemic & Metabolic Marker Status
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]">
                 Normal Range
               </span>
             </div>
@@ -1942,9 +1942,9 @@ export function PaperPatientWorkspace({
               <span className="text-[10px] text-[var(--color-ink-muted)]">Verified Clinical Results</span>
             </div>
 
-            <div className="max-h-[340px] overflow-y-auto border border-stone-200 rounded-xl overflow-hidden">
+            <div className="max-h-[340px] overflow-y-auto border border-[var(--color-border-hairline)] rounded-xl overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-stone-100 text-[10px] font-bold uppercase text-[var(--color-ink-muted)] border-b border-stone-200 sticky top-0">
+                <thead className="bg-[var(--color-surface)] text-[10px] font-bold uppercase text-[var(--color-ink-muted)] border-b border-[var(--color-border-hairline)] sticky top-0">
                   <tr>
                     <th className="py-2 px-3">Test</th>
                     <th className="py-2 px-3">Result</th>
@@ -1952,14 +1952,14 @@ export function PaperPatientWorkspace({
                     <th className="py-2 px-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-[var(--color-border-grid)]">
                   {(labs.length > 0 ? labs : [
                     { id: 'l1', testName: 'Fasting Blood Glucose', value: latestGlucose, unit: 'mg/dL', referenceLow: 70, referenceHigh: 99, status: 'normal' },
                     { id: 'l2', testName: 'Hemoglobin A1c', value: '5.4', unit: '%', referenceLow: 4.0, referenceHigh: 5.6, status: 'normal' },
                     { id: 'l3', testName: 'Serum Creatinine', value: '0.88', unit: 'mg/dL', referenceLow: 0.6, referenceHigh: 1.2, status: 'normal' },
                     { id: 'l4', testName: 'Total Cholesterol', value: '168', unit: 'mg/dL', referenceLow: 125, referenceHigh: 200, status: 'normal' },
                   ]).map((test) => (
-                    <tr key={test.id} className="hover:bg-stone-50 transition-colors">
+                    <tr key={test.id} className="hover:bg-[var(--color-surface-subtle)] transition-colors">
                       <td className="py-2 px-3 font-semibold text-[var(--color-ink)]">
                         {test.testName}
                       </td>
@@ -1975,10 +1975,10 @@ export function PaperPatientWorkspace({
                         <span
                           className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold border ${
                             test.status === 'normal'
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border-[var(--color-status-success-border)]'
                               : test.status === 'borderline'
-                              ? 'bg-amber-100 text-amber-800 border-amber-300'
-                              : 'bg-rose-100 text-rose-800 border-rose-300'
+                              ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border-[var(--color-status-warning-border)]'
+                              : 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border-[var(--color-status-critical-border)]'
                           }`}
                         >
                           {test.status}

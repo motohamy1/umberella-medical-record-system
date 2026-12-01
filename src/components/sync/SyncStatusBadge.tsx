@@ -51,12 +51,12 @@ export function SyncStatusBadge({
         className={clsx(
           'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all shadow-2xs cursor-pointer select-none border',
           !summary.isOnline || summary.totalPending > 0
-            ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
+            ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border-[var(--color-status-warning-border)] hover:bg-[var(--color-status-warning-soft)]'
             : summary.conflictCount > 0
-            ? 'bg-rose-50 text-rose-900 border-rose-300 hover:bg-rose-100'
+            ? 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border-[var(--color-status-critical-border)] hover:bg-[var(--color-status-critical-soft)]'
             : summary.syncingCount > 0
-            ? 'bg-blue-50 text-blue-900 border-blue-300 hover:bg-blue-100'
-            : 'bg-white text-[var(--color-ink)] border-black/10 hover:bg-stone-50',
+            ? 'bg-[var(--color-status-info-soft)] text-[var(--color-status-info-ink)] border-[var(--color-status-info-border)] hover:bg-[var(--color-status-info-soft)]'
+            : 'bg-white text-[var(--color-ink)] border-black/10 hover:bg-[var(--color-surface-subtle)]',
           className
         )}
         data-testid="sync-status-badge"
@@ -66,12 +66,12 @@ export function SyncStatusBadge({
           className={clsx(
             'w-2 h-2 rounded-full',
             !summary.isOnline || summary.totalPending > 0
-              ? 'bg-amber-500 animate-pulse'
+              ? 'bg-[var(--color-status-warning)] animate-pulse'
               : summary.conflictCount > 0
-              ? 'bg-rose-500 animate-pulse'
+              ? 'bg-[var(--color-status-critical)] animate-pulse'
               : summary.syncingCount > 0
-              ? 'bg-blue-500 animate-ping'
-              : 'bg-emerald-500'
+              ? 'bg-[var(--color-status-info)] animate-ping'
+              : 'bg-[var(--color-status-success)]'
           )}
         />
         {showText && (

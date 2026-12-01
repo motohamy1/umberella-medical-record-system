@@ -249,7 +249,7 @@ export function SmartBookingModal({
                   </span>
                 </div>
                 {resolvedCycle.expiredWindowReset && (
-                  <p className="text-[11px] text-[var(--color-status-warning)] font-semibold">
+                  <p className="text-[11px] text-[var(--color-status-warning-ink)] font-semibold">
                     {reg.cycleExpiredNotice}
                   </p>
                 )}

@@ -541,7 +541,7 @@ export async function applySpecialtyTemplate(orgId: string, specialtyKey: string
         nameEn: vt.nameEn,
         durationMin: vt.durationMin,
         priceEgp: vt.priceEgp,
-        color: vt.color || '#0F6B6E',
+        color: vt.color || '#00C2CB',
         requiresPriorVisit: vt.requiresPriorVisit,
         bookableByBot: vt.bookableByBot,
       });

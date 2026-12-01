@@ -35,7 +35,7 @@ export const TemplateVisitTypeSchema = z.object({
   nameEn: z.string().min(1),
   durationMin: z.number().int().min(5).max(240),
   priceEgp: z.number().int().min(0).max(100000),
-  color: z.string().min(4).max(20).default('#0F6B6E'),
+  color: z.string().min(4).max(20).default('#00C2CB'),
   requiresPriorVisit: z.boolean().default(false),
   bookableByBot: z.boolean().default(true),
 });
@@ -108,7 +108,7 @@ export const CreateVisitTypeSchema = z.object({
   nameEn: z.string().trim().min(1),
   durationMin: z.number().int().min(5).max(240),
   priceEgp: z.number().int().min(0).max(100000),
-  color: z.string().default('#0F6B6E'),
+  color: z.string().default('#00C2CB'),
   requiresPriorVisit: z.boolean().default(false),
   bookableByBot: z.boolean().default(true),
 });

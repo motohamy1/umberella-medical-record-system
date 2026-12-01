@@ -356,7 +356,7 @@ export function LabsTabView({
                         <div className="flex items-center gap-2 min-w-0">
                           {isUnreviewed && (
                             <span
-                              className="w-2 h-2 rounded-full bg-[var(--color-accent-neon)] ring-2 ring-amber-300 animate-pulse shrink-0"
+                              className="w-2 h-2 rounded-full bg-[var(--color-accent-neon)] ring-2 ring-[var(--color-status-warning)] animate-pulse shrink-0"
                               title="Unreviewed by clinician"
                             />
                           )}
@@ -371,12 +371,12 @@ export function LabsTabView({
                             className={clsx(
                               'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider',
                               lab.status === 'normal'
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]'
                                 : lab.status === 'borderline'
-                                ? 'bg-amber-50 text-amber-900 border border-amber-200'
+                                ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] border border-[var(--color-status-warning-border)]'
                                 : lab.status === 'critical'
-                                ? 'bg-purple-900 text-white'
-                                : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                ? 'bg-[var(--color-status-critical)] text-[var(--color-on-primary)]'
+                                : 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)]'
                             )}
                           >
                             {lab.status}
@@ -406,12 +406,12 @@ export function LabsTabView({
                       <div className="flex items-center justify-between pt-2 border-t border-black/5 text-xs text-[var(--color-ink-muted)]">
                         <div className="flex items-center gap-1.5">
                           {lab.reviewedBy ? (
-                            <span className="flex items-center gap-1 text-[11px] text-emerald-800 font-medium">
-                              <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                            <span className="flex items-center gap-1 text-[11px] text-[var(--color-status-success-ink)] font-medium">
+                              <ShieldCheck className="w-3 h-3 text-[var(--color-status-success-ink)]" />
                               <span>{lab.reviewedBy}</span>
                             </span>
                           ) : (
-                            <span className="text-[11px] font-medium text-amber-800">
+                            <span className="text-[11px] font-medium text-[var(--color-status-warning-ink)]">
                               Awaiting Review
                             </span>
                           )}
@@ -423,7 +423,7 @@ export function LabsTabView({
                               type="button"
                               onClick={(e) => handleMarkReviewed(e, lab.id)}
                               disabled={reviewingId === lab.id}
-                              className="px-2.5 py-1 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-[11px] font-semibold text-[var(--color-ink)] shadow-2xs cursor-pointer"
+                              className="px-2.5 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-[11px] font-semibold text-[var(--color-ink)] shadow-2xs cursor-pointer"
                             >
                               {reviewingId === lab.id ? 'Reviewing...' : dict.markReviewed}
                             </button>
@@ -475,9 +475,9 @@ export function LabsTabView({
                 {trendDelta && (
                   <div className="flex items-center gap-2 p-2 px-3 rounded-xl bg-white border border-black/5 shadow-2xs">
                     {trendDelta.isImproved ? (
-                      <TrendingDown className="w-4 h-4 text-emerald-600" />
+                      <TrendingDown className="w-4 h-4 text-[var(--color-status-success-ink)]" />
                     ) : (
-                      <TrendingUp className="w-4 h-4 text-amber-600" />
+                      <TrendingUp className="w-4 h-4 text-[var(--color-status-warning-ink)]" />
                     )}
                     <div className="flex flex-col">
                       <span className="text-xs font-bold text-[var(--color-ink)]">
@@ -499,7 +499,7 @@ export function LabsTabView({
                   Longitudinal Progression
                 </span>
                 <span className="text-[10px] font-mono text-[var(--color-ink-muted)] flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/20 border border-emerald-500/40" />
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[var(--color-status-success)]/25 border border-[var(--color-status-success)]/50" />
                   <span>Target Range ({trendHistory[0]?.referenceLow ?? '-'} - {trendHistory[0]?.referenceHigh ?? '-'} {trendHistory[0]?.unit})</span>
                 </span>
               </div>
@@ -509,8 +509,8 @@ export function LabsTabView({
                   <svg viewBox="0 0 500 160" className="w-full h-40 overflow-visible">
                     <defs>
                       <linearGradient id="bandGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="oklch(0.696 0.149 162.48)" stopOpacity="0.15" />
-                        <stop offset="100%" stopColor="oklch(0.696 0.149 162.48)" stopOpacity="0.05" />
+                        <stop offset="0%" stopColor="var(--color-status-success)" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="var(--color-status-success)" stopOpacity="0.06" />
                       </linearGradient>
                     </defs>
 
@@ -553,20 +553,20 @@ export function LabsTabView({
                             y1={bandTop}
                             x2={470}
                             y2={bandTop}
-                            stroke="oklch(0.696 0.149 162.48)"
+                            stroke="var(--color-status-success-ink)"
                             strokeWidth="1"
                             strokeDasharray="4 3"
-                            strokeOpacity="0.5"
+                            strokeOpacity="0.55"
                           />
                           <line
                             x1={30}
                             y1={bandBottom}
                             x2={470}
                             y2={bandBottom}
-                            stroke="oklch(0.696 0.149 162.48)"
+                            stroke="var(--color-status-success-ink)"
                             strokeWidth="1"
                             strokeDasharray="4 3"
-                            strokeOpacity="0.5"
+                            strokeOpacity="0.55"
                           />
 
                           {/* Data Connecting Line */}
@@ -617,7 +617,7 @@ export function LabsTabView({
                   </svg>
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-stone-100 text-center text-xs text-[var(--color-ink-muted)]">
+                <div className="p-4 rounded-xl bg-[var(--color-surface)] text-center text-xs text-[var(--color-ink-muted)]">
                   Only 1 measurement recorded for this biomarker. Additional historical readings will generate a longitudinal trend line.
                 </div>
               )}
@@ -640,7 +640,7 @@ export function LabsTabView({
                   </thead>
                   <tbody>
                     {trendHistory.map((t, i) => (
-                      <tr key={t.id || i} className="border-b border-black/5 last:border-none hover:bg-stone-50">
+                      <tr key={t.id || i} className="border-b border-black/5 last:border-none hover:bg-[var(--color-surface-subtle)]">
                         <td className="p-3 font-mono font-semibold text-[var(--color-ink)]">
                           {new Date(t.occurredAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </td>
@@ -652,8 +652,8 @@ export function LabsTabView({
                             className={clsx(
                               'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase',
                               t.status === 'normal'
-                                ? 'bg-emerald-50 text-emerald-800'
-                                : 'bg-rose-50 text-rose-800'
+                                ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)]'
+                                : 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)]'
                             )}
                           >
                             {t.status}
@@ -722,9 +722,9 @@ export function LabsTabView({
           </div>
 
           {/* Normal Range Reference Banner */}
-          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/60 text-xs text-emerald-950 flex items-center justify-between">
-            <span className="font-semibold text-emerald-900">Standard Normal Range</span>
-            <span className="font-mono font-bold text-emerald-800">{newRefLow} – {newRefHigh} {newUnit}</span>
+          <div className="p-2.5 rounded-xl bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-xs text-[var(--color-status-success-ink)] flex items-center justify-between">
+            <span className="font-semibold text-[var(--color-status-success-ink)]">Standard Normal Range</span>
+            <span className="font-mono font-bold text-[var(--color-status-success-ink)]">{newRefLow} – {newRefHigh} {newUnit}</span>
           </div>
 
           {newTestName === 'Other / Custom Biomarker' && (

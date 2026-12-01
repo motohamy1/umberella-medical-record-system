@@ -125,7 +125,7 @@ export function DisruptionsAndApprovalsPanel({
               type="button"
               disabled={isBusy || !providerId}
               onClick={() => handleDelay(min)}
-              className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
             >
               <Clock className="w-3.5 h-3.5" />
               {min === 15 ? t.reportDelay15 : min === 30 ? t.reportDelay30 : t.reportDelay45}
@@ -135,7 +135,7 @@ export function DisruptionsAndApprovalsPanel({
             type="button"
             disabled={isBusy || !providerId}
             onClick={handleCancelDay}
-            className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             {t.cancelDayBtn}
@@ -171,7 +171,7 @@ export function DisruptionsAndApprovalsPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleDecide(item.id, 'rejected')}
-                      className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <X className="w-3 h-3" /> {t.rejectBtn}
                     </button>
@@ -232,7 +232,7 @@ export function DisruptionsAndApprovalsPanel({
                   className="mt-0.5"
                 />
                 <span className="text-[var(--color-ink)] flex-1">
-                  <Sliders className="inline w-3 h-3 me-1 text-[var(--color-primary)]" />
+                  <Sliders className="inline w-3 h-3 me-1 text-[var(--color-primary-ink)]" />
                   {isAr ? r.labelAr : r.labelEn}
                 </span>
               </label>

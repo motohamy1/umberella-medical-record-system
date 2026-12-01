@@ -109,7 +109,7 @@ export const visitTypes = pgTable('visit_types', {
   nameEn: text('name_en').notNull(),
   durationMin: integer('duration_min').default(15).notNull(),
   priceEgp: integer('price_egp').default(0).notNull(),
-  color: text('color').default('#0F6B6E').notNull(),
+  color: text('color').default('#00C2CB').notNull(),
   requiresPriorVisit: boolean('requires_prior_visit').default(false).notNull(),
   bookableByBot: boolean('bookable_by_bot').default(true).notNull(),
   isActive: boolean('is_active').default(true).notNull(),

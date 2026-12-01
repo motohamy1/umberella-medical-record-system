@@ -55,7 +55,7 @@ export const DraftVisitTypeSchema = z.object({
   nameEn: z.string().min(1),
   durationMin: z.number().int().min(5).max(240).default(15),
   priceEgp: z.number().int().min(0).max(100000).default(0),
-  color: z.string().default('#0F6B6E'),
+  color: z.string().default('#00C2CB'),
   requiresPriorVisit: z.boolean().default(false),
   bookableByBot: z.boolean().default(true),
 });

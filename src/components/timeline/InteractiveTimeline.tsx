@@ -645,7 +645,7 @@ export function InteractiveTimeline({
         </div>
 
         {/* Lens Mode Toggle Pills */}
-        <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-full text-[10.5px]">
+        <div className="flex items-center gap-1 bg-[var(--color-surface)] p-0.5 rounded-full text-[10.5px]">
           <button
             type="button"
             onClick={() => {
@@ -887,7 +887,7 @@ export function InteractiveTimeline({
 
               <div className="w-full flex flex-wrap md:flex-nowrap items-stretch justify-center gap-3 bg-white/95 backdrop-blur-xs p-3 rounded-[20px] border border-[var(--color-border-hairline)] shadow-sm">
                 <div className="flex flex-col gap-2 min-w-[190px] flex-1 justify-center">
-                  <div className="flex items-center justify-between pb-1 border-b border-stone-100">
+                  <div className="flex items-center justify-between pb-1 border-b border-[var(--color-border-grid)]">
                     <span className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--color-ink-muted)]">
                       Regimen & Medications
                     </span>
@@ -1127,7 +1127,7 @@ export function InteractiveTimeline({
         <button
           type="button"
           onClick={onAddEntry}
-          className="absolute z-20 w-10 h-10 rounded-full bg-white border border-[var(--color-border-hairline)] flex items-center justify-center hover:bg-stone-50 transition-colors cursor-pointer"
+          className="absolute z-20 w-10 h-10 rounded-full bg-white border border-[var(--color-border-hairline)] flex items-center justify-center hover:bg-[var(--color-surface-subtle)] transition-colors cursor-pointer"
           style={{ right: 10, top: AXIS_Y - 20 }}
           title="Add clinical event"
         >
@@ -1164,8 +1164,8 @@ export function InteractiveTimeline({
                     activePopover.kind === 'medication' || activePopover.kind === 'milestone' || activePopover.kind === 'visit'
                       ? 'bg-[var(--color-accent-neon)] text-[var(--color-ink)]'
                       : activePopover.kind === 'lab'
-                      ? 'bg-teal-50 text-teal-700 border border-teal-200'
-                      : 'bg-slate-100 text-slate-700 border border-slate-200'
+                      ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] border border-[var(--color-primary-border)]'
+                      : 'bg-[var(--color-surface)] text-[var(--color-ink-secondary)] border border-[var(--color-border-hairline)]'
                   }`}>
                     {activePopover.kind === 'medication' ? (
                       <PillGlyph className="w-3.5 h-3.5" />
@@ -1196,7 +1196,7 @@ export function InteractiveTimeline({
                     setActivePopover(null);
                     setSelectedId(null);
                   }}
-                  className="w-6 h-6 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-stone-800 flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-6 h-6 rounded-full bg-[var(--color-surface)] hover:bg-[var(--color-border-grid)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] flex items-center justify-center transition-colors cursor-pointer"
                   aria-label="Close details"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1269,7 +1269,7 @@ export function InteractiveTimeline({
                       if (tab) onNavigateToTab?.(tab);
                       setActivePopover(null);
                     }}
-                    className="text-xs font-bold text-[var(--color-ink)] hover:text-amber-800 flex items-center gap-1 group cursor-pointer transition-colors"
+                    className="text-xs font-bold text-[var(--color-ink)] hover:text-[var(--color-status-warning-ink)] flex items-center gap-1 group cursor-pointer transition-colors"
                   >
                     <span>Open in {getTargetTab(activePopover.kind)} tab</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -1288,8 +1288,8 @@ export function InteractiveTimeline({
 
       {/* ===================== SCRUBBER (ref-2) ===================== */}
       <div className="mt-2.5 flex items-center gap-2 select-none">
-        <button type="button" onClick={() => zoomSimple(1.5)} className="w-8 h-8 rounded-full bg-white border border-[var(--color-border-hairline)] flex items-center justify-center text-[var(--color-ink)] hover:bg-stone-50 shadow-xs font-bold text-base cursor-pointer" title="Zoom in">+</button>
-        <button type="button" onClick={() => zoomSimple(1 / 1.5)} className="w-8 h-8 rounded-full bg-white border border-[var(--color-border-hairline)] flex items-center justify-center text-[var(--color-ink)] hover:bg-stone-50 shadow-xs font-bold text-base cursor-pointer" title="Zoom out">&minus;</button>
+        <button type="button" onClick={() => zoomSimple(1.5)} className="w-8 h-8 rounded-full bg-white border border-[var(--color-border-hairline)] flex items-center justify-center text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] shadow-xs font-bold text-base cursor-pointer" title="Zoom in">+</button>
+        <button type="button" onClick={() => zoomSimple(1 / 1.5)} className="w-8 h-8 rounded-full bg-white border border-[var(--color-border-hairline)] flex items-center justify-center text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] shadow-xs font-bold text-base cursor-pointer" title="Zoom out">&minus;</button>
 
         <div ref={scrubberRef} className="relative flex-1 h-11 bg-white rounded-full border border-[var(--color-border-hairline)] shadow-xs px-4 flex items-center overflow-hidden">
           <div className="absolute inset-0 flex items-center justify-between px-6 pointer-events-none">

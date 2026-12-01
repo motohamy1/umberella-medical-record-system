@@ -98,7 +98,7 @@ export function ClinicAIAssistantCard({
             <h2 className="text-sm font-bold text-[var(--color-ink)] truncate">
               {isAr ? 'المساعد الذكي للعيادة' : 'Clinic AI Assistant'}
             </h2>
-            <p className="text-[11px] font-medium text-[var(--color-primary)] truncate">
+            <p className="text-[11px] font-medium text-[var(--color-primary-ink)] truncate">
               {autonomyLabel}
             </p>
           </div>
@@ -108,7 +108,7 @@ export function ClinicAIAssistantCard({
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-[11px] font-bold text-[var(--color-ink)] hover:bg-[var(--color-surface)] shrink-0"
         >
           <span>{isAr ? 'مساحة الذكاء' : 'Full View'}</span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+          <ArrowUpRight className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
         </Link>
       </div>
 
@@ -148,7 +148,7 @@ export function ClinicAIAssistantCard({
                   }`}
                 >
                   {turn.sender === 'ai' && (
-                    <div className="flex items-center gap-1 text-[10px] font-bold text-[var(--color-primary)]">
+                    <div className="flex items-center gap-1 text-[10px] font-bold text-[var(--color-primary-ink)]">
                       <Bot className="w-3 h-3" />
                       <span>{isAr ? 'المساعد الذكي' : 'AI Assistant'}</span>
                     </div>
@@ -162,7 +162,7 @@ export function ClinicAIAssistantCard({
                           type="button"
                           disabled={isSending}
                           onClick={() => sendPrompt(b.label, b.id)}
-                          className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-[11px] font-bold cursor-pointer hover:bg-[var(--color-accent)]"
+                          className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] text-[11px] font-bold cursor-pointer hover:bg-[var(--color-accent)]"
                         >
                           {b.label}
                         </button>
@@ -172,7 +172,7 @@ export function ClinicAIAssistantCard({
                   {turn.statusUrl && (
                     <Link
                       href={turn.statusUrl}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--color-primary)] underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--color-primary-ink)] underline"
                     >
                       {isAr ? 'رابط متابعة المريض' : 'Patient Status Link'}
                       <ArrowUpRight className="w-3 h-3" />
@@ -185,7 +185,7 @@ export function ClinicAIAssistantCard({
         )}
 
         {error && (
-          <div className="p-2.5 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-semibold">
+          <div className="p-2.5 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-semibold">
             {error}
           </div>
         )}

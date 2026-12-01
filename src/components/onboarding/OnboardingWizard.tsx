@@ -272,7 +272,7 @@ export function OnboardingWizard() {
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-semibold">
+            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-semibold">
               {error}
             </div>
           )}
@@ -280,7 +280,7 @@ export function OnboardingWizard() {
           {publishedOrgId ? (
             <ModuleCard title={t.publishedTitle}>
               <div className="space-y-4 mt-3">
-                <div className="flex items-center gap-2 text-sm font-bold text-[var(--color-status-success)]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[var(--color-status-success-ink)]">
                   <CheckCircle2 className="w-5 h-5" />
                   <span>{draft?.orgName}</span>
                 </div>
@@ -314,7 +314,7 @@ export function OnboardingWizard() {
               <div className="lg:col-span-2">
                 <ModuleCard title={t.chatTitle}>
                   <div className="space-y-3 mt-3">
-                    <div className="p-3 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-xs flex items-start gap-2">
+                    <div className="p-3 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] text-xs flex items-start gap-2">
                       <Bot className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{t.chatWelcome}</span>
                     </div>
@@ -416,7 +416,7 @@ export function OnboardingWizard() {
                             <span className="text-sm font-bold text-[var(--color-ink)]">
                               {isAr ? sp.nameAr : sp.nameEn}
                             </span>
-                            {active && <Check className="w-4 h-4 text-[var(--color-primary)]" />}
+                            {active && <Check className="w-4 h-4 text-[var(--color-primary-ink)]" />}
                           </div>
                         </button>
                       );
@@ -465,7 +465,7 @@ export function OnboardingWizard() {
                                 branches: draft.branches.filter((x) => x.tempId !== b.tempId),
                               })
                             }
-                            className="text-[var(--color-status-critical)] cursor-pointer"
+                            className="text-[var(--color-status-critical-ink)] cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -541,7 +541,7 @@ export function OnboardingWizard() {
                                 providers: draft.providers.filter((x) => x.tempId !== p.tempId),
                               })
                             }
-                            className="text-[var(--color-status-critical)] cursor-pointer"
+                            className="text-[var(--color-status-critical-ink)] cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -611,7 +611,7 @@ export function OnboardingWizard() {
                                 workingHours: draft.workingHours.filter((x) => x.tempId !== w.tempId),
                               })
                             }
-                            className="text-[var(--color-status-critical)] cursor-pointer"
+                            className="text-[var(--color-status-critical-ink)] cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -701,7 +701,7 @@ export function OnboardingWizard() {
                                 visitTypes: draft.visitTypes.filter((x) => x.tempId !== v.tempId),
                               })
                             }
-                            className="text-[var(--color-status-critical)] cursor-pointer"
+                            className="text-[var(--color-status-critical-ink)] cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -751,7 +751,7 @@ export function OnboardingWizard() {
                                 nameEn: newVt.nameEn || newVt.nameAr,
                                 durationMin: newVt.durationMin,
                                 priceEgp: newVt.priceEgp,
-                                color: '#0F6B6E',
+                                color: '#00C2CB',
                                 requiresPriorVisit: false,
                                 bookableByBot: true,
                               },
@@ -850,7 +850,7 @@ export function OnboardingWizard() {
                       </div>
 
                       {missingItems.length > 0 && (
-                        <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning)]">
+                        <div className="p-3 rounded-xl bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)]">
                           <span className="font-bold">{t.missingItems} </span>
                           {missingItems.join(' · ')}
                         </div>
@@ -898,7 +898,7 @@ export function OnboardingWizard() {
                                   {sess.startTime}–{sess.endTime}
                                 </div>
                                 <div className="text-[var(--color-ink-muted)] truncate">{sess.branchName}</div>
-                                <div className="text-[10px] text-[var(--color-primary)] font-semibold">
+                                <div className="text-[10px] text-[var(--color-primary-ink)] font-semibold">
                                   {sess.bookingMode}
                                 </div>
                               </div>

@@ -190,7 +190,7 @@ export function ClinicSettingsWorkspace({
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical)] text-xs font-semibold">
+            <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-semibold">
               {error}
             </div>
           )}
@@ -204,7 +204,7 @@ export function ClinicSettingsWorkspace({
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <ModuleCard title={s.orgProfileTitle}>
                     <div className="space-y-3 mt-3">
-                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-xs font-bold">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] text-xs font-bold">
                         <Clock className="w-3.5 h-3.5" />
                         <span>
                           {s.trialBadge} · {new Date(snapshot.organization.trialEndsAt).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB')}
@@ -308,7 +308,7 @@ export function ClinicSettingsWorkspace({
                             <button
                               type="button"
                               onClick={async () => applyResult(await deleteBranchAction(orgId, b.id))}
-                              className="p-1.5 rounded-full text-[var(--color-status-critical)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
+                              className="p-1.5 rounded-full text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
                               aria-label={s.deleteBtn}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -400,7 +400,7 @@ export function ClinicSettingsWorkspace({
                               <button
                                 type="button"
                                 onClick={async () => applyResult(await deleteProviderAction(orgId, p.id))}
-                                className="p-1.5 rounded-full text-[var(--color-status-critical)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
+                                className="p-1.5 rounded-full text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
                                 aria-label={s.deleteBtn}
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -501,7 +501,7 @@ export function ClinicSettingsWorkspace({
                               <button
                                 type="button"
                                 onClick={async () => applyResult(await deleteWorkingHoursAction(orgId, w.id))}
-                                className="p-1.5 rounded-full text-[var(--color-status-critical)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
+                                className="p-1.5 rounded-full text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
                                 aria-label={s.deleteBtn}
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -626,7 +626,7 @@ export function ClinicSettingsWorkspace({
                             <button
                               type="button"
                               onClick={async () => applyResult(await deleteVisitTypeAction(orgId, vt.id))}
-                              className="p-1.5 rounded-full text-[var(--color-status-critical)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
+                              className="p-1.5 rounded-full text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] cursor-pointer"
                               aria-label={s.deleteBtn}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -644,7 +644,7 @@ export function ClinicSettingsWorkspace({
                         e.preventDefault();
                         const res = await createVisitTypeAction(orgId, {
                           ...visitTypeForm,
-                          color: '#0F6B6E',
+                          color: '#00C2CB',
                         });
                         applyResult(res);
                         if (res.success) {

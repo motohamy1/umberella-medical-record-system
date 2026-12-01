@@ -78,44 +78,44 @@ export function SyncCenterModal({
     switch (state) {
       case 'synced':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold border border-emerald-300">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] text-[10px] font-bold border border-[var(--color-status-success-border)]">
+            <CheckCircle2 className="w-3 h-3 text-[var(--color-status-success-ink)]" />
             <span>{dict.synced}</span>
           </span>
         );
       case 'syncing':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold border border-blue-300">
-            <RefreshCw className="w-3 h-3 text-blue-600 animate-spin" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--color-status-info-soft)] text-[var(--color-status-info-ink)] text-[10px] font-bold border border-[var(--color-status-info-border)]">
+            <RefreshCw className="w-3 h-3 text-[var(--color-status-info-ink)] animate-spin" />
             <span>{dict.syncing}</span>
           </span>
         );
       case 'conflict':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold border border-rose-300">
-            <AlertTriangle className="w-3 h-3 text-rose-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-[10px] font-bold border border-[var(--color-status-critical-border)]">
+            <AlertTriangle className="w-3 h-3 text-[var(--color-status-critical-ink)]" />
             <span>{dict.conflict}</span>
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold border border-rose-300">
-            <AlertTriangle className="w-3 h-3 text-rose-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-[10px] font-bold border border-[var(--color-status-critical-border)]">
+            <AlertTriangle className="w-3 h-3 text-[var(--color-status-critical-ink)]" />
             <span>{dict.failed}</span>
           </span>
         );
       case 'local_draft':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-300">
-            <Clock className="w-3 h-3 text-amber-700" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-[10px] font-bold border border-[var(--color-status-warning-border)]">
+            <Clock className="w-3 h-3 text-[var(--color-status-warning-ink)]" />
             <span>{dict.localDraft}</span>
           </span>
         );
       case 'queued':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-300">
-            <Clock className="w-3 h-3 text-amber-700" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-[10px] font-bold border border-[var(--color-status-warning-border)]">
+            <Clock className="w-3 h-3 text-[var(--color-status-warning-ink)]" />
             <span>{dict.queued}</span>
           </span>
         );
@@ -138,8 +138,8 @@ export function SyncCenterModal({
               className={clsx(
                 'w-9 h-9 rounded-full flex items-center justify-center shadow-xs',
                 summary.isOnline
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-amber-100 text-amber-900'
+                  ? 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)]'
+                  : 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)]'
               )}
             >
               {summary.isOnline ? (
@@ -167,7 +167,7 @@ export function SyncCenterModal({
             <button
               type="button"
               onClick={handleToggleOnline}
-              className="px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer"
+              className="px-3 py-1.5 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer"
               data-testid="toggle-offline-simulation"
             >
               {summary.isOnline ? dict.toggleOffline : dict.toggleOnline}
@@ -187,8 +187,8 @@ export function SyncCenterModal({
         </div>
 
         {/* Invariant Warning Banner (§572) */}
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 text-xs flex items-start gap-2.5">
-          <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+        <div className="p-3 rounded-xl bg-[var(--color-status-warning)]/15 border border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)] text-xs flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 text-[var(--color-status-warning-ink)] shrink-0 mt-0.5" />
           <p>{dict.invariantNote}</p>
         </div>
 
@@ -198,7 +198,7 @@ export function SyncCenterModal({
         <div className="flex flex-col gap-2 max-h-[50vh] overflow-y-auto">
           {queue.length === 0 ? (
             <div className="p-8 rounded-2xl bg-[var(--color-surface-subtle)] border border-black/5 text-center flex flex-col items-center justify-center gap-2">
-              <CheckCircle2 className="w-8 h-8 text-emerald-600 stroke-[1.8]" />
+              <CheckCircle2 className="w-8 h-8 text-[var(--color-status-success-ink)] stroke-[1.8]" />
               <p className="text-xs text-[var(--color-ink-muted)] max-w-sm">
                 {dict.queueEmpty}
               </p>
@@ -212,7 +212,7 @@ export function SyncCenterModal({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-stone-100 font-bold text-[var(--color-ink)]">
+                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-[var(--color-surface)] font-bold text-[var(--color-ink)]">
                       {item.entityType.replace('_', ' ')}
                     </span>
                     <span className="text-xs font-mono font-medium text-[var(--color-ink-muted)]">
@@ -229,22 +229,22 @@ export function SyncCenterModal({
                 </div>
 
                 {/* Payload snippet */}
-                <div className="p-2 rounded-xl bg-stone-50 border border-stone-200/80 font-mono text-[10.5px] text-[var(--color-ink)]">
+                <div className="p-2 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border-hairline)] font-mono text-[10.5px] text-[var(--color-ink)]">
                   {JSON.stringify(item.payload)}
                 </div>
 
                 {/* Conflict Resolution Block */}
                 {item.state === 'conflict' && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-col gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-rose-900">
-                      <AlertTriangle className="w-4 h-4 text-rose-600" />
+                  <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] flex flex-col gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--color-status-critical-ink)]">
+                      <AlertTriangle className="w-4 h-4 text-[var(--color-status-critical-ink)]" />
                       <span>{item.errorMessage || dict.conflictDetected}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => handleResolveConflict(item.id, 'local')}
-                        className="px-2.5 py-1 rounded-full bg-white hover:bg-stone-50 border border-rose-300 text-xs font-semibold text-rose-900 shadow-2xs cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-[var(--color-status-critical-border)] text-xs font-semibold text-[var(--color-status-critical-ink)] shadow-2xs cursor-pointer"
                         data-testid={`resolve-local-${item.id}`}
                       >
                         {dict.keepLocal}
@@ -252,7 +252,7 @@ export function SyncCenterModal({
                       <button
                         type="button"
                         onClick={() => handleResolveConflict(item.id, 'server')}
-                        className="px-2.5 py-1 rounded-full bg-white hover:bg-stone-50 border border-rose-300 text-xs font-semibold text-rose-900 shadow-2xs cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-[var(--color-status-critical-border)] text-xs font-semibold text-[var(--color-status-critical-ink)] shadow-2xs cursor-pointer"
                         data-testid={`resolve-server-${item.id}`}
                       >
                         {dict.acceptServer}
@@ -260,7 +260,7 @@ export function SyncCenterModal({
                       <button
                         type="button"
                         onClick={() => handleResolveConflict(item.id, 'merge')}
-                        className="px-2.5 py-1 rounded-full bg-stone-900 hover:bg-black text-xs font-semibold text-white shadow-2xs cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-[var(--color-ink)] hover:opacity-90 text-xs font-semibold text-[var(--color-white)] shadow-2xs cursor-pointer"
                         data-testid={`resolve-merge-${item.id}`}
                       >
                         {dict.merge}

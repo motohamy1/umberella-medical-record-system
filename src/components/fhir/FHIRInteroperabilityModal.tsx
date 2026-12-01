@@ -173,10 +173,10 @@ export function FHIRInteroperabilityModal({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[var(--color-surface-subtle)] border border-black/10 text-xs font-semibold text-[var(--color-ink)] shadow-2xs transition-all cursor-pointer"
                 data-testid="fhir-copy-btn"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy JSON'}</span>
               </button>
               <button
@@ -193,15 +193,15 @@ export function FHIRInteroperabilityModal({
         </div>
 
         {errorMsg && (
-          <div className="p-3 mb-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+          <div className="p-3 mb-3 rounded-xl bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-[var(--color-status-critical-ink)] text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {importResult && (
-          <div className="p-3 mb-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+          <div className="p-3 mb-3 rounded-xl bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[var(--color-status-success-ink)] text-xs flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--color-status-success-ink)]" />
             <span>{importResult}</span>
           </div>
         )}
@@ -218,7 +218,7 @@ export function FHIRInteroperabilityModal({
                 {Object.entries(resourceCounts).map(([type, count]) => (
                   <span
                     key={type}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200/80 text-[11px] font-mono text-[var(--color-ink)] font-semibold"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border-hairline)] text-[11px] font-mono text-[var(--color-ink)] font-semibold"
                   >
                     <span>{type}:</span>
                     <span className="text-[var(--color-ink-muted)]">{count}</span>
@@ -228,9 +228,9 @@ export function FHIRInteroperabilityModal({
             )}
 
             {/* JSON Code Viewer */}
-            <div className="flex-1 rounded-2xl bg-stone-900 border border-stone-800 p-4 overflow-y-auto font-mono text-xs text-stone-200 shadow-inner">
+            <div className="flex-1 rounded-2xl bg-[var(--color-ink)] border border-[var(--color-tab-slate1)] p-4 overflow-y-auto font-mono text-xs text-[var(--color-white)] shadow-inner">
               {isLoading ? (
-                <div className="h-full flex flex-col items-center justify-center gap-2 text-stone-400">
+                <div className="h-full flex flex-col items-center justify-center gap-2 text-[var(--color-white)]/70">
                   <RefreshCw className="w-6 h-6 animate-spin" />
                   <p className="text-xs">Generating HL7 FHIR R4 Bundle...</p>
                 </div>
@@ -239,7 +239,7 @@ export function FHIRInteroperabilityModal({
                   {JSON.stringify(bundle, null, 2)}
                 </pre>
               ) : (
-                <p className="text-stone-400">No FHIR bundle loaded.</p>
+                <p className="text-[var(--color-white)]/70">No FHIR bundle loaded.</p>
               )}
             </div>
           </div>
@@ -256,7 +256,7 @@ export function FHIRInteroperabilityModal({
               value={importJson}
               onChange={(e) => setImportJson(e.target.value)}
               placeholder="Paste FHIR R4 Bundle JSON here (e.g. { 'resourceType': 'Bundle', 'type': 'collection', 'entry': [...] })"
-              className="flex-1 p-3.5 rounded-2xl bg-white border border-stone-200 text-xs font-mono text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)] resize-none"
+              className="flex-1 p-3.5 rounded-2xl bg-white border border-[var(--color-border-hairline)] text-xs font-mono text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)] resize-none"
               data-testid="fhir-import-textarea"
             />
 

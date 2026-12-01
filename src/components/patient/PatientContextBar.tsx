@@ -81,7 +81,7 @@ export function PatientContextBar({
           data-testid="context-critical-allergy-chip"
         >
           <span className="w-2 h-2 rounded-full bg-[var(--color-status-critical)] animate-pulse" />
-          <AlertTriangle className="w-3 h-3 text-[var(--color-status-critical)]" />
+          <AlertTriangle className="w-3 h-3 text-[var(--color-status-critical-ink)]" />
           <span>
             Critical: {criticalAllergy.substance} ({criticalAllergy.reaction})
           </span>

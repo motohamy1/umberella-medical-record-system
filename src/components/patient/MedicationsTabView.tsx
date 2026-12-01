@@ -380,20 +380,20 @@ export function MedicationsTabView({
       {/* 1. ALLERGY SENSITIVITY BANNER (IF APPLICABLE)                             */}
       {/* ========================================================================= */}
       {hasPenicillinAllergy && (
-        <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-900 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0 text-amber-800">
+        <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[var(--color-status-warning)]/15 border border-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)] shadow-xs">
+          <div className="w-8 h-8 rounded-xl bg-[var(--color-status-warning)]/25 flex items-center justify-center shrink-0 text-[var(--color-status-warning-ink)]">
             <AlertTriangle className="w-4 h-4 stroke-[2.2]" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-status-warning-ink)]">
                 {dict.allergyWarningTitle}
               </span>
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-[var(--color-status-warning-border)] text-[var(--color-status-warning-ink)] text-[10px] font-bold">
                 Penicillin
               </span>
             </div>
-            <p className="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
+            <p className="text-xs text-[var(--color-status-warning-ink)] mt-0.5 leading-relaxed">
               {dict.allergyWarningDesc}
             </p>
           </div>
@@ -526,7 +526,7 @@ export function MedicationsTabView({
                         className={clsx(
                           'bg-[var(--color-surface-subtle)] rounded-2xl p-4 border shadow-xs transition-all flex flex-col gap-3',
                           isPaused
-                            ? 'border-amber-300 bg-amber-50/30'
+                            ? 'border-[var(--color-status-warning-border)] bg-[var(--color-status-warning-soft)]'
                             : 'border-white/80 hover:border-black/10'
                         )}
                       >
@@ -547,14 +547,14 @@ export function MedicationsTabView({
                               className={clsx(
                                 'px-2 py-0.5 rounded-md text-[10.5px] font-semibold flex items-center gap-1',
                                 isPaused
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  ? 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)]'
+                                  : 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] border border-[var(--color-status-success-border)]'
                               )}
                             >
                               <span
                                 className={clsx(
                                   'w-1.5 h-1.5 rounded-full',
-                                  isPaused ? 'bg-amber-500' : 'bg-emerald-500'
+                                  isPaused ? 'bg-[var(--color-status-warning)]' : 'bg-[var(--color-status-success)]'
                                 )}
                               />
                               <span>{isPaused ? dict.pausedStatus : dict.activeStatus}</span>
@@ -603,8 +603,8 @@ export function MedicationsTabView({
                               className={clsx(
                                 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border shadow-2xs transition-all cursor-pointer',
                                 isPaused
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-                                  : 'bg-[var(--color-white)] border-black/5 text-amber-800 hover:bg-amber-50'
+                                  ? 'bg-[var(--color-status-success-soft)] border-[var(--color-status-success-border)] text-[var(--color-status-success-ink)] hover:bg-[var(--color-status-success-soft)]'
+                                  : 'bg-[var(--color-white)] border-black/5 text-[var(--color-status-warning-ink)] hover:bg-[var(--color-status-warning-soft)]'
                               )}
                             >
                               {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
@@ -615,7 +615,7 @@ export function MedicationsTabView({
                             <button
                               type="button"
                               onClick={() => handleOpenStopModal(med)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-[11px] font-medium text-rose-800 border border-rose-200 shadow-2xs transition-all cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--color-status-critical-soft)] hover:bg-[var(--color-status-critical-soft)] text-[11px] font-medium text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)] shadow-2xs transition-all cursor-pointer"
                             >
                               <XCircle className="w-3 h-3" />
                               <span>{dict.stop}</span>
@@ -632,11 +632,11 @@ export function MedicationsTabView({
                             {med.activeIngredients.map((ing, idx) => (
                               <span
                                 key={idx}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50/80 text-indigo-950 border border-indigo-200/50 text-[10.5px] font-semibold"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--color-record-imaging-soft)] text-[var(--color-ink)] border border-[var(--color-border-hairline)] text-[10.5px] font-semibold"
                               >
                                 <span>{ing.name}</span>
                                 {ing.strength && (
-                                  <span className="font-mono text-[9.5px] text-indigo-700 bg-indigo-100/60 px-1 py-0.2 rounded">
+                                  <span className="font-mono text-[9.5px] text-[var(--color-record-imaging)] bg-[var(--color-accent)] px-1 py-0.2 rounded">
                                     {ing.strength}
                                   </span>
                                 )}
@@ -667,7 +667,7 @@ export function MedicationsTabView({
                           </div>
 
                           <div className="flex items-center gap-1.5 text-[10.5px]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-status-success)]" />
                             <span>Clinical Verification Active</span>
                           </div>
                         </div>
@@ -727,7 +727,7 @@ export function MedicationsTabView({
                             {med.route}
                           </span>
 
-                          <span className="px-2 py-0.5 rounded-md bg-stone-200 text-stone-700 text-[10.5px] font-semibold">
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--color-border-grid)] text-[var(--color-ink-secondary)] text-[10.5px] font-semibold">
                             {med.status === 'completed' ? dict.completedStatus : 'Discontinued'}
                           </span>
                         </div>
@@ -745,8 +745,8 @@ export function MedicationsTabView({
                       </div>
 
                       {med.stopReason && (
-                        <div className="text-xs text-rose-800 bg-rose-50/60 px-3 py-1.5 rounded-xl border border-rose-100 flex items-center gap-2">
-                          <XCircle className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+                        <div className="text-xs text-[var(--color-status-critical-ink)] bg-[var(--color-status-critical-soft)] px-3 py-1.5 rounded-xl border border-[var(--color-status-critical-border)] flex items-center gap-2">
+                          <XCircle className="w-3.5 h-3.5 text-[var(--color-status-critical-ink)] shrink-0" />
                           <span>Discontinuation reason: <strong>{med.stopReason}</strong></span>
                         </div>
                       )}
@@ -785,7 +785,7 @@ export function MedicationsTabView({
           {/* Quick Egyptian Combination Presets */}
           <div className="flex flex-col gap-1.5 p-3 rounded-2xl bg-[var(--color-surface)] border border-black/5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-ink-muted)] flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-600" />
+              <Sparkles className="w-3 h-3 text-[var(--color-status-warning-ink)]" />
               Quick Combination Presets
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -862,16 +862,16 @@ export function MedicationsTabView({
           </div>
 
           {/* Multi-Active Ingredients Builder */}
-          <div className="flex flex-col gap-2 p-3 rounded-2xl bg-sky-50/50 border border-sky-100">
+          <div className="flex flex-col gap-2 p-3 rounded-2xl bg-[var(--color-primary-soft)] border border-[var(--color-primary-border)]">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-sky-950 block">Active Ingredients Breakdown</span>
-                <span className="text-[10.5px] text-sky-800/80">Support for single or combination multi-ingredient drugs</span>
+                <span className="text-xs font-bold text-[var(--color-primary-ink)] block">Active Ingredients Breakdown</span>
+                <span className="text-[10.5px] text-[var(--color-primary-ink)]">Support for single or combination multi-ingredient drugs</span>
               </div>
               <button
                 type="button"
                 onClick={handleAddIngredientRow}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-sky-900 border border-sky-200 text-[11px] font-bold shadow-2xs hover:bg-sky-50 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-[var(--color-primary-ink)] border border-[var(--color-primary-border)] text-[11px] font-bold shadow-2xs hover:bg-[var(--color-primary-soft)] cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
                 <span>Add Ingredient</span>
@@ -886,20 +886,20 @@ export function MedicationsTabView({
                     value={ing.name}
                     onChange={(e) => handleIngredientChange(idx, 'name', e.target.value)}
                     placeholder={`Ingredient ${idx + 1} (e.g. Vildagliptin)`}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-sky-200 text-xs text-sky-950 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-[var(--color-primary-border)] text-xs text-[var(--color-primary-ink)] focus:outline-hidden focus:ring-1 focus:ring-[var(--color-primary)]"
                   />
                   <input
                     type="text"
                     value={ing.strength}
                     onChange={(e) => handleIngredientChange(idx, 'strength', e.target.value)}
                     placeholder="Strength (e.g. 50 mg)"
-                    className="w-32 px-2.5 py-1.5 rounded-lg bg-white border border-sky-200 text-xs text-sky-950 focus:outline-hidden focus:ring-1 focus:ring-sky-500"
+                    className="w-32 px-2.5 py-1.5 rounded-lg bg-white border border-[var(--color-primary-border)] text-xs text-[var(--color-primary-ink)] focus:outline-hidden focus:ring-1 focus:ring-[var(--color-primary)]"
                   />
                   {activeIngredientsList.length > 1 && (
                     <button
                       type="button"
                       onClick={() => handleRemoveIngredientRow(idx)}
-                      className="p-1.5 text-rose-600 hover:bg-rose-100/50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] rounded-lg transition-colors cursor-pointer"
                       title="Remove ingredient"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1076,8 +1076,8 @@ export function MedicationsTabView({
         className="max-w-md"
       >
         <form onSubmit={handleSubmitStopMed} className="flex flex-col gap-4 p-4 sm:p-6">
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200/60 text-xs text-rose-900 flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-[var(--color-status-critical-soft)] border border-[var(--color-status-critical-border)] text-xs text-[var(--color-status-critical-ink)] flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[var(--color-status-critical-ink)] shrink-0 mt-0.5" />
             <p>
               Stopping this prescription will mark it discontinued and move it to the historical medication record.
             </p>
@@ -1108,7 +1108,7 @@ export function MedicationsTabView({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-semibold shadow-xs hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-1.5 rounded-full bg-[var(--color-status-critical)] text-[var(--color-on-primary)] text-xs font-semibold shadow-xs hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? 'Stopping...' : 'Confirm Discontinue'}
             </button>

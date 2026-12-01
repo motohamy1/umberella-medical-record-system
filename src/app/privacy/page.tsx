@@ -6,7 +6,7 @@ export default function PrivacyPolicyPage() {
     <main dir="rtl" className="min-h-[100dvh] bg-[var(--color-canvas)] py-10 px-4">
       <div className="max-w-2xl mx-auto p-6 sm:p-8 rounded-3xl bg-[var(--color-white)] border border-[var(--color-border-hairline)] space-y-5 text-sm text-[var(--color-ink)]">
         <div className="space-y-1">
-          <div className="text-xs font-bold text-[var(--color-primary)]">
+          <div className="text-xs font-bold text-[var(--color-primary-ink)]">
             Umbrella Clinic Platform · Egypt PDPL Law 151/2020
           </div>
           <h1 className="text-2xl font-bold">سياسة الخصوصية وحماية البيانات</h1>
@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
         <div className="pt-2">
           <Link
             href="/login"
-            className="text-xs font-bold text-[var(--color-primary)] underline"
+            className="text-xs font-bold text-[var(--color-primary-ink)] underline"
           >
             العودة إلى المنصة
           </Link>

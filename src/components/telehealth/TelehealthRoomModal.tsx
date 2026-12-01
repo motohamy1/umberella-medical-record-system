@@ -146,10 +146,10 @@ export function TelehealthRoomModal({
               className={clsx(
                 'w-3 h-3 rounded-full',
                 callState === 'connected'
-                  ? 'bg-emerald-500 animate-pulse'
+                  ? 'bg-[var(--color-status-success)] animate-pulse'
                   : callState === 'connecting'
-                  ? 'bg-amber-400 animate-ping'
-                  : 'bg-stone-300'
+                  ? 'bg-[var(--color-status-warning)] animate-ping'
+                  : 'bg-[var(--color-border-hairline)]'
               )}
             />
             <div>
@@ -173,8 +173,8 @@ export function TelehealthRoomModal({
           </div>
 
           {/* Privacy & Law 151/2020 consent pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[10.5px] font-semibold border border-emerald-200/60">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)] text-[10.5px] font-semibold border border-[var(--color-status-success-border)]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
             <span>{dict.consentBadge}</span>
           </div>
         </div>
@@ -184,22 +184,22 @@ export function TelehealthRoomModal({
         {/* ========================================================================= */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 overflow-hidden">
           {/* Main Video Stage (Left 7 Cols) */}
-          <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl bg-stone-900 text-white relative overflow-hidden shadow-sm p-4">
+          <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl bg-[var(--color-ink)] text-[var(--color-white)] relative overflow-hidden shadow-sm p-4">
             {/* Top Video Header Overlay */}
             <div className="flex items-center justify-between z-10 select-none">
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[11px] font-semibold text-white border border-white/10">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[11px] font-semibold text-[var(--color-white)] border border-white/10">
+                <span className="w-2 h-2 rounded-full bg-[var(--color-status-success)] animate-pulse" />
                 <span>{patient.name}</span>
-                <span className="text-stone-400 font-mono text-[10px]">{patient.mrn}</span>
+                <span className="text-[var(--color-white)]/65 font-mono text-[10px]">{patient.mrn}</span>
               </div>
 
               {/* Patient Live Telemetry Simulation */}
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-mono text-emerald-300 border border-white/10">
-                <Heart className="w-3 h-3 text-rose-400 stroke-[2.2]" />
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-mono text-[var(--color-status-success)] border border-white/10">
+                <Heart className="w-3 h-3 text-[var(--color-status-critical)] stroke-[2.2]" />
                 <span>76 bpm</span>
-                <span className="text-stone-400">·</span>
+                <span className="text-[var(--color-white)]/50">·</span>
                 <span>BP 120/80</span>
-                <span className="text-stone-400">·</span>
+                <span className="text-[var(--color-white)]/50">·</span>
                 <span>SpO2 98%</span>
               </div>
             </div>
@@ -208,32 +208,32 @@ export function TelehealthRoomModal({
             <div className="flex-1 flex flex-col items-center justify-center relative my-2 select-none">
               {callState === 'connecting' ? (
                 <div className="flex flex-col items-center gap-3 text-center">
-                  <div className="w-16 h-16 rounded-full border-3 border-emerald-400 border-t-transparent animate-spin flex items-center justify-center" />
-                  <p className="text-xs text-stone-300 font-mono">{dict.connecting}</p>
+                  <div className="w-16 h-16 rounded-full border-3 border-[var(--color-status-success)] border-t-transparent animate-spin flex items-center justify-center" />
+                  <p className="text-xs text-[var(--color-white)]/80 font-mono">{dict.connecting}</p>
                 </div>
               ) : callState === 'ended' ? (
                 <div className="flex flex-col items-center gap-2 text-center p-6 bg-black/40 rounded-2xl border border-white/10">
-                  <CheckCircle2 className="w-12 h-12 text-emerald-400" />
-                  <h4 className="text-sm font-bold text-white">{dict.callEnded}</h4>
-                  <p className="text-xs text-stone-300 font-mono">
+                  <CheckCircle2 className="w-12 h-12 text-[var(--color-status-success)]" />
+                  <h4 className="text-sm font-bold text-[var(--color-white)]">{dict.callEnded}</h4>
+                  <p className="text-xs text-[var(--color-white)]/80 font-mono">
                     Session Duration: {formatDuration(durationSeconds)}
                   </p>
                 </div>
               ) : (
-                <div className="w-full h-full max-h-[380px] rounded-xl bg-stone-800/90 border border-white/10 flex flex-col items-center justify-center relative overflow-hidden">
+                <div className="w-full h-full max-h-[380px] rounded-xl bg-[var(--color-tab-slate1)]/90 border border-white/10 flex flex-col items-center justify-center relative overflow-hidden">
                   {/* Subtle video background gradient */}
-                  <div className="absolute inset-0 bg-gradient-to-tr from-stone-900 via-stone-800 to-stone-950 opacity-90" />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[var(--color-ink)] via-[var(--color-tab-slate1)] to-[var(--color-ink)] opacity-90" />
 
                   {/* Animated sound wave bars */}
                   <div className="z-10 flex flex-col items-center gap-3">
-                    <div className="w-20 h-20 rounded-full bg-stone-700 border-2 border-white/20 flex items-center justify-center text-xl font-bold shadow-md">
+                    <div className="w-20 h-20 rounded-full bg-[var(--color-tab-slate2)] border-2 border-white/20 flex items-center justify-center text-xl font-bold shadow-md">
                       {patient.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="flex items-center gap-1 h-5">
                       {[40, 75, 55, 90, 60, 80, 45, 65].map((h, i) => (
                         <div
                           key={i}
-                          className="w-1 bg-emerald-400 rounded-full animate-pulse"
+                          className="w-1 bg-[var(--color-status-success)] rounded-full animate-pulse"
                           style={{
                             height: `${h}%`,
                             animationDelay: `${i * 120}ms`,
@@ -241,23 +241,23 @@ export function TelehealthRoomModal({
                         />
                       ))}
                     </div>
-                    <span className="text-xs text-stone-300 font-medium">{dict.patientVideo}</span>
+                    <span className="text-xs text-[var(--color-white)]/80 font-medium">{dict.patientVideo}</span>
                   </div>
 
                   {/* Picture-in-Picture Doctor Preview (Bottom Right) */}
                   <div
                     className={clsx(
-                      'absolute bottom-3 right-3 w-28 h-20 rounded-lg bg-stone-700 border border-white/20 shadow-lg overflow-hidden flex flex-col items-center justify-center z-20 transition-all',
+                      'absolute bottom-3 right-3 w-28 h-20 rounded-lg bg-[var(--color-tab-slate2)] border border-white/20 shadow-lg overflow-hidden flex flex-col items-center justify-center z-20 transition-all',
                       isVideoOff && 'opacity-60'
                     )}
                     data-testid="doctor-pip-preview"
                   >
                     {isVideoOff ? (
-                      <VideoOff className="w-5 h-5 text-stone-400" />
+                      <VideoOff className="w-5 h-5 text-[var(--color-white)]/65" />
                     ) : (
-                      <div className="w-full h-full bg-stone-800 flex flex-col items-center justify-center text-[10px] font-mono text-stone-300">
+                      <div className="w-full h-full bg-[var(--color-tab-slate1)] flex flex-col items-center justify-center text-[10px] font-mono text-[var(--color-white)]/85">
                         <span className="font-bold">{doctorName}</span>
-                        <span className="text-[8px] text-stone-400">Attending</span>
+                        <span className="text-[8px] text-[var(--color-white)]/65">Attending</span>
                       </div>
                     )}
                   </div>
@@ -272,7 +272,7 @@ export function TelehealthRoomModal({
                 onClick={() => setIsMuted((prev) => !prev)}
                 className={clsx(
                   'w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-md',
-                  isMuted ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-stone-700 hover:bg-stone-600 text-white'
+                  isMuted ? 'bg-[var(--color-status-critical)] hover:opacity-90 text-[var(--color-on-primary)]' : 'bg-[var(--color-tab-slate2)] hover:bg-[var(--color-tab-slate3)] text-[var(--color-white)]'
                 )}
                 data-testid="telehealth-mute-button"
                 title={isMuted ? dict.unmuteMic : dict.muteMic}
@@ -285,7 +285,7 @@ export function TelehealthRoomModal({
                 onClick={() => setIsVideoOff((prev) => !prev)}
                 className={clsx(
                   'w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-md',
-                  isVideoOff ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-stone-700 hover:bg-stone-600 text-white'
+                  isVideoOff ? 'bg-[var(--color-status-critical)] hover:opacity-90 text-[var(--color-on-primary)]' : 'bg-[var(--color-tab-slate2)] hover:bg-[var(--color-tab-slate3)] text-[var(--color-white)]'
                 )}
                 data-testid="telehealth-video-button"
                 title={isVideoOff ? dict.turnOnCamera : dict.turnOffCamera}
@@ -299,8 +299,8 @@ export function TelehealthRoomModal({
                 className={clsx(
                   'w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-md',
                   isScreenSharing
-                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                    : 'bg-stone-700 hover:bg-stone-600 text-white'
+                    ? 'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-on-primary)]'
+                    : 'bg-[var(--color-tab-slate2)] hover:bg-[var(--color-tab-slate3)] text-[var(--color-white)]'
                 )}
                 data-testid="telehealth-screen-button"
                 title={isScreenSharing ? dict.stopShare : dict.shareScreen}
@@ -312,7 +312,7 @@ export function TelehealthRoomModal({
                 <button
                   type="button"
                   onClick={handleEndCall}
-                  className="px-4 h-10 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+                  className="px-4 h-10 rounded-full bg-[var(--color-status-critical)] hover:opacity-90 active:scale-95 text-[var(--color-on-primary)] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
                   data-testid="telehealth-end-call-button"
                 >
                   <PhoneOff className="w-4 h-4" />
@@ -331,15 +331,15 @@ export function TelehealthRoomModal({
                   <span className="text-xs font-bold text-[var(--color-ink)]">{dict.inCallNotes}</span>
                 </div>
                 {visit && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-stone-100 text-[var(--color-ink-muted)]">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--color-surface)] text-[var(--color-ink-muted)]">
                     Encounter: {visit.visitType}
                   </span>
                 )}
               </div>
 
               {savedSuccessMsg && (
-                <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <div className="p-2 rounded-xl bg-[var(--color-status-success-soft)] border border-[var(--color-status-success-border)] text-[var(--color-status-success-ink)] text-xs flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
                   <span>{savedSuccessMsg}</span>
                 </div>
               )}
@@ -349,7 +349,7 @@ export function TelehealthRoomModal({
                   value={inCallNotes}
                   onChange={(e) => setInCallNotes(e.target.value)}
                   placeholder={dict.notesPlaceholder}
-                  className="w-full flex-1 p-3 rounded-xl bg-white border border-stone-200 text-xs text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)] resize-none font-sans leading-relaxed"
+                  className="w-full flex-1 p-3 rounded-xl bg-white border border-[var(--color-border-hairline)] text-xs text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ink)] resize-none font-sans leading-relaxed"
                   data-testid="telehealth-notes-input"
                 />
               </div>
@@ -365,7 +365,7 @@ export function TelehealthRoomModal({
                         prev ? `${prev}\n\n[${soap}]: ` : `[${soap}]: `
                       );
                     }}
-                    className="px-2.5 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-[10px] font-semibold text-[var(--color-ink)] border border-black/5 transition-all cursor-pointer"
+                    className="px-2.5 py-0.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-border-grid)] text-[10px] font-semibold text-[var(--color-ink)] border border-black/5 transition-all cursor-pointer"
                   >
                     + {soap}
                   </button>

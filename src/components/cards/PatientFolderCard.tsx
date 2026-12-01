@@ -27,18 +27,16 @@ export interface PatientFolderCardProps {
 }
 
 const FOLDER_PALETTE = [
-  '#0F6B6E', // Clinical Spruce
-  '#2B6CB0', // Slate Blue
-  '#2E7D67', // Deep Sage
-  '#6B4E9B', // Muted Plum
-  '#C4511F', // Warm Terracotta
-  '#3E5052', // Mineral Slate
-  '#1C649C', // Medical Cerulean
-  '#9F5808', // Clinical Amber
+  '#00C2CB', // Bright Teal
+  '#F4B400', // Golden Yellow
+  '#A7C957', // Sage Green
+  '#E6D6FF', // Soft Lilac
+  '#7D5BA6', // Deep Lilac
+  '#059FA8', // Deep Teal
 ];
 
 function resolveFolderColor(patient: Patient, colorIndex?: number): string {
-  if (patient.status === 'Critical') return '#C43838';
+  if (patient.status === 'Critical') return '#FF6B6B';
   if (typeof colorIndex === 'number') {
     return FOLDER_PALETTE[colorIndex % FOLDER_PALETTE.length];
   }
@@ -178,7 +176,7 @@ export function PatientFolderCard({
             className="w-full h-full p-2 flex flex-col justify-between text-[var(--color-ink)] bg-[var(--color-white)]"
           >
             <div className="space-y-1">
-              <span className="text-[8px] font-bold text-[var(--color-primary)] block">
+              <span className="text-[8px] font-bold text-[var(--color-primary-ink)] block">
                 {locale === 'ar' ? 'بيانات المريض' : 'Patient Info'}
               </span>
               <div className="flex items-center gap-1 text-[8.5px] font-semibold text-[var(--color-ink)]">
@@ -204,7 +202,7 @@ export function PatientFolderCard({
             <p className="text-[9px] font-semibold text-[var(--color-ink)] leading-snug">
               {locale === 'ar' ? 'التايم لاين والتحاليل والأدوية' : 'Timeline, labs & meds'}
             </p>
-            <span className="inline-flex items-center gap-0.5 text-[8.5px] font-bold text-[var(--color-primary)]">
+            <span className="inline-flex items-center gap-0.5 text-[8.5px] font-bold text-[var(--color-primary-ink)]">
               <span>{dict.folder.openWorkspace}</span>
               <ArrowUpRight className="w-2.5 h-2.5" />
             </span>
@@ -239,7 +237,7 @@ export function PatientFolderCard({
       <Folder
         label={patient.name}
         color={folderColor}
-        paperColor="#FCFEFD"
+        paperColor="#FEFDFF"
         variant="solid"
         mode="flap"
         layout="spread"
@@ -268,7 +266,7 @@ export function PatientFolderCard({
           >
             {getStatusLabel(patient.status)}
           </span>
-          <span className="font-mono text-[9px] font-semibold text-white/85 drop-shadow-xs px-1 truncate">
+          <span className="font-mono text-[9px] font-semibold bg-[var(--color-white)]/85 text-[var(--color-ink)] rounded-full px-1.5 py-0.5 truncate">
             {patient.mrn}
           </span>
         </div>
@@ -285,7 +283,7 @@ export function PatientFolderCard({
                 e.stopPropagation();
                 setIsMenuOpen((prev) => !prev);
               }}
-              className="w-6 h-6 rounded-full bg-black/20 hover:bg-black/35 text-white flex items-center justify-center transition-colors cursor-pointer backdrop-blur-xs"
+              className="w-6 h-6 rounded-full bg-[var(--color-white)]/80 hover:bg-[var(--color-white)] text-[var(--color-ink)] flex items-center justify-center transition-colors cursor-pointer backdrop-blur-xs"
               aria-label="Patient options"
             >
               <MoreVertical className="w-3.5 h-3.5" />
@@ -313,7 +311,7 @@ export function PatientFolderCard({
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-status-critical)] hover:bg-[var(--color-status-critical-soft)] flex items-center gap-2 cursor-pointer"
+                  className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] flex items-center gap-2 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{locale === 'ar' ? 'حذف الملف' : 'Delete Record'}</span>

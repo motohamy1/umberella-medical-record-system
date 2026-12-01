@@ -97,13 +97,13 @@ export function PatientsWorkspace({
         {/* Compact Stats Pills + Add Patient */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs">
-            <Users className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+            <Users className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
             <span className="text-[var(--color-ink-muted)]">{dict.common.totalPatients}:</span>
             <span className="font-mono font-bold text-[var(--color-ink)]">{stats.totalPatients}</span>
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success)]" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
             <span className="text-[var(--color-ink-muted)]">{dict.common.completedToday}:</span>
             <span className="font-mono font-bold text-[var(--color-ink)]">{stats.completedToday}</span>
           </div>
@@ -127,7 +127,7 @@ export function PatientsWorkspace({
         >
           <div className="flex items-center justify-between">
             <div className="inline-flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[var(--color-status-critical)]" />
+              <AlertTriangle className="w-4 h-4 text-[var(--color-status-critical-ink)]" />
               <h2 className="text-xs font-bold text-[var(--color-ink)]">{dict.screens.needsAttention}</h2>
               <span className="px-2 py-0.5 rounded-full bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)] font-mono text-[10px] font-bold">
                 {needsAttentionPatients.length}
