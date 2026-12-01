@@ -10,9 +10,29 @@ import { clsx } from 'clsx';
 import { ArrowUpRight } from 'lucide-react';
 import { CircleButton } from '../primitives/CircleButton';
 
+export type ModuleCardTone = 'default' | 'teal' | 'yellow' | 'coral' | 'lilac' | 'sage';
+
+const TONE_ACCENT_BAR: Record<Exclude<ModuleCardTone, 'default'>, string> = {
+  teal: 'bg-[var(--color-brand-teal)]',
+  yellow: 'bg-[var(--color-brand-yellow)]',
+  coral: 'bg-[var(--color-brand-coral)]',
+  lilac: 'bg-[var(--color-brand-lilac)]',
+  sage: 'bg-[var(--color-brand-sage)]',
+};
+
+const TONE_ICON_BADGE: Record<Exclude<ModuleCardTone, 'default'>, string> = {
+  teal: 'bg-[var(--color-brand-teal-soft)] text-[var(--color-primary-ink)]',
+  yellow: 'bg-[var(--color-brand-yellow-soft)] text-[var(--color-status-warning-ink)]',
+  coral: 'bg-[var(--color-brand-coral-soft)] text-[var(--color-status-critical-ink)]',
+  lilac: 'bg-[var(--color-brand-lilac)] text-[var(--color-ink)]',
+  sage: 'bg-[var(--color-brand-sage-soft)] text-[var(--color-status-success-ink)]',
+};
+
 export interface ModuleCardProps {
   title?: string;
   badge?: React.ReactNode;
+  icon?: React.ReactNode;
+  tone?: ModuleCardTone;
   onExpand?: () => void;
   expandLabel?: string;
   hasHandleHump?: boolean;
@@ -25,6 +45,8 @@ export interface ModuleCardProps {
 export function ModuleCard({
   title,
   badge,
+  icon,
+  tone = 'default',
   onExpand,
   expandLabel = 'Expand details',
   hasHandleHump = false,
@@ -37,21 +59,41 @@ export function ModuleCard({
     <section
       data-testid={dataTestId}
       className={clsx(
-        'relative bg-[var(--color-surface-raised)] rounded-[var(--radius-card)]',
+        'relative overflow-hidden bg-[var(--color-surface-raised)] rounded-[var(--radius-card)]',
         'p-4 sm:p-5 shadow-[var(--shadow-raised)] flex flex-col',
+        'transition-[box-shadow,transform] duration-150 ease-out',
         className
       )}
     >
+      {tone !== 'default' && (
+        <span
+          aria-hidden="true"
+          className={clsx('absolute top-0 inset-x-0 h-[3px]', TONE_ACCENT_BAR[tone])}
+        />
+      )}
+
       {/* Top center gentle handle hump from ref-2 */}
       {hasHandleHump && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 w-8 h-1 bg-[var(--color-ink-soft)]/50 rounded-full" />
       )}
 
-      {(title || onExpand || badge) && (
+      {(title || onExpand || badge || icon) && (
         <header className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {icon && (
+              <span
+                className={clsx(
+                  'w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center shrink-0',
+                  tone !== 'default'
+                    ? TONE_ICON_BADGE[tone]
+                    : 'bg-[var(--color-surface)] text-[var(--color-ink)]'
+                )}
+              >
+                {icon}
+              </span>
+            )}
             {title && (
-              <h2 className="text-base sm:text-lg font-medium text-[var(--color-ink)] tracking-tight">
+              <h2 className="text-base sm:text-lg font-semibold text-[var(--color-ink)] tracking-tight truncate">
                 {title}
               </h2>
             )}

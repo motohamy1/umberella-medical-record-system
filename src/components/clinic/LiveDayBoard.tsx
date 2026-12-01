@@ -31,18 +31,18 @@ import { CompletedVisitFilePrompts } from './CompletedVisitFilePrompts';
 import { ClinicAIAssistantCard } from './ClinicAIAssistantCard';
 import { TrialBanner } from './TrialBanner';
 import { computeTrialStatus } from '@/modules/onboarding/schemas';
-import { AlertTriangle, Check, Clock, Radio, Zap } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, Check, CheckCircle2, Clock, Radio, Stethoscope, Users, Zap } from 'lucide-react';
 
-const POLL_MS = 4000;
+const POLL_MS = 20000;
 
 const STATUS_TONE: Record<AppointmentStatus, string> = {
   booked: 'bg-[var(--color-surface)] text-[var(--color-ink)]',
-  arrived: 'bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)]',
-  waiting: 'bg-[var(--color-accent)] text-[var(--color-ink)]',
-  in_visit: 'bg-[var(--color-ink)] text-[var(--color-white)]',
-  completed: 'bg-[var(--color-status-success-soft)] text-[var(--color-status-success-ink)]',
-  no_show: 'bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)]',
-  cancelled: 'bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)]',
+  arrived: 'bg-[var(--color-brand-teal-soft)] text-[var(--color-primary-ink)]',
+  waiting: 'bg-[var(--color-brand-yellow-soft)] text-[var(--color-status-warning-ink)]',
+  in_visit: 'bg-[var(--color-brand-lilac)] text-[var(--color-ink)]',
+  completed: 'bg-[var(--color-brand-sage-soft)] text-[var(--color-status-success-ink)]',
+  no_show: 'bg-[var(--color-brand-coral-soft)] text-[var(--color-status-critical-ink)]',
+  cancelled: 'bg-[var(--color-brand-coral-soft)] text-[var(--color-status-critical-ink)]',
 };
 
 export function LiveDayBoard({
@@ -256,6 +256,25 @@ export function LiveDayBoard({
     return Array.from(map.entries());
   }, [board]);
 
+  const completedAppointmentsKey = useMemo(() => {
+    return (board?.appointments ?? [])
+      .filter((a) => a.status === 'completed')
+      .map((a) => a.id)
+      .sort()
+      .join(',');
+  }, [board?.appointments]);
+
+  const boardMetrics = useMemo(() => {
+    const list = board?.appointments ?? [];
+    return {
+      total: list.length,
+      waiting: list.filter((a) => a.status === 'waiting' || a.status === 'arrived').length,
+      inVisit: list.filter((a) => a.status === 'in_visit').length,
+      completed: list.filter((a) => a.status === 'completed').length,
+      attention: list.filter((a) => a.isUrgent || a.status === 'no_show').length,
+    };
+  }, [board?.appointments]);
+
   const branchProviders = config?.providers.filter((p) => p.branchIds.includes(branchId)) ?? [];
   const formProviders = branchProviders.length > 0 ? branchProviders : config?.providers ?? [];
   const visitTypeOptions = config?.visitTypes.filter((v) => !v.providerId || v.providerId === form.providerId) ?? [];
@@ -283,7 +302,7 @@ export function LiveDayBoard({
                 aria-label="Organization"
                 value={activeOrgId}
                 onChange={(e) => setOrgId(e.target.value)}
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
+                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold shadow-[var(--shadow-control)]"
               >
                 {config.availableOrganizations.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -292,7 +311,7 @@ export function LiveDayBoard({
                 ))}
               </select>
             ) : config ? (
-              <span className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold text-[var(--color-ink)] border border-[var(--color-border-hairline)]">
+              <span className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold text-[var(--color-ink)] shadow-[var(--shadow-control)]">
                 {config.organization.name}
               </span>
             ) : null}
@@ -302,7 +321,7 @@ export function LiveDayBoard({
                 aria-label={t.branch}
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
+                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold shadow-[var(--shadow-control)]"
               >
                 {config.branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -311,7 +330,7 @@ export function LiveDayBoard({
                 ))}
               </select>
             ) : config?.branches[0] ? (
-              <span className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-xs font-semibold text-[var(--color-ink-muted)] border border-[var(--color-border-hairline)]">
+              <span className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface-raised)] text-xs font-semibold text-[var(--color-ink-muted)] shadow-[var(--shadow-control)]">
                 {isAr ? config.branches[0].nameAr : config.branches[0].nameEn}
               </span>
             ) : null}
@@ -321,7 +340,7 @@ export function LiveDayBoard({
                 aria-label={t.provider}
                 value={providerFilter}
                 onChange={(e) => setProviderFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
+                className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold shadow-[var(--shadow-control)]"
               >
                 <option value="">{t.allProviders}</option>
                 {formProviders.map((p) => (
@@ -340,15 +359,75 @@ export function LiveDayBoard({
                 setDateKey(e.target.value);
                 setAvailability(null);
               }}
-              className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold border border-[var(--color-border-hairline)]"
+              className="px-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-xs font-bold shadow-[var(--shadow-control)]"
             />
             {board && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">
-                <Radio className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-sage-soft)] text-[11px] font-bold text-[var(--color-status-success-ink)]">
+                <Radio className="w-3.5 h-3.5 stroke-[2]" />
                 {t.liveUpdated.replace('{time}', timeLabel(board.generatedAt))}
               </span>
             )}
           </div>
+
+          {/* 5-Color Bento KPI Summary Strip */}
+          {board && (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              {[
+                {
+                  label: isAr ? 'إجمالي اليوم' : 'Total Today',
+                  value: boardMetrics.total,
+                  icon: <Users className="w-4 h-4 stroke-[2]" />,
+                  bg: 'bg-[var(--color-brand-teal-soft)]',
+                  badge: 'bg-[var(--color-brand-teal)] text-[var(--color-on-primary)]',
+                },
+                {
+                  label: t.statusWaiting,
+                  value: boardMetrics.waiting,
+                  icon: <Clock className="w-4 h-4 stroke-[2]" />,
+                  bg: 'bg-[var(--color-brand-yellow-soft)]',
+                  badge: 'bg-[var(--color-brand-yellow)] text-[var(--color-on-primary)]',
+                },
+                {
+                  label: t.statusInVisit,
+                  value: boardMetrics.inVisit,
+                  icon: <Stethoscope className="w-4 h-4 stroke-[2]" />,
+                  bg: 'bg-[var(--color-brand-lilac)]/55',
+                  badge: 'bg-[var(--color-brand-lilac)] text-[var(--color-ink)]',
+                },
+                {
+                  label: t.statusCompleted,
+                  value: boardMetrics.completed,
+                  icon: <CheckCircle2 className="w-4 h-4 stroke-[2]" />,
+                  bg: 'bg-[var(--color-brand-sage-soft)]',
+                  badge: 'bg-[var(--color-brand-sage)] text-[var(--color-on-primary)]',
+                },
+                {
+                  label: isAr ? 'حالات عاجلة / غياب' : 'Urgent / No-Show',
+                  value: boardMetrics.attention,
+                  icon: <AlertTriangle className="w-4 h-4 stroke-[2]" />,
+                  bg: 'bg-[var(--color-brand-coral-soft)]',
+                  badge: 'bg-[var(--color-brand-coral)] text-[var(--color-on-primary)]',
+                },
+              ].map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="rounded-[18px] p-2.5 bg-[var(--color-surface-raised)] shadow-[var(--shadow-border)] flex items-center gap-2.5"
+                >
+                  <span className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${kpi.badge}`}>
+                    {kpi.icon}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-base font-bold leading-tight text-[var(--color-ink)] tabular-nums">
+                      {kpi.value}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[var(--color-ink-muted)] truncate">
+                      {kpi.label}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {error && (
             <div className="p-3 rounded-xl bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-semibold">
@@ -392,10 +471,15 @@ export function LiveDayBoard({
                 grouped.map(([providerId, list]) => {
                   const delay = board.sessions.find((s) => s.providerId === providerId)?.delayMin ?? 0;
                   return (
-                    <ModuleCard key={providerId} title={providerName(providerId)}>
+                    <ModuleCard
+                      key={providerId}
+                      title={providerName(providerId)}
+                      tone="teal"
+                      icon={<Users className="w-4 h-4 stroke-[2]" />}
+                    >
                       {delay > 0 && (
                         <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-xs font-bold">
-                          <Clock className="w-3.5 h-3.5" />
+                          <Clock className="w-3.5 h-3.5 stroke-[2]" />
                           {t.delayBadge.replace('{min}', String(delay))}
                         </div>
                       )}
@@ -403,10 +487,10 @@ export function LiveDayBoard({
                         {list.map((a) => (
                           <div
                             key={a.id}
-                            className="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex flex-wrap items-center justify-between gap-2"
+                            className="p-3 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)] flex flex-wrap items-center justify-between gap-2"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="text-sm font-bold font-mono text-[var(--color-ink)] w-16 shrink-0">
+                              <div className="text-sm font-bold font-mono tabular-nums text-[var(--color-ink)] w-16 shrink-0">
                                 {a.bookingMode === 'queue' && a.queueNumber
                                   ? `#${a.queueNumber}`
                                   : timeLabel(a.startAt)}
@@ -437,7 +521,7 @@ export function LiveDayBoard({
                                   key={next}
                                   type="button"
                                   onClick={() => changeStatus(a, next)}
-                                  className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-[11px] font-semibold text-[var(--color-ink)] cursor-pointer hover:bg-[var(--color-surface)]"
+                                  className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-white)] shadow-[var(--shadow-control)] text-[11px] font-semibold text-[var(--color-ink)] cursor-pointer hover:bg-[var(--color-surface)] active:scale-[0.96] transition-[transform,background-color] duration-150 ease-out"
                                 >
                                   {actionLabel[next]}
                                 </button>
@@ -462,7 +546,11 @@ export function LiveDayBoard({
                 />
               )}
 
-              <ModuleCard title={t.newBooking}>
+              <ModuleCard
+                title={t.newBooking}
+                tone="yellow"
+                icon={<CalendarPlus className="w-4 h-4 stroke-[2]" />}
+              >
                 <div className="space-y-3 mt-3">
                   {formProviders.length > 1 ? (
                     <select
@@ -612,7 +700,7 @@ export function LiveDayBoard({
           <CompletedVisitFilePrompts
             orgId={activeOrgId}
             locale={locale}
-            refreshKey={board?.generatedAt || ''}
+            refreshKey={completedAppointmentsKey}
           />
 
           <DisruptionsAndApprovalsPanel

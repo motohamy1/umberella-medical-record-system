@@ -87,36 +87,54 @@ export function ClinicNotchNavbar({
   const doctorMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  const tabs: { id: ClinicTabId; label: string; icon: React.ReactNode }[] = [
+  const tabs: {
+    id: ClinicTabId;
+    label: string;
+    icon: React.ReactNode;
+    barClass: string;
+    iconClass: string;
+  }[] = [
     {
       id: 'board',
       label: dict.board.pageTitle,
-      icon: <Radio className="w-4 h-4 shrink-0" />,
+      icon: <Radio className="w-4 h-4 shrink-0 stroke-[2]" />,
+      barClass: 'bg-[var(--color-brand-teal)]',
+      iconClass: 'text-[var(--color-primary-ink)]',
     },
     {
       id: 'inbox',
       label: dict.inbox.pageTitle,
-      icon: <Sparkles className="w-4 h-4 shrink-0" />,
+      icon: <Sparkles className="w-4 h-4 shrink-0 stroke-[2]" />,
+      barClass: 'bg-[var(--color-brand-coral)]',
+      iconClass: 'text-[var(--color-status-critical-ink)]',
     },
     {
       id: 'schedule',
       label: dict.platform.tabSchedule,
-      icon: <CalendarClock className="w-4 h-4 shrink-0" />,
+      icon: <CalendarClock className="w-4 h-4 shrink-0 stroke-[2]" />,
+      barClass: 'bg-[var(--color-brand-yellow)]',
+      iconClass: 'text-[var(--color-status-warning-ink)]',
     },
     {
       id: 'patients',
       label: dict.platform.tabPatients,
-      icon: <FolderKanban className="w-4 h-4 shrink-0" />,
+      icon: <FolderKanban className="w-4 h-4 shrink-0 stroke-[2]" />,
+      barClass: 'bg-[var(--color-brand-sage)]',
+      iconClass: 'text-[var(--color-status-success-ink)]',
     },
     {
       id: 'intake',
       label: dict.platform.tabIntake,
-      icon: <Bot className="w-4 h-4 shrink-0" />,
+      icon: <Bot className="w-4 h-4 shrink-0 stroke-[2]" />,
+      barClass: 'bg-[var(--color-brand-lilac-deep)]',
+      iconClass: 'text-[var(--color-brand-lilac-deep)]',
     },
     {
       id: 'settings',
       label: dict.settings.pageTitle,
-      icon: <Settings className="w-4 h-4 shrink-0" />,
+      icon: <Settings className="w-4 h-4 shrink-0 stroke-[2]" />,
+      barClass: 'bg-[var(--color-ink)]',
+      iconClass: 'text-[var(--color-ink)]',
     },
   ];
 
@@ -130,15 +148,19 @@ export function ClinicNotchNavbar({
             <button
               type="button"
               onClick={() => setIsDoctorMenuOpen((prev) => !prev)}
-              className="flex items-center gap-2 px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-surface-raised)] border border-[var(--color-border-hairline)] text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-white)] transition-colors select-none cursor-pointer shadow-[var(--shadow-control)]"
+              className="flex items-center gap-2 ps-1.5 pe-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-surface-raised)] text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-white)] hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-out select-none cursor-pointer shadow-[var(--shadow-control)]"
               aria-haspopup="true"
               aria-expanded={isDoctorMenuOpen}
             >
-              <div className="w-6 h-6 rounded-full overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-center shrink-0">
+              <div className="w-6 h-6 rounded-full overflow-hidden bg-[var(--color-brand-lilac)] flex items-center justify-center shrink-0">
                 {doctorAvatarUrl ? (
-                  <img src={doctorAvatarUrl} alt={doctorDisplayName} className="w-full h-full object-cover" />
+                  <img
+                    src={doctorAvatarUrl}
+                    alt={doctorDisplayName}
+                    className="w-full h-full object-cover outline outline-1 -outline-offset-1 outline-black/10"
+                  />
                 ) : (
-                  <User className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
+                  <User className="w-3.5 h-3.5 text-[var(--color-ink)] stroke-[2]" />
                 )}
               </div>
               <span className="hidden sm:inline font-bold truncate max-w-[96px] 2xl:max-w-[140px]">
@@ -278,10 +300,10 @@ export function ClinicNotchNavbar({
                 data-testid={`nav-tab-${tab.id}`}
                 onClick={() => onTabChange(tab.id)}
                 className={clsx(
-                  'relative flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-bold transition-colors whitespace-nowrap cursor-pointer select-none shrink-0',
+                  'relative flex items-center justify-center gap-1.5 ps-3 pe-3.5 sm:ps-3.5 sm:pe-4 py-2.5 text-xs sm:text-[13px] font-bold transition-[background-color,color,transform] duration-150 ease-out whitespace-nowrap cursor-pointer select-none shrink-0',
                   isActive
                     ? 'text-[var(--color-ink)] bg-[var(--color-canvas)] rounded-t-[20px] z-10'
-                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]/55 rounded-t-[16px] mb-1'
+                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]/70 active:scale-[0.96] rounded-t-[16px] mb-1'
                 )}
               >
                 {isActive && <ActiveTabNotchFillets />}
@@ -289,12 +311,12 @@ export function ClinicNotchNavbar({
                 {isActive && (
                   <motion.span
                     layoutId="clinic-notch-indicator"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute top-1.5 inset-x-4 h-[3px] rounded-full bg-[var(--color-primary)]"
+                    transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
+                    className={clsx('absolute top-1.5 inset-x-4 h-[3px] rounded-full', tab.barClass)}
                   />
                 )}
 
-                <span className={clsx('mt-0.5', isActive ? 'text-[var(--color-primary-ink)]' : 'text-[var(--color-ink-muted)]')}>
+                <span className={clsx('mt-0.5', isActive ? tab.iconClass : 'text-[var(--color-ink-muted)]')}>
                   {tab.icon}
                 </span>
                 <span className="mt-0.5">{tab.label}</span>
@@ -315,9 +337,9 @@ export function ClinicNotchNavbar({
             type="button"
             onClick={onToggleLocale}
             aria-label={dict.doctorMenu.language}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface-raised)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-white)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 ps-2.5 pe-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-border)] text-xs font-bold text-[var(--color-ink)] hover:bg-[var(--color-white)] hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-out cursor-pointer"
           >
-            <Languages className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
+            <Languages className="w-3.5 h-3.5 text-[var(--color-primary-ink)] stroke-[2]" />
             <span>{locale === 'ar' ? 'EN' : 'AR'}</span>
           </button>
 
@@ -327,7 +349,7 @@ export function ClinicNotchNavbar({
             onClick={onAddPatient}
             aria-label={dict.common.addPatient}
             title={dict.common.addPatient}
-            className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer shadow-[var(--shadow-control)]"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)] active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-out cursor-pointer shadow-[var(--shadow-control)]"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
           </button>

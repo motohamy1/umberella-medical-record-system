@@ -88,27 +88,27 @@ export function ClinicAIAssistantCard({
           : 'Smart auto-book';
 
   return (
-    <section className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] border border-[var(--color-primary-border)] shadow-[var(--shadow-card)] overflow-hidden">
-      <div className="px-4 py-3 bg-[var(--color-primary-soft)] border-b border-[var(--color-primary-border)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4" />
+    <section className="relative rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-raised)] overflow-hidden">
+      <div className="px-4 py-3 bg-[var(--color-brand-lilac)] border-b border-[var(--color-border-hairline)] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-[10px] bg-[var(--color-ink)] text-[var(--color-brand-yellow)] flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4 stroke-[2]" />
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-[var(--color-ink)] truncate">
               {isAr ? 'المساعد الذكي للعيادة' : 'Clinic AI Assistant'}
             </h2>
-            <p className="text-[11px] font-medium text-[var(--color-primary-ink)] truncate">
+            <p className="text-[11px] font-semibold text-[var(--color-brand-lilac-deep)] truncate">
               {autonomyLabel}
             </p>
           </div>
         </div>
         <Link
           href="/clinic?tab=inbox"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-[11px] font-bold text-[var(--color-ink)] hover:bg-[var(--color-surface)] shrink-0"
+          className="inline-flex items-center gap-1 ps-2.5 pe-2 py-1 rounded-[var(--radius-pill)] bg-[var(--color-white)] shadow-[var(--shadow-control)] text-[11px] font-bold text-[var(--color-ink)] hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] transition-[transform,box-shadow] duration-150 ease-out shrink-0"
         >
           <span>{isAr ? 'مساحة الذكاء' : 'Full View'}</span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
+          <ArrowUpRight className="w-3.5 h-3.5 text-[var(--color-brand-lilac-deep)] stroke-[2]" />
         </Link>
       </div>
 
@@ -126,7 +126,7 @@ export function ClinicAIAssistantCard({
               type="button"
               disabled={!orgId || isSending}
               onClick={() => sendPrompt(prompt)}
-              className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-surface)] hover:bg-[var(--color-accent)] border border-[var(--color-border-hairline)] text-[11px] font-semibold text-[var(--color-ink)] cursor-pointer disabled:opacity-40"
+              className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-surface)] hover:bg-[var(--color-brand-lilac)] shadow-[var(--shadow-control)] text-[11px] font-semibold text-[var(--color-ink)] active:scale-[0.96] transition-[transform,background-color] duration-150 ease-out cursor-pointer disabled:opacity-40"
             >
               {prompt}
             </button>
@@ -134,7 +134,7 @@ export function ClinicAIAssistantCard({
         </div>
 
         {turns.length > 0 && (
-          <div className="max-h-56 overflow-y-auto space-y-2 p-2.5 rounded-xl bg-[var(--color-canvas)] border border-[var(--color-border-grid)]">
+          <div className="max-h-56 overflow-y-auto space-y-2 p-2.5 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)]">
             {turns.map((turn) => (
               <div
                 key={turn.id}

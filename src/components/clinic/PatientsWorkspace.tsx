@@ -50,11 +50,11 @@ export function PatientsWorkspace({
   return (
     <div className="space-y-5">
       {/* ── COMPACT TOP BAR: Search, Filters, Stats & Add Patient ── */}
-      <div className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] border border-[var(--color-border-hairline)] p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-raised)] p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Search + Filter Pills */}
         <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-white)] text-[var(--color-ink)] text-xs border border-[var(--color-border-hairline)] focus-within:ring-2 focus-within:ring-[var(--color-primary)] transition-all w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-[var(--color-ink-muted)] shrink-0" />
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-[var(--color-ink)] text-xs shadow-[var(--shadow-control)] focus-within:ring-2 focus-within:ring-[var(--color-primary)] transition-shadow duration-150 ease-out w-full sm:w-64">
+            <Search className="w-3.5 h-3.5 text-[var(--color-ink-muted)] shrink-0 stroke-[1.75]" />
             <input
               type="text"
               value={searchQuery}
@@ -67,10 +67,26 @@ export function PatientsWorkspace({
 
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="tablist">
             {[
-              { id: 'recent', label: dict.filters.recent },
-              { id: 'today', label: dict.filters.today },
-              { id: 'needsAttention', label: dict.filters.needsAttention },
-              { id: 'critical', label: dict.filters.critical },
+              {
+                id: 'recent',
+                label: dict.filters.recent,
+                activeClass: 'bg-[var(--color-brand-teal)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)]',
+              },
+              {
+                id: 'today',
+                label: dict.filters.today,
+                activeClass: 'bg-[var(--color-brand-yellow)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)]',
+              },
+              {
+                id: 'needsAttention',
+                label: dict.filters.needsAttention,
+                activeClass: 'bg-[var(--color-brand-lilac)] text-[var(--color-ink)] shadow-[var(--shadow-control)]',
+              },
+              {
+                id: 'critical',
+                label: dict.filters.critical,
+                activeClass: 'bg-[var(--color-brand-coral)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)]',
+              },
             ].map((f) => {
               const isSelected = activeFilter === f.id;
               return (
@@ -81,9 +97,9 @@ export function PatientsWorkspace({
                   aria-selected={isSelected}
                   onClick={() => onFilterChange(f.id as typeof activeFilter)}
                   className={clsx(
-                    'px-3.5 py-1.5 rounded-[var(--radius-pill)] text-xs font-semibold transition-all whitespace-nowrap cursor-pointer',
+                    'px-3.5 py-1.5 rounded-[var(--radius-pill)] text-xs font-bold transition-[transform,background-color,color,box-shadow] duration-150 ease-out active:scale-[0.96] whitespace-nowrap cursor-pointer',
                     isSelected
-                      ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-xs'
+                      ? f.activeClass
                       : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-white)]'
                   )}
                 >
@@ -96,22 +112,26 @@ export function PatientsWorkspace({
 
         {/* Compact Stats Pills + Add Patient */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs">
-            <Users className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
-            <span className="text-[var(--color-ink-muted)]">{dict.common.totalPatients}:</span>
-            <span className="font-mono font-bold text-[var(--color-ink)]">{stats.totalPatients}</span>
+          <div className="inline-flex items-center gap-1.5 ps-2 pe-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-teal-soft)] text-xs">
+            <span className="w-5 h-5 rounded-full bg-[var(--color-brand-teal)] text-[var(--color-on-primary)] flex items-center justify-center shrink-0">
+              <Users className="w-3 h-3 stroke-[2]" />
+            </span>
+            <span className="text-[var(--color-primary-ink)] font-semibold">{dict.common.totalPatients}:</span>
+            <span className="font-mono font-bold tabular-nums text-[var(--color-ink)]">{stats.totalPatients}</span>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--color-status-success-ink)]" />
-            <span className="text-[var(--color-ink-muted)]">{dict.common.completedToday}:</span>
-            <span className="font-mono font-bold text-[var(--color-ink)]">{stats.completedToday}</span>
+          <div className="inline-flex items-center gap-1.5 ps-2 pe-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-sage-soft)] text-xs">
+            <span className="w-5 h-5 rounded-full bg-[var(--color-brand-sage)] text-[var(--color-on-primary)] flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-3 h-3 stroke-[2]" />
+            </span>
+            <span className="text-[var(--color-status-success-ink)] font-semibold">{dict.common.completedToday}:</span>
+            <span className="font-mono font-bold tabular-nums text-[var(--color-ink)]">{stats.completedToday}</span>
           </div>
 
           <button
             type="button"
             onClick={onOpenAddPatient}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-xs shadow-2xs hover:bg-[var(--color-primary-hover)] transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 ps-3 pe-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-xs shadow-[var(--shadow-control)] hover:bg-[var(--color-primary-hover)] active:scale-[0.96] transition-[transform,background-color] duration-150 ease-out cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>{dict.common.addPatient}</span>
@@ -123,13 +143,14 @@ export function PatientsWorkspace({
       {needsAttentionPatients.length > 0 && (
         <section
           aria-label={dict.screens.needsAttention}
-          className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] border border-[var(--color-border-hairline)] px-4 py-3 space-y-2.5"
+          className="relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-raised)] px-4 py-3.5 space-y-2.5"
         >
+          <span aria-hidden="true" className="absolute top-0 inset-x-0 h-[3px] bg-[var(--color-brand-coral)]" />
           <div className="flex items-center justify-between">
             <div className="inline-flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[var(--color-status-critical-ink)]" />
+              <AlertTriangle className="w-4 h-4 text-[var(--color-status-critical-ink)] stroke-[2]" />
               <h2 className="text-xs font-bold text-[var(--color-ink)]">{dict.screens.needsAttention}</h2>
-              <span className="px-2 py-0.5 rounded-full bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] border border-[var(--color-status-critical-border)] font-mono text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--color-brand-coral)] text-[var(--color-on-primary)] font-mono text-[10px] font-bold tabular-nums">
                 {needsAttentionPatients.length}
               </span>
             </div>
@@ -144,18 +165,18 @@ export function PatientsWorkspace({
                   type="button"
                   onClick={() => router.push(`/clinic/patients/${p.id}`)}
                   className={clsx(
-                    'shrink-0 w-56 text-start p-2.5 rounded-[var(--radius-lg)] border transition-all cursor-pointer flex items-start justify-between gap-2',
+                    'shrink-0 w-56 text-start p-2.5 rounded-[14px] shadow-[var(--shadow-border)] hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] transition-[transform,box-shadow] duration-150 ease-out cursor-pointer flex items-start justify-between gap-2',
                     isCritical
-                      ? 'bg-[var(--color-status-critical-soft)] border-[var(--color-status-critical-border)] hover:brightness-95'
-                      : 'bg-[var(--color-status-warning-soft)] border-[var(--color-status-warning-border)] hover:brightness-95'
+                      ? 'bg-[var(--color-brand-coral-soft)]'
+                      : 'bg-[var(--color-brand-yellow-soft)]'
                   )}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span
                         className={clsx(
-                          'w-1.5 h-1.5 rounded-full shrink-0',
-                          isCritical ? 'bg-[var(--color-status-critical)]' : 'bg-[var(--color-status-warning)]'
+                          'w-2 h-2 rounded-full shrink-0',
+                          isCritical ? 'bg-[var(--color-brand-coral)]' : 'bg-[var(--color-brand-yellow)]'
                         )}
                       />
                       <span className="font-bold text-xs text-[var(--color-ink)] truncate">{p.name}</span>
@@ -164,7 +185,7 @@ export function PatientsWorkspace({
                       {p.primaryConcern}
                     </span>
                   </div>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[var(--color-ink-muted)] shrink-0 mt-0.5" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[var(--color-ink-muted)] shrink-0 mt-0.5 stroke-[2]" />
                 </button>
               );
             })}
@@ -175,7 +196,7 @@ export function PatientsWorkspace({
       {/* ── FULL-WIDTH 3D PATIENT FOLDERS CANVAS ── */}
       <section
         aria-label={dict.screens.patients}
-        className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] border border-[var(--color-border-hairline)] p-4 sm:p-6 min-h-[540px]"
+        className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-raised)] p-4 sm:p-6 min-h-[540px]"
       >
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 py-4">

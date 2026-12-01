@@ -35,16 +35,16 @@ export function CircleButton({
       aria-label={label}
       title={label}
       className={clsx(
-        'inline-flex items-center justify-center rounded-full transition-all duration-150',
-        'bg-[var(--color-white)] text-[var(--color-ink)] shadow-[var(--shadow-control)]',
-        'hover:shadow-[var(--shadow-lift)] hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--color-ink)]',
+        'inline-flex items-center justify-center rounded-full transition-[transform,box-shadow,background-color] duration-150 ease-out cursor-pointer',
+        'bg-[var(--color-white)] text-[var(--color-ink)] shadow-[var(--shadow-border)]',
+        'hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-[var(--color-ink)]',
         active && 'ring-2 ring-[var(--color-ink)]',
         sizeClasses,
         className
       )}
       {...props}
     >
-      <span className="stroke-[1.5] flex items-center justify-center">{icon}</span>
+      <span className="stroke-[1.75] flex items-center justify-center">{icon}</span>
     </button>
   );
 }

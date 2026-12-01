@@ -222,19 +222,19 @@ function UnifiedClinicShell() {
         />
 
         {/* Connected Workspace Canvas — switches directly from the Navbar Notch Tabs */}
-        <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto bg-[var(--color-canvas)]">
+        <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto bg-transparent">
           {trial?.isExpired && (
             <div className="mb-4">
               <TrialBanner trial={trial} locale={locale} />
             </div>
           )}
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
             >
               {activeTab === 'board' && <LiveDayBoard embedded externalLocale={locale} />}
 

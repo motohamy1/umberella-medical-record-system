@@ -117,7 +117,11 @@ export function DisruptionsAndApprovalsPanel({
       )}
 
       {/* Quick Disruptions Bar */}
-      <ModuleCard title={t.disruptionsTitle}>
+      <ModuleCard
+        title={t.disruptionsTitle}
+        tone="coral"
+        icon={<AlertTriangle className="w-4 h-4 stroke-[2]" />}
+      >
         <div className="flex flex-wrap gap-2 mt-3">
           {[15, 30, 45].map((min) => (
             <button
@@ -125,9 +129,9 @@ export function DisruptionsAndApprovalsPanel({
               type="button"
               disabled={isBusy || !providerId}
               onClick={() => handleDelay(min)}
-              className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-status-warning-soft)] text-[var(--color-status-warning-ink)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              className="ps-2.5 pe-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-brand-yellow-soft)] text-[var(--color-status-warning-ink)] shadow-[var(--shadow-border)] text-xs font-bold inline-flex items-center gap-1.5 active:scale-[0.96] transition-transform duration-150 ease-out cursor-pointer disabled:opacity-50"
             >
-              <Clock className="w-3.5 h-3.5" />
+              <Clock className="w-3.5 h-3.5 stroke-[2]" />
               {min === 15 ? t.reportDelay15 : min === 30 ? t.reportDelay30 : t.reportDelay45}
             </button>
           ))}
@@ -135,9 +139,9 @@ export function DisruptionsAndApprovalsPanel({
             type="button"
             disabled={isBusy || !providerId}
             onClick={handleCancelDay}
-            className="px-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="ps-2.5 pe-3 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-brand-coral-soft)] text-[var(--color-status-critical-ink)] shadow-[var(--shadow-border)] text-xs font-bold inline-flex items-center gap-1.5 active:scale-[0.96] transition-transform duration-150 ease-out cursor-pointer disabled:opacity-50"
           >
-            <AlertTriangle className="w-3.5 h-3.5" />
+            <AlertTriangle className="w-3.5 h-3.5 stroke-[2]" />
             {t.cancelDayBtn}
           </button>
         </div>
@@ -145,7 +149,7 @@ export function DisruptionsAndApprovalsPanel({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Pending Approvals */}
-        <ModuleCard title={`${t.pendingTitle} (${pending.length})`}>
+        <ModuleCard title={`${t.pendingTitle} (${pending.length})`} tone="yellow">
           <div className="space-y-2 mt-3">
             {pending.length === 0 ? (
               <p className="text-xs text-[var(--color-ink-muted)]">{t.noPending}</p>
@@ -153,7 +157,7 @@ export function DisruptionsAndApprovalsPanel({
               pending.map((item) => (
                 <div
                   key={item.id}
-                  className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] space-y-2 text-xs"
+                  className="p-2.5 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)] space-y-2 text-xs"
                 >
                   <div className="font-bold text-[var(--color-ink)]">
                     {isAr ? item.summaryAr : item.summaryEn}
@@ -163,17 +167,17 @@ export function DisruptionsAndApprovalsPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleDecide(item.id, 'approved')}
-                      className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="ps-2.5 pe-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-sage)] text-[var(--color-on-primary)] font-bold inline-flex items-center gap-1 active:scale-[0.96] transition-transform duration-150 ease-out cursor-pointer"
                     >
-                      <Check className="w-3 h-3" /> {t.approveBtn}
+                      <Check className="w-3 h-3 stroke-[2]" /> {t.approveBtn}
                     </button>
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleDecide(item.id, 'rejected')}
-                      className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="ps-2.5 pe-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-coral-soft)] text-[var(--color-status-critical-ink)] font-bold inline-flex items-center gap-1 active:scale-[0.96] transition-transform duration-150 ease-out cursor-pointer"
                     >
-                      <X className="w-3 h-3" /> {t.rejectBtn}
+                      <X className="w-3 h-3 stroke-[2]" /> {t.rejectBtn}
                     </button>
                   </div>
                 </div>
@@ -183,7 +187,7 @@ export function DisruptionsAndApprovalsPanel({
         </ModuleCard>
 
         {/* Recent Actions + 10-Min Undo */}
-        <ModuleCard title={t.undoTitle}>
+        <ModuleCard title={t.undoTitle} tone="lilac">
           <div className="space-y-2 mt-3">
             {events.length === 0 ? (
               <p className="text-xs text-[var(--color-ink-muted)]">{t.noRecentEvents}</p>
@@ -191,7 +195,7 @@ export function DisruptionsAndApprovalsPanel({
               events.slice(0, 5).map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-between gap-2 text-xs"
+                  className="p-2.5 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)] flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-[var(--color-ink)] truncate">
@@ -206,9 +210,9 @@ export function DisruptionsAndApprovalsPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleUndo(ev.id)}
-                      className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--color-ink)] text-[var(--color-white)] text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="ps-2.5 pe-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-ink)] text-[var(--color-white)] text-[11px] font-bold inline-flex items-center gap-1 shrink-0 active:scale-[0.96] transition-transform duration-150 ease-out cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" /> {t.undoBtn}
+                      <RotateCcw className="w-3 h-3 stroke-[2]" /> {t.undoBtn}
                     </button>
                   )}
                 </div>
@@ -218,12 +222,12 @@ export function DisruptionsAndApprovalsPanel({
         </ModuleCard>
 
         {/* Active Rules */}
-        <ModuleCard title={t.rulesTitle}>
+        <ModuleCard title={t.rulesTitle} tone="teal">
           <div className="space-y-2 mt-3">
             {rules.map((r) => (
               <label
                 key={r.id}
-                className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-start gap-2 text-xs cursor-pointer"
+                className="p-2.5 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)] flex items-start gap-2 text-xs cursor-pointer"
               >
                 <input
                   type="checkbox"

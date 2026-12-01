@@ -42,10 +42,14 @@ export function ClinicInsightsCard({
   if (!orgId || !insights) return null;
 
   return (
-    <ModuleCard title={t.insightsTitle}>
+    <ModuleCard
+      title={t.insightsTitle}
+      tone="yellow"
+      icon={<Lightbulb className="w-4 h-4 stroke-[2]" />}
+    >
       <div className="space-y-4 mt-3 text-xs">
         {notice && (
-          <div className="p-2.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-ink)] font-bold">
+          <div className="p-2.5 rounded-[12px] bg-[var(--color-brand-lilac)] text-[var(--color-ink)] font-bold">
             {notice}
           </div>
         )}
@@ -58,10 +62,10 @@ export function ClinicInsightsCard({
             insights.durationSuggestions.map((s) => (
               <div
                 key={s.visitTypeId}
-                className="p-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex flex-wrap items-center justify-between gap-2"
+                className="p-2.5 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)] flex flex-wrap items-center justify-between gap-2"
               >
                 <span className="text-[var(--color-ink)] inline-flex items-center gap-1.5">
-                  <Lightbulb className="w-3.5 h-3.5 text-[var(--color-primary-ink)] shrink-0" />
+                  <Lightbulb className="w-3.5 h-3.5 text-[var(--color-status-warning-ink)] shrink-0 stroke-[1.75]" />
                   {t.durationSuggestionText
                     .replace('{name}', isAr ? s.nameAr : s.nameEn)
                     .replace('{avg}', String(s.actualAvgMin))
@@ -81,7 +85,7 @@ export function ClinicInsightsCard({
                     setIsBusy(false);
                     refresh();
                   }}
-                  className="px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold cursor-pointer"
+                  className="px-3 py-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-yellow)] text-[var(--color-on-primary)] font-bold active:scale-[0.96] transition-transform duration-150 ease-out cursor-pointer"
                 >
                   {t.applySuggestionBtn}
                 </button>
@@ -92,7 +96,7 @@ export function ClinicInsightsCard({
 
         {/* Repeat No-Shows + Busiest Days */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] space-y-1.5">
+          <div className="p-3 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)] space-y-1.5">
             <div className="font-bold text-[var(--color-ink)] flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5 text-[var(--color-status-warning-ink)]" />
               {t.repeatNoShowsTitle}
