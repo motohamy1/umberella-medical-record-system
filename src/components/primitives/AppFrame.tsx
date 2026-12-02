@@ -19,7 +19,7 @@ export function AppFrame({ children, className }: AppFrameProps) {
   return (
     <div
       className={clsx(
-        'w-full min-h-screen flex flex-col bg-transparent text-[var(--color-ink)] overflow-x-hidden',
+        'w-full min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink)] overflow-x-hidden',
         className
       )}
     >

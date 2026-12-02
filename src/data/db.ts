@@ -51,6 +51,21 @@ export async function resolveTenantOrgId(explicitOrgId?: string | null): Promise
   const db = getDb();
   if (db) {
     try {
+      const { cookies } = await import('next/headers');
+      const { auth } = await import('@/lib/auth/server');
+      const sessionRes = await auth.getSession().catch(() => null);
+      const userId = sessionRes?.data?.user?.id;
+      if (userId) {
+        const cookieStore = await cookies().catch(() => null);
+        const cookieOrgId = cookieStore?.get('umbrella_active_org')?.value;
+        const memRows = (await db`SELECT org_id FROM memberships WHERE user_id = ${userId} ORDER BY created_at DESC`) as Array<{ org_id: string }>;
+        if (memRows.length > 0) {
+          if (cookieOrgId && memRows.some((m) => m.org_id === cookieOrgId)) {
+            return cookieOrgId;
+          }
+          return memRows[0].org_id;
+        }
+      }
       const rows = (await db`SELECT id FROM organizations ORDER BY created_at ASC LIMIT 1`) as Array<{ id: string }>;
       if (rows[0]?.id) return rows[0].id;
     } catch {

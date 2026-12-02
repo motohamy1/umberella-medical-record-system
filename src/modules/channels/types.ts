@@ -14,6 +14,9 @@ export interface NormalizedInboundMessage {
   text: string;
   callbackData: string | null;
   callbackQueryId?: string | null;
+  audioMediaId?: string | null;
+  audioMimeType?: string | null;
+  audioBase64?: string | null;
   receivedAt: string;
 }
 

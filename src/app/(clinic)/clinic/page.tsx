@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppFrame } from '@/components/primitives/AppFrame';
@@ -11,11 +11,12 @@ import {
 } from '@/components/clinic/ClinicNotchNavbar';
 import { ScheduleWorkspace } from '@/components/clinic/ScheduleWorkspace';
 import { PatientsWorkspace } from '@/components/clinic/PatientsWorkspace';
-import { SmartIntakeWorkspace } from '@/components/clinic/SmartIntakeWorkspace';
-import { LiveDayBoard } from '@/components/clinic/LiveDayBoard';
-import { StaffInboxWorkspace } from '@/components/clinic/StaffInboxWorkspace';
+import { ReceptionWorkspace } from '@/components/clinic/ReceptionWorkspace';
+import { AIAssistantWorkspace } from '@/components/clinic/AIAssistantWorkspace';
 import { ClinicSettingsWorkspace } from '@/components/clinic/ClinicSettingsWorkspace';
+import { TrialBanner } from '@/components/clinic/TrialBanner';
 import { authClient } from '@/lib/auth/client';
+import type { SerializableStaffContext } from '@/lib/auth/context';
 import type { Locale } from '@/i18n';
 import { applyDocumentLocale, getClientLocale, setClientLocale } from '@/i18n/client';
 import {
@@ -24,24 +25,21 @@ import {
   fetchPatientsAction,
 } from '@/data/actions';
 import type { ClinicStats, Patient } from '@/data/types';
-import { TrialBanner } from '@/components/clinic/TrialBanner';
 import { getCurrentOrgTrialAction } from '@/modules/onboarding/actions';
 import type { TrialStatus } from '@/modules/onboarding/schemas';
+import { getCurrentStaffContextAction, switchActiveOrgAction } from '@/modules/team/actions';
+import { fetchAutomationSnapshotAction } from '@/modules/automation/actions';
+import { fetchInboxConversationsAction } from '@/modules/bot/actions';
 
 const PAGE_SIZE = 9;
 
 function parseTabParam(raw: string | null): ClinicTabId {
-  if (
-    raw === 'board' ||
-    raw === 'inbox' ||
-    raw === 'patients' ||
-    raw === 'intake' ||
-    raw === 'schedule' ||
-    raw === 'settings'
-  ) {
-    return raw;
-  }
-  return 'board';
+  if (raw === 'schedule' || raw === 'board') return 'schedule';
+  if (raw === 'patients') return 'patients';
+  if (raw === 'reception' || raw === 'inbox' || raw === 'intake') return 'reception';
+  if (raw === 'ai') return 'ai';
+  if (raw === 'settings') return 'settings';
+  return 'schedule';
 }
 
 interface SessionUser {
@@ -53,12 +51,13 @@ interface SessionUser {
 function UnifiedClinicShell() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [locale, setLocale] = useState<Locale>('ar');
+  const [locale, setLocale] = useState<Locale>(() =>
+    typeof window !== 'undefined' ? getClientLocale() : 'ar'
+  );
   useEffect(() => {
-    const saved = getClientLocale();
-    setLocale(saved);
-    applyDocumentLocale(saved);
-  }, []);
+    applyDocumentLocale(locale);
+  }, [locale]);
+
   const activeTab = parseTabParam(searchParams.get('tab'));
 
   const handleTabChange = (tab: ClinicTabId) => {
@@ -67,9 +66,11 @@ function UnifiedClinicShell() {
     router.replace(`/clinic?${params.toString()}`, { scroll: false });
   };
 
-  // Neon Auth Session
   const { data: session } = authClient.useSession();
   const [resolvedUser, setResolvedUser] = useState<SessionUser | null>(null);
+  const [staffCtx, setStaffCtx] = useState<SerializableStaffContext | null>(null);
+  const [workspaceVersion, setWorkspaceVersion] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
     authClient
@@ -78,16 +79,24 @@ function UnifiedClinicShell() {
         if (!cancelled && res?.data?.user) setResolvedUser(res.data.user);
       })
       .catch(() => {});
+
+    getCurrentStaffContextAction().then((res) => {
+      if (cancelled) return;
+      if (res.success && res.data) {
+        setStaffCtx(res.data);
+      } else if (res.error === 'NO_ORG_ACCESS') {
+        router.replace('/onboarding');
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [router]);
 
   const sessionUser: SessionUser | null = (session?.user as SessionUser | undefined) || resolvedUser;
   const doctorDisplayName =
     sessionUser?.name || sessionUser?.email?.split('@')[0] || (locale === 'ar' ? 'د. الطبيب' : 'Clinician');
 
-  // Shared Patient Folders & Clinic Stats state
   const [patients, setPatients] = useState<Patient[]>([]);
   const [stats, setStats] = useState<ClinicStats>({
     totalPatients: 0,
@@ -103,49 +112,65 @@ function UnifiedClinicShell() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
   const [trial, setTrial] = useState<TrialStatus | null>(null);
+  const [receptionBadgeCount, setReceptionBadgeCount] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    getCurrentOrgTrialAction()
-      .then((res) => {
-        if (!cancelled && res.success && res.data) {
-          setTrial(res.data);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([
-      fetchPatientsAction(activeFilter, searchQuery, PAGE_SIZE + 1, 0),
-      fetchClinicStatsAction(),
-    ])
-      .then(([pts, st]) => {
-        if (cancelled) return;
-        if (pts.length > PAGE_SIZE) {
-          setHasMore(true);
-          setPatients(pts.slice(0, PAGE_SIZE));
-        } else {
-          setHasMore(false);
-          setPatients(pts);
-        }
-        setStats(st);
-        setPageOffset(0);
-      })
-      .catch((err) => {
-        console.error('Failed to load clinic data:', err);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingPatients(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+  const loadPatientsAndStats = useCallback(async () => {
+    try {
+      const [pts, st] = await Promise.all([
+        fetchPatientsAction(activeFilter, searchQuery, PAGE_SIZE + 1, 0),
+        fetchClinicStatsAction(),
+      ]);
+      if (pts.length > PAGE_SIZE) {
+        setHasMore(true);
+        setPatients(pts.slice(0, PAGE_SIZE));
+      } else {
+        setHasMore(false);
+        setPatients(pts);
+      }
+      setStats(st);
+      setPageOffset(0);
+    } catch (err) {
+      console.error('Failed to load clinic data:', err);
+    } finally {
+      setIsLoadingPatients(false);
+    }
   }, [activeFilter, searchQuery]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadPatientsAndStats();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadPatientsAndStats, workspaceVersion]);
+
+  const orgId = staffCtx?.orgId || '';
+
+  const refreshBadges = useCallback(async () => {
+    if (!orgId) return;
+    try {
+      const [trialRes, autoRes, convRes] = await Promise.all([
+        getCurrentOrgTrialAction(),
+        fetchAutomationSnapshotAction(orgId),
+        fetchInboxConversationsAction(orgId),
+      ]);
+      if (trialRes.success && trialRes.data) setTrial(trialRes.data);
+      const pendingCnt = autoRes.success && autoRes.data ? autoRes.data.pendingActions.length : 0;
+      const handoffCnt =
+        convRes.success && convRes.data
+          ? convRes.data.filter((c) => c.state === 'handed_off').length
+          : 0;
+      setReceptionBadgeCount(pendingCnt + handoffCnt);
+    } catch {
+      // ignore background badge refresh failures
+    }
+  }, [orgId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void refreshBadges();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [refreshBadges, workspaceVersion]);
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true);
@@ -164,6 +189,14 @@ function UnifiedClinicShell() {
       console.error('Failed to load more patients:', err);
     } finally {
       setIsLoadingMore(false);
+    }
+  };
+
+  const handleSwitchOrg = async (orgId: string) => {
+    const res = await switchActiveOrgAction(orgId);
+    if (res.success && res.data) {
+      setStaffCtx(res.data);
+      setWorkspaceVersion((v) => v + 1);
     }
   };
 
@@ -199,10 +232,13 @@ function UnifiedClinicShell() {
     (p) => p.status === 'Needs review' || p.status === 'Critical'
   ).length;
 
+  const canOpenSettings = Boolean(
+    !staffCtx || staffCtx.permissions.canManageSettings || staffCtx.permissions.canManageTeam
+  );
+
   return (
     <div dir={locale === 'ar' ? 'rtl' : 'ltr'} className="w-full h-[100dvh] overflow-hidden flex flex-col">
       <AppFrame>
-        {/* Top Navbar with Profile + Notification | Fluid Notch Tabs | Subscription + Switches */}
         <ClinicNotchNavbar
           activeTab={activeTab}
           onTabChange={handleTabChange}
@@ -218,11 +254,15 @@ function UnifiedClinicShell() {
           onSignOut={handleSignOut}
           onAddPatient={() => setIsAddPatientOpen(true)}
           unreadCount={attentionCount}
+          receptionBadgeCount={receptionBadgeCount}
           trial={trial}
+          availableOrgs={staffCtx?.availableOrgs}
+          activeOrgId={staffCtx?.orgId}
+          onSwitchOrg={handleSwitchOrg}
+          canOpenSettings={canOpenSettings}
         />
 
-        {/* Connected Workspace Canvas — switches directly from the Navbar Notch Tabs */}
-        <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto bg-transparent">
+        <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto bg-[var(--color-canvas)]">
           {trial?.isExpired && (
             <div className="mb-4">
               <TrialBanner trial={trial} locale={locale} />
@@ -230,27 +270,24 @@ function UnifiedClinicShell() {
           )}
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={activeTab}
+              key={`${activeTab}-${workspaceVersion}`}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
             >
-              {activeTab === 'board' && <LiveDayBoard embedded externalLocale={locale} />}
-
-              {activeTab === 'inbox' && <StaffInboxWorkspace embedded externalLocale={locale} />}
-
               {activeTab === 'schedule' && (
                 <ScheduleWorkspace
                   locale={locale}
-                  externalPatients={patients}
-                  onOpenAddPatient={() => setIsAddPatientOpen(true)}
+                  canAccessClinical={staffCtx?.permissions.canAccessClinical ?? true}
+                  onMutated={refreshBadges}
                 />
               )}
 
               {activeTab === 'patients' && (
                 <PatientsWorkspace
                   locale={locale}
+                  orgId={staffCtx?.orgId}
                   patients={patients}
                   stats={stats}
                   isLoading={isLoadingPatients}
@@ -263,21 +300,30 @@ function UnifiedClinicShell() {
                   onLoadMore={handleLoadMore}
                   onOpenAddPatient={() => setIsAddPatientOpen(true)}
                   onDeletePatient={handleDeletePatient}
+                  onRefreshPatients={loadPatientsAndStats}
                 />
               )}
 
-              {activeTab === 'intake' && (
-                <SmartIntakeWorkspace
+              {activeTab === 'reception' && (
+                <ReceptionWorkspace locale={locale} onMutated={refreshBadges} />
+              )}
+
+              {activeTab === 'ai' && (
+                <AIAssistantWorkspace
                   locale={locale}
-                  onBookInSchedule={() => handleTabChange('schedule')}
-                  onOpenPatientFolders={(sub) => {
-                    setSearchQuery(sub.patientName);
-                    handleTabChange('patients');
-                  }}
+                  canCustomizeClinicRules={staffCtx?.permissions.canCustomizeClinicRules ?? true}
+                  onClinicMutated={refreshBadges}
                 />
               )}
 
-              {activeTab === 'settings' && <ClinicSettingsWorkspace embedded externalLocale={locale} />}
+              {activeTab === 'settings' && canOpenSettings && (
+                <ClinicSettingsWorkspace
+                  embedded
+                  externalLocale={locale}
+                  canManageSettings={staffCtx?.permissions.canManageSettings ?? true}
+                  canManageTeam={staffCtx?.permissions.canManageTeam ?? true}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </main>

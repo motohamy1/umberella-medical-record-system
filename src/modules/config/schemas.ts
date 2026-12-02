@@ -19,6 +19,14 @@ export const TimeHHMMSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:MM in 24-hour format');
 
+export const FollowupPolicyModeSchema = z.enum([
+  'free_within_days',
+  'reduced_fee',
+  'custom_price',
+  'same_as_consultation',
+]);
+export type FollowupPolicyMode = z.infer<typeof FollowupPolicyModeSchema>;
+
 export const BookingRulesSchema = z.object({
   daily_capacity: z.number().int().min(1).max(500).default(25),
   urgent_reserved: z.number().int().min(0).max(50).default(3),
@@ -151,6 +159,17 @@ export const UpdateAutomationSettingsSchema = z.object({
   reminderHoursBefore: z.number().int().min(1).max(168),
   notifyOnDelay: z.boolean(),
   delayThresholdMin: z.number().int().min(5).max(180),
+  followupPolicyMode: FollowupPolicyModeSchema.optional().default('custom_price'),
+  followupPriceEgp: z.number().int().min(0).max(100000).optional().default(0),
+  reminder24hEnabled: z.boolean().optional().default(true),
+  reminder2hEnabled: z.boolean().optional().default(true),
+  queueTwoAheadEnabled: z.boolean().optional().default(true),
+  queueNextEnabled: z.boolean().optional().default(true),
+  staffMobileBriefEnabled: z.boolean().optional().default(false),
+  staffEndOfShiftDigestEnabled: z.boolean().optional().default(true),
+  secretaryCanViewClinical: z.boolean().optional().default(false),
+  botWelcomeAr: z.string().trim().max(500).nullable().optional(),
+  botWelcomeEn: z.string().trim().max(500).nullable().optional(),
 });
 export type UpdateAutomationSettingsInput = z.infer<typeof UpdateAutomationSettingsSchema>;
 

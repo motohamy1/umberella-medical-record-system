@@ -4,6 +4,7 @@ import {
   BookingRulesSchema,
   BotAutonomyLevelSchema,
   ClinicOrgTypeSchema,
+  FollowupPolicyModeSchema,
   TimeHHMMSchema,
 } from '@/modules/config/schemas';
 
@@ -90,6 +91,8 @@ export const ClinicOperatingProfileSchema = z.object({
       reminderHoursBefore: z.number().int().min(1).max(168).default(24),
       notifyOnDelay: z.boolean().default(true),
       delayThresholdMin: z.number().int().min(5).max(180).default(20),
+      followupPolicyMode: FollowupPolicyModeSchema.default('custom_price'),
+      followupPriceEgp: z.number().int().min(0).max(100000).default(0),
     })
     .default({
       botAutonomyLevel: 2,
@@ -97,6 +100,8 @@ export const ClinicOperatingProfileSchema = z.object({
       reminderHoursBefore: 24,
       notifyOnDelay: true,
       delayThresholdMin: 20,
+      followupPolicyMode: 'custom_price',
+      followupPriceEgp: 0,
     }),
   staffInvites: z.array(DraftStaffInviteSchema).default([]),
 });

@@ -36,7 +36,10 @@ export function ClinicInsightsCard({
   }, [orgId]);
 
   useEffect(() => {
-    refresh();
+    const timer = setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [refresh]);
 
   if (!orgId || !insights) return null;

@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "../styles/tokens.generated.css";
 
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -8,12 +16,6 @@
 
   body {
     background-color: var(--color-canvas);
-    background-image:
-      radial-gradient(62% 52% at 92% 4%, oklch(0.74 0.125 200.718 / 0.16), transparent 70%),
-      radial-gradient(54% 48% at 6% 92%, oklch(0.808 0.166 82.702 / 0.14), transparent 72%),
-      radial-gradient(48% 44% at 90% 94%, oklch(0.787 0.146 123.641 / 0.14), transparent 72%),
-      radial-gradient(42% 38% at 14% 12%, oklch(0.712 0.181 22.839 / 0.08), transparent 70%);
-    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-grotesk);
     -webkit-font-smoothing: antialiased;

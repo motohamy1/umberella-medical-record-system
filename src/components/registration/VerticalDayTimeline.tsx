@@ -578,7 +578,7 @@ export function VerticalDayTimeline({
                               onPointerDown={(e) => startHeadDrag(e, b, row.hourSlot)}
                               title={reg.shiftEarlierBtn}
                               aria-label={`Pull ${b.patientName} start earlier`}
-                              className="absolute inset-y-0 start-0 w-3.5 rounded-s-[var(--radius-md)] flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-[var(--color-ink)]/15 cursor-ew-resize transition-opacity z-20"
+                              className="absolute inset-y-0 start-0 w-3.5 rounded-s-[var(--radius-md)] flex items-center justify-center opacity-35 group-hover:opacity-100 hover:bg-[var(--color-ink)]/15 cursor-ew-resize transition-opacity z-20"
                             >
                               <GripVertical className="w-2.5 h-2.5" />
                             </button>
@@ -724,7 +724,7 @@ export function VerticalDayTimeline({
                               onPointerDown={(e) => startEndResizeDrag(e, b, row.hourSlot)}
                               title={reg.dragHint}
                               aria-label={`Resize ${b.patientName} duration`}
-                              className="absolute inset-y-0 end-0 w-3.5 rounded-e-[var(--radius-md)] flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-[var(--color-ink)]/15 cursor-ew-resize transition-opacity z-20"
+                              className="absolute inset-y-0 end-0 w-3.5 rounded-e-[var(--radius-md)] flex items-center justify-center opacity-35 group-hover:opacity-100 hover:bg-[var(--color-ink)]/15 cursor-ew-resize transition-opacity z-20"
                             >
                               <GripVertical className="w-2.5 h-2.5" />
                             </button>

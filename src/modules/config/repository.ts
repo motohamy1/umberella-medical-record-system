@@ -28,6 +28,7 @@ import {
   type CreateVisitTypeInput,
   type CreateWorkingHoursInput,
   type ExceptionType,
+  type FollowupPolicyMode,
   type TemplateVisitType,
   type UpdateAutomationSettingsInput,
   type UpdateOrganizationInput,
@@ -116,6 +117,17 @@ export interface AutomationSettingsRecord {
   reminderHoursBefore: number;
   notifyOnDelay: boolean;
   delayThresholdMin: number;
+  followupPolicyMode: FollowupPolicyMode;
+  followupPriceEgp: number;
+  reminder24hEnabled: boolean;
+  reminder2hEnabled: boolean;
+  queueTwoAheadEnabled: boolean;
+  queueNextEnabled: boolean;
+  staffMobileBriefEnabled: boolean;
+  staffEndOfShiftDigestEnabled: boolean;
+  secretaryCanViewClinical: boolean;
+  botWelcomeAr: string | null;
+  botWelcomeEn: string | null;
 }
 
 export interface ClinicConfigurationSnapshot {
@@ -308,6 +320,17 @@ export async function getClinicConfigurationSnapshot(
           reminderHoursBefore: autoRow.reminderHoursBefore,
           notifyOnDelay: autoRow.notifyOnDelay,
           delayThresholdMin: autoRow.delayThresholdMin,
+          followupPolicyMode: (autoRow.followupPolicyMode as FollowupPolicyMode) || 'custom_price',
+          followupPriceEgp: autoRow.followupPriceEgp ?? 0,
+          reminder24hEnabled: autoRow.reminder24hEnabled ?? true,
+          reminder2hEnabled: autoRow.reminder2hEnabled ?? true,
+          queueTwoAheadEnabled: autoRow.queueTwoAheadEnabled ?? true,
+          queueNextEnabled: autoRow.queueNextEnabled ?? true,
+          staffMobileBriefEnabled: autoRow.staffMobileBriefEnabled ?? false,
+          staffEndOfShiftDigestEnabled: autoRow.staffEndOfShiftDigestEnabled ?? true,
+          secretaryCanViewClinical: autoRow.secretaryCanViewClinical ?? false,
+          botWelcomeAr: autoRow.botWelcomeAr ?? null,
+          botWelcomeEn: autoRow.botWelcomeEn ?? null,
         }
       : {
           botAutonomyLevel: 2,
@@ -315,6 +338,17 @@ export async function getClinicConfigurationSnapshot(
           reminderHoursBefore: 24,
           notifyOnDelay: true,
           delayThresholdMin: 20,
+          followupPolicyMode: 'custom_price',
+          followupPriceEgp: 0,
+          reminder24hEnabled: true,
+          reminder2hEnabled: true,
+          queueTwoAheadEnabled: true,
+          queueNextEnabled: true,
+          staffMobileBriefEnabled: false,
+          staffEndOfShiftDigestEnabled: true,
+          secretaryCanViewClinical: false,
+          botWelcomeAr: null,
+          botWelcomeEn: null,
         },
   };
 }
@@ -493,6 +527,17 @@ export async function upsertAutomationSettings(
         reminderHoursBefore: input.reminderHoursBefore,
         notifyOnDelay: input.notifyOnDelay,
         delayThresholdMin: input.delayThresholdMin,
+        followupPolicyMode: input.followupPolicyMode ?? 'custom_price',
+        followupPriceEgp: input.followupPriceEgp ?? 0,
+        reminder24hEnabled: input.reminder24hEnabled ?? true,
+        reminder2hEnabled: input.reminder2hEnabled ?? true,
+        queueTwoAheadEnabled: input.queueTwoAheadEnabled ?? true,
+        queueNextEnabled: input.queueNextEnabled ?? true,
+        staffMobileBriefEnabled: input.staffMobileBriefEnabled ?? false,
+        staffEndOfShiftDigestEnabled: input.staffEndOfShiftDigestEnabled ?? true,
+        secretaryCanViewClinical: input.secretaryCanViewClinical ?? false,
+        botWelcomeAr: input.botWelcomeAr ?? null,
+        botWelcomeEn: input.botWelcomeEn ?? null,
         updatedAt: new Date(),
       })
       .where(eq(automationSettings.id, existing[0].id));
@@ -505,6 +550,17 @@ export async function upsertAutomationSettings(
       reminderHoursBefore: input.reminderHoursBefore,
       notifyOnDelay: input.notifyOnDelay,
       delayThresholdMin: input.delayThresholdMin,
+      followupPolicyMode: input.followupPolicyMode ?? 'custom_price',
+      followupPriceEgp: input.followupPriceEgp ?? 0,
+      reminder24hEnabled: input.reminder24hEnabled ?? true,
+      reminder2hEnabled: input.reminder2hEnabled ?? true,
+      queueTwoAheadEnabled: input.queueTwoAheadEnabled ?? true,
+      queueNextEnabled: input.queueNextEnabled ?? true,
+      staffMobileBriefEnabled: input.staffMobileBriefEnabled ?? false,
+      staffEndOfShiftDigestEnabled: input.staffEndOfShiftDigestEnabled ?? true,
+      secretaryCanViewClinical: input.secretaryCanViewClinical ?? false,
+      botWelcomeAr: input.botWelcomeAr ?? null,
+      botWelcomeEn: input.botWelcomeEn ?? null,
     });
   }
   return getClinicConfigurationSnapshot(orgId);

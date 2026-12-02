@@ -1,6 +1,8 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { auth } from '@/lib/auth/server';
+import { ACTIVE_ORG_COOKIE, PENDING_INVITE_COOKIE } from '@/lib/auth/context';
 import { ONBOARDING_PATH, STAFF_HOME_PATH } from '@/lib/auth/role';
 import { getClinicConfigurationSnapshot } from '@/modules/config/repository';
 import {
@@ -34,13 +36,13 @@ function wrapErr<T>(err: unknown, fallback: string): OnboardingActionResult<T> {
   return { success: false, error: err instanceof Error ? err.message : fallback };
 }
 
-export async function loadOnboardingAction(): Promise<
+export async function loadOnboardingAction(options?: { createNew?: boolean }): Promise<
   OnboardingActionResult<{ session: OnboardingSessionRecord; specialties: SpecialtyOption[] }>
 > {
   try {
     const userId = await requireUserId();
     const [session, cfg] = await Promise.all([
-      getOrCreateOnboardingSession(userId),
+      getOrCreateOnboardingSession(userId, Boolean(options?.createNew)),
       getClinicConfigurationSnapshot(),
     ]);
     return { success: true, data: { session, specialties: cfg.specialties } };
@@ -98,6 +100,17 @@ export async function publishOnboardingAction(input: {
   try {
     const userId = await requireUserId();
     const data = await publishOnboardingProfile({ ...input, userId });
+    try {
+      const store = await cookies();
+      store.set(ACTIVE_ORG_COOKIE, data.orgId, {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 90,
+      });
+    } catch {
+      // ignore outside request context
+    }
     return { success: true, data };
   } catch (err) {
     return wrapErr(err, 'Failed to publish clinic profile');
@@ -125,6 +138,11 @@ export async function checkOrgTrialAction(orgId: string): Promise<OnboardingActi
 
 export async function resolvePostAuthPathAction(): Promise<string> {
   try {
+    const store = await cookies();
+    const pendingInvite = store.get(PENDING_INVITE_COOKIE)?.value;
+    if (pendingInvite) {
+      return `/invite/${pendingInvite}`;
+    }
     const { data } = await auth.getSession();
     const userId = data?.user?.id;
     if (!userId) return STAFF_HOME_PATH;

@@ -56,6 +56,7 @@ import type {
 } from '@/data/types';
 import { PaperPatientWorkspace } from '@/components/patient/PaperPatientWorkspace';
 import { OverlaySheet } from '@/components/overlays/OverlaySheet';
+import { getCurrentStaffContextAction } from '@/modules/team/actions';
 import { ArrowLeft } from 'lucide-react';
 
 interface PatientPageProps {
@@ -89,6 +90,7 @@ function PatientWorkspaceContent({ params }: PatientPageProps) {
   const [imaging, setImaging] = useState<ImagingStudy[]>([]);
   const [genetics, setGenetics] = useState<GeneticFinding[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [canAccessClinical, setCanAccessClinical] = useState(true);
   const [isAddEntryOpen, setIsAddEntryOpen] = useState(false);
 
   // New observation state
@@ -127,7 +129,11 @@ function PatientWorkspaceContent({ params }: PatientPageProps) {
   }, [patientId]);
 
   useEffect(() => {
-    loadData();
+    getCurrentStaffContextAction().then((res) => { if (res.success && res.data) setCanAccessClinical(res.data.permissions.canAccessClinical); }).catch(() => {});
+    const timer = setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadData]);
 
   const handleAddEntry = async (e: React.FormEvent) => {
@@ -457,6 +463,8 @@ function PatientWorkspaceContent({ params }: PatientPageProps) {
   return (
     <div className="w-full min-h-screen bg-[var(--color-canvas)]">
       <PaperPatientWorkspace
+        canAccessClinical={canAccessClinical}
+        onVoiceEhrSaved={loadData}
         patient={activePatient}
         careEvents={careEvents}
         vitals={vitals}

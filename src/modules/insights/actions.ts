@@ -1,6 +1,6 @@
 'use server';
 
-import { auth } from '@/lib/auth/server';
+import { requireStaffPermission } from '@/lib/auth/context';
 import {
   applyDurationSuggestion,
   createPatientFileFromContact,
@@ -18,10 +18,9 @@ export interface InsightsActionResult<T> {
   error?: string;
 }
 
-async function requireStaff() {
-  const { data } = await auth.getSession();
-  if (!data?.user) throw new Error('UNAUTHORIZED');
-  return data.user.name || data.user.email || data.user.id;
+async function requireStaff(orgId: string) {
+  const ctx = await requireStaffPermission('canEditPatients', { orgId });
+  return ctx.name || ctx.email || ctx.userId;
 }
 
 function wrapErr<T>(err: unknown, fallback: string): InsightsActionResult<T> {
@@ -32,7 +31,7 @@ export async function fetchFilePromptsAction(
   orgId: string
 ): Promise<InsightsActionResult<CompletedContactPrompt[]>> {
   try {
-    await requireStaff();
+    await requireStaff(orgId);
     return { success: true, data: await listCompletedContactsNeedingFile(orgId) };
   } catch (err) {
     return wrapErr(err, 'Failed to load completed visit prompts');
@@ -46,7 +45,7 @@ export async function createPatientFileAction(input: {
   primaryConcern?: string;
 }): Promise<InsightsActionResult<{ patientId: string; mrn: string }>> {
   try {
-    const actor = await requireStaff();
+    const actor = await requireStaff(input.orgId);
     return { success: true, data: await createPatientFileFromContact({ ...input, actor }) };
   } catch (err) {
     return wrapErr(err, 'Failed to create patient file');
@@ -58,7 +57,7 @@ export async function dismissFilePromptAction(input: {
   contactId: string;
 }): Promise<InsightsActionResult<{ ok: true }>> {
   try {
-    await requireStaff();
+    await requireStaff(input.orgId);
     await dismissPatientFilePrompt(input.orgId, input.contactId);
     return { success: true, data: { ok: true } };
   } catch (err) {
@@ -70,7 +69,7 @@ export async function fetchClinicInsightsAction(
   orgId: string
 ): Promise<InsightsActionResult<ClinicInsightsSnapshot>> {
   try {
-    await requireStaff();
+    await requireStaffPermission('canUseCopilotBriefs', { orgId });
     return { success: true, data: await getClinicInsights(orgId) };
   } catch (err) {
     return wrapErr(err, 'Failed to load clinic insights');
@@ -83,7 +82,7 @@ export async function applyDurationSuggestionAction(input: {
   newDurationMin: number;
 }): Promise<InsightsActionResult<{ ok: true }>> {
   try {
-    await requireStaff();
+    await requireStaffPermission('canCustomizeClinicRules', { orgId: input.orgId });
     await applyDurationSuggestion(input.orgId, input.visitTypeId, input.newDurationMin);
     return { success: true, data: { ok: true } };
   } catch (err) {
@@ -95,7 +94,7 @@ export async function runDueRemindersAction(
   orgId: string
 ): Promise<InsightsActionResult<{ sentCount: number }>> {
   try {
-    await requireStaff();
+    await requireStaffPermission('canManageSchedule', { orgId });
     return { success: true, data: await dispatchDueReminders(orgId) };
   } catch (err) {
     return wrapErr(err, 'Failed to dispatch reminders');

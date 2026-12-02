@@ -133,7 +133,7 @@ describe('Service 1: Smart Registration, Visit Cycles & 2D Clinic Day Timeline',
     ]);
   });
 
-  it('supports Forward Cross-Hour Borrowing (spilling past :60 into next hour) and anchored Prayer Break rippling', () => {
+  it('supports Forward Cross-Hour Borrowing (spilling past :60 into next hour) and anchored Break rippling', () => {
     const blocks: ClinicDayBlock[] = [
       {
         id: 'b-18-1', orgId: 'org-nile', clinicId: 'c1', dateKey: '2026-11-26',
@@ -162,8 +162,8 @@ describe('Service 1: Smart Registration, Visit Cycles & 2D Clinic Day Timeline',
       {
         id: 'b-20-brk', orgId: 'org-nile', clinicId: 'c1', dateKey: '2026-11-26',
         hourSlot: 20, startMin: 0, durationMin: 15, kind: 'break',
-        patientId: null, patientName: 'Prayer Break', queueCode: 'BRK',
-        stepIndex: 0, stepLabelEn: 'Prayer Break', stepLabelAr: 'استراحة صلاة',
+        patientId: null, patientName: 'Clinic Break', queueCode: 'BRK',
+        stepIndex: 0, stepLabelEn: 'Clinic Break', stepLabelAr: 'استراحة',
         queueStatus: 'completed', feeEgp: 0, paymentStatus: 'free_followup',
         createdAt: '2026-11-26T10:00:00Z',
       },
@@ -263,7 +263,7 @@ describe('Service 1: Smart Registration, Visit Cycles & 2D Clinic Day Timeline',
     expect(stretchedFirst.durationMin).toBe(40); // 18:40 -> 19:20
   });
 
-  it('supports smooth 2D magnetic drag (left/right swap + up/down across hours avoiding prayer breaks)', () => {
+  it('supports smooth 2D magnetic drag (left/right swap + up/down across hours avoiding breaks)', () => {
     const blocks: ClinicDayBlock[] = [
       {
         id: 'm1', orgId: 'org-nile', clinicId: 'c1', dateKey: '2026-11-26',
@@ -284,8 +284,8 @@ describe('Service 1: Smart Registration, Visit Cycles & 2D Clinic Day Timeline',
       {
         id: 'brk', orgId: 'org-nile', clinicId: 'c1', dateKey: '2026-11-26',
         hourSlot: 19, startMin: 0, durationMin: 15, kind: 'break',
-        patientId: null, patientName: 'Prayer Break', queueCode: 'BRK',
-        stepIndex: 0, stepLabelEn: 'Prayer Break', stepLabelAr: 'صلاة',
+        patientId: null, patientName: 'Clinic Break', queueCode: 'BRK',
+        stepIndex: 0, stepLabelEn: 'Clinic Break', stepLabelAr: 'استراحة',
         queueStatus: 'completed', feeEgp: 0, paymentStatus: 'free_followup',
         createdAt: '2026-11-26T10:00:00Z',
       },
@@ -296,7 +296,7 @@ describe('Service 1: Smart Registration, Visit Cycles & 2D Clinic Day Timeline',
     expect(swapped.find((b) => b.id === 'm2')?.startMin).toBe(0);
     expect(swapped.find((b) => b.id === 'm1')?.startMin).toBe(20);
 
-    // 2. Drag m2 down onto 19:05 (overlapping 19:00-19:15 Prayer Break) -> hops cleanly after break at 19:15
+    // 2. Drag m2 down onto 19:05 (overlapping 19:00-19:15 Break) -> hops cleanly after break at 19:15
     const hoppedBreak = moveBlock2DWithMagneticRipple(swapped, 'm2', 19 * 60 + 5, 17, 20);
     const m2After = hoppedBreak.find((b) => b.id === 'm2')!;
     expect(m2After.hourSlot).toBe(19);
@@ -343,7 +343,7 @@ describe('Service 1: Smart Registration, Visit Cycles & 2D Clinic Day Timeline',
 
   it('applies Arabic/English quick AI timeline commands and handles AI Receptionist Bot booking', async () => {
     const cmdRes = parseAndApplyTimelineCommand(
-      'بريك صلاة 15 دقيقة الساعة 7',
+      'استراحة 15 دقيقة الساعة 7',
       [],
       'clinic-obgyn',
       '2026-11-26',

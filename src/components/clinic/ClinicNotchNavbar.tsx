@@ -6,15 +6,15 @@ import { motion } from 'motion/react';
 import { clsx } from 'clsx';
 import {
   Bell,
-  Bot,
+  Building2,
   CalendarClock,
+  Check,
   ChevronDown,
   FolderKanban,
   Languages,
   LogOut,
   MessageSquare,
   Plus,
-  Radio,
   Settings,
   Sparkles,
   User,
@@ -24,9 +24,10 @@ import { AnchoredPopover } from '@/components/overlays/AnchoredPopover';
 import { SyncStatusBadge } from '@/components/sync/SyncStatusBadge';
 import { TrialBanner } from '@/components/clinic/TrialBanner';
 import type { TrialStatus } from '@/modules/onboarding/schemas';
+import type { StaffOrgSummary } from '@/lib/auth/context';
 import { getDictionary, type Locale } from '@/i18n';
 
-export type ClinicTabId = 'board' | 'inbox' | 'schedule' | 'patients' | 'intake' | 'settings';
+export type ClinicTabId = 'schedule' | 'patients' | 'reception' | 'ai' | 'settings';
 
 export interface ClinicNotchNavbarProps {
   activeTab: ClinicTabId;
@@ -39,13 +40,14 @@ export interface ClinicNotchNavbarProps {
   onSignOut: () => void;
   onAddPatient: () => void;
   unreadCount?: number;
+  receptionBadgeCount?: number;
   trial?: TrialStatus | null;
+  availableOrgs?: StaffOrgSummary[];
+  activeOrgId?: string;
+  onSwitchOrg?: (orgId: string) => void;
+  canOpenSettings?: boolean;
 }
 
-/**
- * Physical left/right concave inverted-radius fillets anchored to the active tab's
- * bottom corners so it merges seamlessly into the canvas below in both LTR & RTL.
- */
 function ActiveTabNotchFillets() {
   return (
     <>
@@ -54,14 +56,32 @@ function ActiveTabNotchFillets() {
         viewBox="0 0 16 16"
         className="absolute bottom-0 -left-[16px] w-4 h-4 pointer-events-none select-none"
       >
-        <path d="M16 0 L16 16 L0 16 A16 16 0 0 0 16 0 Z" fill="var(--color-canvas)" />
+        <path
+          d="M 16 0 L 16 16 L 0 16 L 0 15.5 A 15.5 15.5 0 0 0 15.5 0 Z"
+          fill="var(--color-canvas)"
+        />
+        <path
+          d="M 0 15.5 A 15.5 15.5 0 0 0 15.5 0"
+          fill="none"
+          stroke="var(--color-border-hairline)"
+          strokeWidth="1"
+        />
       </svg>
       <svg
         aria-hidden="true"
         viewBox="0 0 16 16"
         className="absolute bottom-0 -right-[16px] w-4 h-4 pointer-events-none select-none"
       >
-        <path d="M0 0 L0 16 L16 16 A16 16 0 0 1 0 0 Z" fill="var(--color-canvas)" />
+        <path
+          d="M 0 0 L 0 16 L 16 16 L 16 15.5 A 15.5 15.5 0 0 1 0.5 0 Z"
+          fill="var(--color-canvas)"
+        />
+        <path
+          d="M 16 15.5 A 15.5 15.5 0 0 1 0.5 0"
+          fill="none"
+          stroke="var(--color-border-hairline)"
+          strokeWidth="1"
+        />
       </svg>
     </>
   );
@@ -78,7 +98,12 @@ export function ClinicNotchNavbar({
   onSignOut,
   onAddPatient,
   unreadCount = 0,
+  receptionBadgeCount = 0,
   trial = null,
+  availableOrgs = [],
+  activeOrgId,
+  onSwitchOrg,
+  canOpenSettings = true,
 }: ClinicNotchNavbarProps) {
   const dict = getDictionary(locale);
   const [isDoctorMenuOpen, setIsDoctorMenuOpen] = useState(false);
@@ -93,27 +118,14 @@ export function ClinicNotchNavbar({
     icon: React.ReactNode;
     barClass: string;
     iconClass: string;
+    badge?: number;
   }[] = [
-    {
-      id: 'board',
-      label: dict.board.pageTitle,
-      icon: <Radio className="w-4 h-4 shrink-0 stroke-[2]" />,
-      barClass: 'bg-[var(--color-brand-teal)]',
-      iconClass: 'text-[var(--color-primary-ink)]',
-    },
-    {
-      id: 'inbox',
-      label: dict.inbox.pageTitle,
-      icon: <Sparkles className="w-4 h-4 shrink-0 stroke-[2]" />,
-      barClass: 'bg-[var(--color-brand-coral)]',
-      iconClass: 'text-[var(--color-status-critical-ink)]',
-    },
     {
       id: 'schedule',
       label: dict.platform.tabSchedule,
       icon: <CalendarClock className="w-4 h-4 shrink-0 stroke-[2]" />,
-      barClass: 'bg-[var(--color-brand-yellow)]',
-      iconClass: 'text-[var(--color-status-warning-ink)]',
+      barClass: 'bg-[var(--color-brand-teal)]',
+      iconClass: 'text-[var(--color-primary-ink)]',
     },
     {
       id: 'patients',
@@ -123,27 +135,29 @@ export function ClinicNotchNavbar({
       iconClass: 'text-[var(--color-status-success-ink)]',
     },
     {
-      id: 'intake',
-      label: dict.platform.tabIntake,
-      icon: <Bot className="w-4 h-4 shrink-0 stroke-[2]" />,
+      id: 'reception',
+      label: dict.platform.tabReception,
+      icon: <MessageSquare className="w-4 h-4 shrink-0 stroke-[2]" />,
+      barClass: 'bg-[var(--color-brand-coral)]',
+      iconClass: 'text-[var(--color-status-critical-ink)]',
+      badge: receptionBadgeCount,
+    },
+    {
+      id: 'ai',
+      label: dict.platform.tabAI,
+      icon: <Sparkles className="w-4 h-4 shrink-0 stroke-[2]" />,
       barClass: 'bg-[var(--color-brand-lilac-deep)]',
       iconClass: 'text-[var(--color-brand-lilac-deep)]',
     },
-    {
-      id: 'settings',
-      label: dict.settings.pageTitle,
-      icon: <Settings className="w-4 h-4 shrink-0 stroke-[2]" />,
-      barClass: 'bg-[var(--color-ink)]',
-      iconClass: 'text-[var(--color-ink)]',
-    },
   ];
 
+  const activeOrgName = availableOrgs.find((o) => o.id === activeOrgId)?.name;
+
   return (
-    <header className="relative w-full bg-[var(--color-frame)] text-[var(--color-ink)] z-40">
+    <header className="relative w-full bg-[var(--color-canvas)] border-b border-[var(--color-border-hairline)] text-[var(--color-ink)] z-40">
       <div className="w-full px-3 sm:px-5 pt-2 flex flex-wrap xl:flex-nowrap items-end justify-between gap-x-3 gap-y-1.5">
-        {/* 1. START: Profile Section + Notification */}
+        {/* 1. START: Profile + Workspace Switcher + Notifications */}
         <div className="flex items-center gap-2 pb-2 shrink-0">
-          {/* Profile Dropdown */}
           <div className="relative" ref={doctorMenuRef}>
             <button
               type="button"
@@ -163,9 +177,14 @@ export function ClinicNotchNavbar({
                   <User className="w-3.5 h-3.5 text-[var(--color-ink)] stroke-[2]" />
                 )}
               </div>
-              <span className="hidden sm:inline font-bold truncate max-w-[96px] 2xl:max-w-[140px]">
-                {doctorDisplayName}
-              </span>
+              <div className="hidden sm:flex flex-col items-start text-start leading-tight max-w-[130px]">
+                <span className="font-bold truncate w-full">{doctorDisplayName}</span>
+                {activeOrgName && (
+                  <span className="text-[10px] text-[var(--color-ink-muted)] truncate w-full">
+                    {activeOrgName}
+                  </span>
+                )}
+              </div>
               <ChevronDown
                 className={clsx(
                   'w-3 h-3 text-[var(--color-ink-muted)] transition-transform shrink-0',
@@ -181,7 +200,7 @@ export function ClinicNotchNavbar({
               align="start"
               offset={8}
               ariaLabel={dict.doctorMenu.doctorName}
-              className="w-52 rounded-xl bg-[var(--color-white)] border border-[var(--color-border-hairline)] shadow-[var(--shadow-overlay)] py-1.5 text-xs"
+              className="w-64 rounded-xl bg-[var(--color-white)] border border-[var(--color-border-hairline)] shadow-[var(--shadow-overlay)] py-1.5 text-xs"
             >
               <div className="px-3 py-2 border-b border-[var(--color-border-grid)]">
                 <span className="font-bold text-[var(--color-ink)] block truncate">{doctorDisplayName}</span>
@@ -189,56 +208,70 @@ export function ClinicNotchNavbar({
                   {doctorEmail || dict.roles.doctor}
                 </span>
               </div>
+
+              {availableOrgs.length > 0 && (
+                <div className="py-1 border-b border-[var(--color-border-grid)]">
+                  <div className="px-3 py-1 text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider">
+                    {locale === 'ar' ? 'العيادات المتاحة' : 'Clinic Workspaces'}
+                  </div>
+                  {availableOrgs.map((org) => {
+                    const isCurrent = org.id === activeOrgId;
+                    return (
+                      <button
+                        key={org.id}
+                        type="button"
+                        onClick={() => {
+                          onSwitchOrg?.(org.id);
+                          setIsDoctorMenuOpen(false);
+                        }}
+                        className={clsx(
+                          'w-full px-3 py-1.5 text-start flex items-center justify-between gap-2 cursor-pointer',
+                          isCurrent
+                            ? 'bg-[var(--color-primary-soft)] font-bold text-[var(--color-primary-ink)]'
+                            : 'text-[var(--color-ink)] hover:bg-[var(--color-surface)]'
+                        )}
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          <Building2 className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{org.name}</span>
+                        </span>
+                        {isCurrent && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <Link
-                href="/onboarding"
+                href="/onboarding?new=1"
                 onClick={() => setIsDoctorMenuOpen(false)}
-                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
+                className="w-full px-3 py-2 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
-                <span>{dict.onboarding.pageTitle}</span>
+                <Plus className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
+                <span>{locale === 'ar' ? 'إضافة عيادة جديدة' : 'Create Another Clinic'}</span>
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  onTabChange('board');
-                  setIsDoctorMenuOpen(false);
-                }}
-                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
-                role="menuitem"
-              >
-                <Radio className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
-                <span>{dict.board.pageTitle}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onTabChange('inbox');
-                  setIsDoctorMenuOpen(false);
-                }}
-                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
-                role="menuitem"
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
-                <span>{dict.inbox.pageTitle}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onTabChange('settings');
-                  setIsDoctorMenuOpen(false);
-                }}
-                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
-                role="menuitem"
-              >
-                <Settings className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
-                <span>{dict.settings.pageTitle}</span>
-              </button>
+
+              {canOpenSettings && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTabChange('settings');
+                    setIsDoctorMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2 text-start font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface)] flex items-center gap-2 cursor-pointer"
+                  role="menuitem"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
+                  <span>{dict.settings.pageTitle}</span>
+                </button>
+              )}
+
               <div className="my-1 border-t border-[var(--color-border-grid)]" />
               <button
                 type="button"
                 onClick={onSignOut}
-                className="w-full px-3 py-1.5 text-start font-medium text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] flex items-center gap-2 cursor-pointer"
+                className="w-full px-3 py-2 text-start font-medium text-[var(--color-status-critical-ink)] hover:bg-[var(--color-status-critical-soft)] flex items-center gap-2 cursor-pointer"
                 role="menuitem"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -247,7 +280,6 @@ export function ClinicNotchNavbar({
             </AnchoredPopover>
           </div>
 
-          {/* Notification Bell */}
           <div className="relative" ref={notifRef}>
             <CircleButton
               size="sm"
@@ -256,7 +288,7 @@ export function ClinicNotchNavbar({
               onClick={() => setIsNotifOpen((prev) => !prev)}
             />
             {unreadCount > 0 && (
-              <span className="absolute top-0.5 end-0.5 w-2 h-2 rounded-full bg-[var(--color-status-critical)] ring-2 ring-[var(--color-frame)] pointer-events-none" />
+              <span className="absolute top-0.5 end-0.5 w-2 h-2 rounded-full bg-[var(--color-status-critical)] ring-2 ring-[var(--color-canvas)] pointer-events-none" />
             )}
 
             <AnchoredPopover
@@ -270,7 +302,7 @@ export function ClinicNotchNavbar({
             >
               <div className="flex items-center justify-between border-b border-[var(--color-border-grid)] pb-1.5">
                 <span className="font-bold text-[var(--color-ink)]">
-                  {locale === 'ar' ? 'التنبيهات السريرية' : 'Clinical Alerts'}
+                  {locale === 'ar' ? 'تنبيهات العيادة' : 'Clinic Alerts'}
                 </span>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] font-bold">
                   {unreadCount}
@@ -283,11 +315,11 @@ export function ClinicNotchNavbar({
           </div>
         </div>
 
-        {/* 2. CENTER: Fluid iPhone-Notch Tab Switcher for ALL Clinic Services */}
+        {/* 2. CENTER: Clean 4-Tab Clinic Navigation */}
         <nav
           aria-label="Primary Clinic Services"
           role="tablist"
-          className="order-last xl:order-none w-full xl:w-auto flex items-end justify-center gap-1 sm:gap-1.5 px-3 pt-1 overflow-x-auto shrink-0"
+          className="order-last xl:order-none w-full xl:w-auto max-w-full flex items-end justify-start md:justify-center gap-1 sm:gap-2 px-5 pt-1 -mb-[1px] overflow-x-auto md:overflow-visible scrollbar-none shrink-0 z-10"
         >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -300,10 +332,10 @@ export function ClinicNotchNavbar({
                 data-testid={`nav-tab-${tab.id}`}
                 onClick={() => onTabChange(tab.id)}
                 className={clsx(
-                  'relative flex items-center justify-center gap-1.5 ps-3 pe-3.5 sm:ps-3.5 sm:pe-4 py-2.5 text-xs sm:text-[13px] font-bold transition-[background-color,color,transform] duration-150 ease-out whitespace-nowrap cursor-pointer select-none shrink-0',
+                  'relative flex items-center justify-center gap-1.5 ps-3.5 pe-4 sm:ps-4 sm:pe-5 py-2.5 text-xs sm:text-[13px] font-bold transition-[background-color,color,transform] duration-150 ease-out whitespace-nowrap cursor-pointer select-none shrink-0',
                   isActive
-                    ? 'text-[var(--color-ink)] bg-[var(--color-canvas)] rounded-t-[20px] z-10'
-                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]/70 active:scale-[0.96] rounded-t-[16px] mb-1'
+                    ? 'text-[var(--color-ink)] bg-[var(--color-canvas)] border-t border-x border-[var(--color-border-hairline)] rounded-t-[20px] z-10'
+                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface)]/70 active:scale-[0.96] rounded-t-[16px] mb-1.5'
                 )}
               >
                 {isActive && <ActiveTabNotchFillets />}
@@ -320,19 +352,22 @@ export function ClinicNotchNavbar({
                   {tab.icon}
                 </span>
                 <span className="mt-0.5">{tab.label}</span>
+                {tab.badge !== undefined && tab.badge > 0 && (
+                  <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] text-[10px] font-mono font-bold">
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             );
           })}
         </nav>
 
-        {/* 3. END: Live Trial Status + Switches */}
+        {/* 3. END: Trial + Sync + Language + Settings Gear + Quick Add Patient */}
         <div className="flex items-center gap-2 pb-2 shrink-0">
           {trial && !trial.isExpired && <TrialBanner trial={trial} locale={locale} />}
 
-          {/* Compact Sync Status Switch */}
           <SyncStatusBadge showText={false} />
 
-          {/* Language Switch (AR / EN) */}
           <button
             type="button"
             onClick={onToggleLocale}
@@ -343,7 +378,24 @@ export function ClinicNotchNavbar({
             <span>{locale === 'ar' ? 'EN' : 'AR'}</span>
           </button>
 
-          {/* Quick Add Patient Action */}
+          {canOpenSettings && (
+            <button
+              type="button"
+              onClick={() => onTabChange('settings')}
+              aria-label={dict.settings.pageTitle}
+              title={dict.settings.pageTitle}
+              data-testid="nav-tab-settings"
+              className={clsx(
+                'inline-flex items-center justify-center w-8 h-8 rounded-full transition-[transform,background-color,box-shadow] duration-150 ease-out cursor-pointer shadow-[var(--shadow-control)]',
+                activeTab === 'settings'
+                  ? 'bg-[var(--color-ink)] text-[var(--color-white)]'
+                  : 'bg-[var(--color-surface-raised)] text-[var(--color-ink)] hover:bg-[var(--color-white)]'
+              )}
+            >
+              <Settings className="w-4 h-4 stroke-[2]" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onAddPatient}

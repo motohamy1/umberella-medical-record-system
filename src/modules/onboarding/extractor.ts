@@ -152,10 +152,22 @@ export function heuristicExtractIntoProfile(
   else if (/تلت ساعة|20\s*(?:دقيقة|min)/i.test(text)) consultDuration = 20;
   else if (/10\s*(?:دقايق|دقائق|min)/i.test(text)) consultDuration = 10;
 
-  if (/أسبوعين|اسبوعين|14\s*(?:يوم|day)/i.test(text)) {
+  const isExplicitlyFree = /مجان|بلاش|free follow/i.test(text);
+  const priceFollowupMatch = text.match(/(?:استشارة|إعادة|اعادة|follow.?up)\s*(?:بـ?|ب)?\s*(\d{2,4})/i);
+  const followupPrice = priceFollowupMatch ? Number(priceFollowupMatch[1]) : isExplicitlyFree ? 0 : 150;
+
+  if (isExplicitlyFree && /أسبوعين|اسبوعين|14\s*(?:يوم|day)/i.test(text)) {
     next.bookingRules.followup_free_within_days = 14;
-  } else if (/أسبوع|اسبوع|7\s*(?:أيام|ايام|day)/i.test(text)) {
+    next.automationSettings.followupPolicyMode = 'free_within_days';
+    next.automationSettings.followupPriceEgp = 0;
+  } else if (isExplicitlyFree && /أسبوع|اسبوع|7\s*(?:أيام|ايام|day)/i.test(text)) {
     next.bookingRules.followup_free_within_days = 7;
+    next.automationSettings.followupPolicyMode = 'free_within_days';
+    next.automationSettings.followupPriceEgp = 0;
+  } else if (priceFollowupMatch) {
+    next.automationSettings.followupPolicyMode = 'custom_price';
+    next.automationSettings.followupPriceEgp = followupPrice;
+    next.bookingRules.followup_free_within_days = 0;
   }
 
   if (next.visitTypes.length === 0 && (/كشف|استشارة|consult|follow/i.test(text) || detectedDays.length > 0)) {
@@ -172,10 +184,10 @@ export function heuristicExtractIntoProfile(
     if (/استشارة|إعادة|اعادة|follow/i.test(text)) {
       next.visitTypes.push({
         tempId: 'vt-2',
-        nameAr: 'استشارة مجانية',
-        nameEn: 'Free Follow-up',
+        nameAr: isExplicitlyFree ? 'استشارة مجانية' : 'إعادة / متابعة',
+        nameEn: isExplicitlyFree ? 'Free Follow-up' : 'Follow-up / Retake',
         durationMin: Math.max(10, Math.round(consultDuration * 0.65)),
-        priceEgp: 0,
+        priceEgp: followupPrice,
         color: '#A7C957',
         requiresPriorVisit: true,
         bookableByBot: true,

@@ -1,10 +1,11 @@
 'use server';
 
 import crypto from 'node:crypto';
-import { auth } from '@/lib/auth/server';
+import { requireStaffPermission } from '@/lib/auth/context';
 import { requireDb } from '@/data/db';
-import { encryptSecret } from '@/lib/crypto';
+import { decryptSecret, encryptSecret } from '@/lib/crypto';
 import { telegramAdapter } from '@/modules/channels/telegram';
+import { whatsappAdapter } from '@/modules/channels/whatsapp';
 import type { QuickReplyButton } from '@/modules/channels/types';
 import { handleInboundMessage, type BotHandleResult } from './service';
 
@@ -42,17 +43,15 @@ export interface BotActionResult<T> {
   error?: string;
 }
 
-async function requireStaff() {
-  const { data } = await auth.getSession();
-  if (!data?.user) throw new Error('UNAUTHORIZED');
-  return data.user;
+async function requireReception(orgId: string) {
+  return requireStaffPermission('canManageReception', { orgId });
 }
 
 export async function fetchInboxConversationsAction(
   orgId: string
 ): Promise<BotActionResult<InboxConversation[]>> {
   try {
-    await requireStaff();
+    await requireReception(orgId);
     const db = runner();
     const convs = await db.query(
       `SELECT id, org_id, channel, external_chat_id, contact_name, contact_phone, state, handoff_reason, last_message_at
@@ -111,7 +110,7 @@ export async function toggleConversationStateAction(input: {
   state: 'bot' | 'handed_off';
 }): Promise<BotActionResult<{ ok: true }>> {
   try {
-    await requireStaff();
+    await requireReception(input.orgId);
     await runner().query(
       `UPDATE bot_conversations SET state = $3, handoff_reason = CASE WHEN $3 = 'bot' THEN NULL ELSE handoff_reason END
        WHERE id = $1 AND org_id = $2`,
@@ -129,7 +128,7 @@ export async function sendStaffInboxReplyAction(input: {
   text: string;
 }): Promise<BotActionResult<{ ok: true }>> {
   try {
-    await requireStaff();
+    await requireReception(input.orgId);
     const clean = input.text.trim();
     if (!clean) throw new Error('Message cannot be empty');
 
@@ -141,19 +140,20 @@ export async function sendStaffInboxReplyAction(input: {
     const conv = convRows[0];
     if (!conv) throw new Error('Conversation not found');
 
-    // If Telegram channel is configured for this org, deliver live via Telegram API
-    if (conv.channel === 'telegram') {
+    // Deliver live over WhatsApp or Telegram when active channel exists
+    if (conv.channel === 'telegram' || conv.channel === 'whatsapp') {
       const chRows = await db.query(
         `SELECT credentials_ref FROM channel_accounts
-         WHERE org_id = $1 AND channel = 'telegram' AND is_active = TRUE LIMIT 1`,
-        [input.orgId]
+         WHERE org_id = $1 AND channel = $2 AND is_active = TRUE LIMIT 1`,
+        [input.orgId, conv.channel]
       );
       if (chRows[0]?.credentials_ref) {
-        await telegramAdapter.send(
-          conv.external_chat_id as string,
-          { text: clean },
-          chRows[0].credentials_ref as string
-        );
+        const creds = decryptSecret(chRows[0].credentials_ref as string);
+        if (conv.channel === 'telegram') {
+          await telegramAdapter.send(conv.external_chat_id as string, { text: clean }, creds);
+        } else {
+          await whatsappAdapter.send(conv.external_chat_id as string, { text: clean }, creds);
+        }
       }
     }
 
@@ -181,7 +181,7 @@ export async function simulateBotTurnAction(input: {
   callbackData?: string | null;
 }): Promise<BotActionResult<BotHandleResult>> {
   try {
-    await requireStaff();
+    await requireStaffPermission('canUseCopilotBriefs', { orgId: input.orgId });
     const result = await handleInboundMessage(
       input.orgId,
       {
@@ -209,7 +209,7 @@ export async function saveTelegramChannelAction(input: {
   botToken: string;
 }): Promise<BotActionResult<{ accountId: string; webhookSecret: string }>> {
   try {
-    await requireStaff();
+    await requireStaffPermission('canManageSettings', { orgId: input.orgId });
     const accountId = `ch-${crypto.randomBytes(5).toString('hex')}`;
     const webhookSecret = crypto.randomBytes(16).toString('hex');
     const encryptedToken = encryptSecret(input.botToken.trim());
@@ -233,7 +233,7 @@ export async function saveWhatsAppChannelAction(input: {
   accessToken: string;
 }): Promise<BotActionResult<{ accountId: string; verifyToken: string }>> {
   try {
-    await requireStaff();
+    await requireStaffPermission('canManageSettings', { orgId: input.orgId });
     const accountId = `ch-${crypto.randomBytes(5).toString('hex')}`;
     const verifyToken = crypto.randomBytes(16).toString('hex');
     const encryptedCreds = encryptSecret(
@@ -255,12 +255,110 @@ export async function saveWhatsAppChannelAction(input: {
   }
 }
 
+export interface ReceptionBookingRow {
+  id: string;
+  contactName: string;
+  contactPhone: string;
+  dependentName: string | null;
+  source: string;
+  status: string;
+  confirmationState: string;
+  sessionDate: string;
+  startAt: string;
+  visitTypeNameAr: string | null;
+  visitTypeNameEn: string | null;
+  patientConfirmedAt: string | null;
+  reminder24hSentAt: string | null;
+  reminder2hSentAt: string | null;
+  nextTurnNotifiedAt: string | null;
+}
+
+export interface ReceptionNotificationRow {
+  id: string;
+  channel: string;
+  recipient: string;
+  reason: string;
+  deliveryStatus: string;
+  messageText: string;
+  createdAt: string;
+}
+
+export async function fetchReceptionBookingsAndLogsAction(orgId: string): Promise<
+  BotActionResult<{
+    bookings: ReceptionBookingRow[];
+    notifications: ReceptionNotificationRow[];
+  }>
+> {
+  try {
+    await requireReception(orgId);
+    const db = runner();
+    const [bRows, nRows] = await Promise.all([
+      db.query(
+        `SELECT a.id, a.source, a.status, a.confirmation_state, a.session_date, a.start_at,
+                a.dependent_name, a.patient_confirmed_at, a.reminder_24h_sent_at,
+                a.reminder_2h_sent_at, a.next_turn_notified_at,
+                c.name AS contact_name, c.phone AS contact_phone,
+                v.name_ar AS vt_ar, v.name_en AS vt_en
+         FROM appointments a
+         LEFT JOIN contacts c ON c.id = a.contact_id
+         LEFT JOIN visit_types v ON v.id = a.visit_type_id
+         WHERE a.org_id = $1
+         ORDER BY a.created_at DESC
+         LIMIT 40`,
+        [orgId]
+      ),
+      db.query(
+        `SELECT id, channel, recipient, reason, delivery_status, message_text, created_at
+         FROM notification_logs
+         WHERE org_id = $1
+         ORDER BY created_at DESC
+         LIMIT 40`,
+        [orgId]
+      ),
+    ]);
+
+    return {
+      success: true,
+      data: {
+        bookings: bRows.map((r) => ({
+          id: r.id as string,
+          contactName: (r.contact_name as string) || '—',
+          contactPhone: (r.contact_phone as string) || '—',
+          dependentName: (r.dependent_name as string | null) ?? null,
+          source: (r.source as string) || 'desk',
+          status: (r.status as string) || 'booked',
+          confirmationState: (r.confirmation_state as string) || 'confirmed',
+          sessionDate: (r.session_date as string) || '',
+          startAt: new Date(r.start_at as string).toISOString(),
+          visitTypeNameAr: (r.vt_ar as string | null) ?? null,
+          visitTypeNameEn: (r.vt_en as string | null) ?? null,
+          patientConfirmedAt: r.patient_confirmed_at ? new Date(r.patient_confirmed_at as string).toISOString() : null,
+          reminder24hSentAt: r.reminder_24h_sent_at ? new Date(r.reminder_24h_sent_at as string).toISOString() : null,
+          reminder2hSentAt: r.reminder_2h_sent_at ? new Date(r.reminder_2h_sent_at as string).toISOString() : null,
+          nextTurnNotifiedAt: r.next_turn_notified_at ? new Date(r.next_turn_notified_at as string).toISOString() : null,
+        })),
+        notifications: nRows.map((n) => ({
+          id: n.id as string,
+          channel: (n.channel as string) || 'log',
+          recipient: (n.recipient as string) || '',
+          reason: (n.reason as string) || '',
+          deliveryStatus: (n.delivery_status as string) || 'sent',
+          messageText: (n.message_text as string) || '',
+          createdAt: new Date(n.created_at as string).toISOString(),
+        })),
+      },
+    };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : 'Failed to load reception logs' };
+  }
+}
+
 export async function deleteContactOnRequestAction(input: {
   orgId: string;
   contactId: string;
 }): Promise<BotActionResult<{ ok: true }>> {
   try {
-    await requireStaff();
+    await requireReception(input.orgId);
     await runner().query(
       `UPDATE contacts
        SET name = 'Deleted Contact',

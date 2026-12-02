@@ -16,6 +16,12 @@ export default function AuthCallbackPage() {
         const { data } = await authClient.getSession();
         if (cancelled) return;
         if (data?.user?.email) {
+          const params = new URLSearchParams(window.location.search);
+          const nextParam = params.get('next');
+          if (nextParam && nextParam.startsWith('/')) {
+            if (!cancelled) router.replace(nextParam);
+            return;
+          }
           const target = await resolvePostAuthPathAction();
           if (!cancelled) router.replace(target);
           return;

@@ -35,7 +35,10 @@ export function CompletedVisitFilePrompts({
   }, [orgId]);
 
   useEffect(() => {
-    refresh();
+    const timer = setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [refresh, refreshKey]);
 
   const handleCreate = async (p: CompletedContactPrompt, openAfter: boolean) => {

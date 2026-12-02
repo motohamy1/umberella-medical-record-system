@@ -1,6 +1,6 @@
 'use server';
 
-import { auth } from '@/lib/auth/server';
+import { requireStaffPermission } from '@/lib/auth/context';
 import {
   decidePendingAction,
   getAutomationBoardSnapshot,
@@ -19,10 +19,14 @@ export interface AutomationActionResult<T> {
   error?: string;
 }
 
-async function requireStaff() {
-  const { data } = await auth.getSession();
-  if (!data?.user) throw new Error('UNAUTHORIZED');
-  return data.user.name || data.user.email || data.user.id;
+async function requireScheduleStaff(orgId: string, branchId?: string) {
+  const ctx = await requireStaffPermission('canManageSchedule', { orgId, branchId });
+  return ctx.name || ctx.email || ctx.userId;
+}
+
+async function requireReceptionStaff(orgId: string) {
+  const ctx = await requireStaffPermission('canManageReception', { orgId });
+  return ctx.name || ctx.email || ctx.userId;
 }
 
 function wrapErr<T>(err: unknown, fallback: string): AutomationActionResult<T> {
@@ -37,7 +41,7 @@ export async function fetchAutomationSnapshotAction(orgId: string): Promise<
   }>
 > {
   try {
-    await requireStaff();
+    await requireScheduleStaff(orgId);
     return { success: true, data: await getAutomationBoardSnapshot(orgId) };
   } catch (err) {
     return wrapErr(err, 'Failed to load automation state');
@@ -52,7 +56,7 @@ export async function reportDelayAction(input: {
   delayMin: number;
 }): Promise<AutomationActionResult<{ delayMin: number; notifiedCount: number }>> {
   try {
-    const actor = await requireStaff();
+    const actor = await requireScheduleStaff(input.orgId, input.branchId);
     return { success: true, data: await reportDoctorDelay({ ...input, actor }) };
   } catch (err) {
     return wrapErr(err, 'Failed to report delay');
@@ -67,7 +71,7 @@ export async function requestCancelDayAction(input: {
   reason?: string;
 }): Promise<AutomationActionResult<PendingActionRecord>> {
   try {
-    const actor = await requireStaff();
+    const actor = await requireScheduleStaff(input.orgId, input.branchId);
     return { success: true, data: await requestCancelDay({ ...input, requestedBy: actor }) };
   } catch (err) {
     return wrapErr(err, 'Failed to request day cancellation');
@@ -80,7 +84,7 @@ export async function decidePendingActionAction(input: {
   decision: 'approved' | 'rejected';
 }): Promise<AutomationActionResult<{ ok: boolean; notifiedCount: number }>> {
   try {
-    const actor = await requireStaff();
+    const actor = await requireReceptionStaff(input.orgId);
     return { success: true, data: await decidePendingAction({ ...input, actor }) };
   } catch (err) {
     return wrapErr(err, 'Failed to process approval');
@@ -92,7 +96,7 @@ export async function undoEventAction(input: {
   eventId: string;
 }): Promise<AutomationActionResult<{ ok: boolean; error?: string }>> {
   try {
-    const actor = await requireStaff();
+    const actor = await requireScheduleStaff(input.orgId);
     const res = await undoAppointmentEvent({ ...input, actor });
     return { success: res.ok, data: res, error: res.error };
   } catch (err) {
@@ -106,7 +110,7 @@ export async function toggleRuleAction(input: {
   enabled: boolean;
 }): Promise<AutomationActionResult<{ ok: true }>> {
   try {
-    await requireStaff();
+    await requireStaffPermission('canCustomizeClinicRules', { orgId: input.orgId });
     await toggleOrgRule(input.orgId, input.ruleId, input.enabled);
     return { success: true, data: { ok: true } };
   } catch (err) {

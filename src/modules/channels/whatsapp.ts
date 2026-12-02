@@ -23,6 +23,7 @@ interface WhatsAppWebhookPayload {
           timestamp: string;
           type: string;
           text?: { body?: string };
+          audio?: { id?: string; mime_type?: string; voice?: boolean };
           interactive?: {
             type?: string;
             button_reply?: { id?: string; title?: string };
@@ -83,12 +84,14 @@ export class WhatsAppCloudAdapter implements ChannelAdapter {
     const contactName = value?.contacts?.[0]?.profile?.name ?? null;
     const callbackData =
       msg.interactive?.button_reply?.id ?? msg.interactive?.list_reply?.id ?? null;
+    const audioMediaId = msg.audio?.id ?? null;
+    const audioMimeType = msg.audio?.mime_type ?? null;
     const text =
       msg.text?.body?.trim() ||
       msg.interactive?.button_reply?.title ||
       msg.interactive?.list_reply?.title ||
       callbackData ||
-      '';
+      (audioMediaId ? '[voice_note]' : '');
 
     if (!text) return null;
 
@@ -100,10 +103,39 @@ export class WhatsAppCloudAdapter implements ChannelAdapter {
       senderPhone: `+${msg.from.replace(/^\+/, '')}`,
       text,
       callbackData,
+      audioMediaId,
+      audioMimeType,
       receivedAt: msg.timestamp
         ? new Date(Number(msg.timestamp) * 1000).toISOString()
         : new Date().toISOString(),
     };
+  }
+
+  async downloadMedia(
+    mediaId: string,
+    rawCredentials: string
+  ): Promise<{ base64: string; mimeType: string } | null> {
+    try {
+      const creds = parseCredentials(rawCredentials);
+      if (creds.accessToken === 'demo') return null;
+      const metaRes = await fetch(`https://graph.facebook.com/v21.0/${mediaId}`, {
+        headers: { Authorization: `Bearer ${creds.accessToken}` },
+      });
+      if (!metaRes.ok) return null;
+      const meta = (await metaRes.json()) as { url?: string; mime_type?: string };
+      if (!meta.url) return null;
+      const binRes = await fetch(meta.url, {
+        headers: { Authorization: `Bearer ${creds.accessToken}` },
+      });
+      if (!binRes.ok) return null;
+      const buf = Buffer.from(await binRes.arrayBuffer());
+      return {
+        base64: buf.toString('base64'),
+        mimeType: meta.mime_type || 'audio/ogg',
+      };
+    } catch {
+      return null;
+    }
   }
 
   async send(

@@ -1,6 +1,8 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { auth } from '@/lib/auth/server';
+import { PENDING_INVITE_COOKIE } from '@/lib/auth/context';
 import { ONBOARDING_PATH, STAFF_HOME_PATH } from '@/lib/auth/role';
 import { redirect } from 'next/navigation';
 
@@ -16,6 +18,7 @@ function describeAuthError(error: unknown): string {
 export async function signInAction(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
+  const nextPath = (formData.get('next') as string) || '';
 
   const { error } = await auth.signIn.email({ email, password });
 
@@ -23,6 +26,14 @@ export async function signInAction(formData: FormData) {
     return { error: describeAuthError(error) };
   }
 
+  if (nextPath.startsWith('/')) {
+    redirect(nextPath);
+  }
+  const store = await cookies();
+  const pendingInvite = store.get(PENDING_INVITE_COOKIE)?.value;
+  if (pendingInvite) {
+    redirect(`/invite/${pendingInvite}`);
+  }
   redirect(STAFF_HOME_PATH);
 }
 

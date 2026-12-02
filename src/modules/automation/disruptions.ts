@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { requireDb } from '@/data/db';
 import { getClinicConfigurationSnapshot } from '@/modules/config/repository';
 import { findAvailability } from '@/modules/scheduling/repository';
-import { telegramAdapter } from '@/modules/channels/telegram';
+import { sendPatientChannelMessage } from '@/modules/channels/dispatcher';
 import { addDaysToDateKey, cairoLocalToUtc, formatCairoTime } from '@/lib/timezone';
 import {
   DEFAULT_UNDO_WINDOW_MINUTES,
@@ -107,49 +107,14 @@ async function dispatchContactNotification(params: {
   messageText: string;
   reason: string;
 }) {
-  const db = runner();
-  let channel = 'log';
-  let deliveryStatus: 'queued' | 'sent' | 'failed' = 'sent';
-
-  // If this contact has an active Telegram conversation + org has active Telegram account, deliver live
-  const convRows = await db.query(
-    `SELECT external_chat_id FROM bot_conversations
-     WHERE org_id = $1 AND channel = 'telegram' AND contact_phone = $2
-     ORDER BY last_message_at DESC LIMIT 1`,
-    [params.orgId, params.phone]
-  );
-  if (convRows[0]?.external_chat_id) {
-    const chRows = await db.query(
-      `SELECT credentials_ref FROM channel_accounts
-       WHERE org_id = $1 AND channel = 'telegram' AND is_active = TRUE LIMIT 1`,
-      [params.orgId]
-    );
-    if (chRows[0]?.credentials_ref) {
-      channel = 'telegram';
-      const sent = await telegramAdapter.send(
-        convRows[0].external_chat_id as string,
-        { text: params.messageText },
-        chRows[0].credentials_ref as string
-      );
-      deliveryStatus = sent.ok ? 'sent' : 'failed';
-    }
-  }
-
-  await db.query(
-    `INSERT INTO notification_logs (id, org_id, appointment_id, contact_id, channel, recipient, message_text, reason, delivery_status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [
-      makeId('ntf'),
-      params.orgId,
-      params.appointmentId ?? null,
-      params.contactId ?? null,
-      channel,
-      params.phone,
-      params.messageText,
-      params.reason,
-      deliveryStatus,
-    ]
-  );
+  await sendPatientChannelMessage({
+    orgId: params.orgId,
+    appointmentId: params.appointmentId ?? null,
+    contactId: params.contactId ?? null,
+    contactPhone: params.phone,
+    text: params.messageText,
+    reason: params.reason,
+  });
 }
 
 /**
@@ -349,6 +314,23 @@ export async function decidePendingAction(params: {
            VALUES ($1, $2, $3, 'approved', $4, 'staff_approved_pending_action')`,
           [makeId('evt'), params.orgId, appointmentId, params.actor]
         );
+        const aptInfo = await db.query(
+          `SELECT a.session_date, a.start_at, a.contact_id, c.name, c.phone
+           FROM appointments a JOIN contacts c ON c.id = a.contact_id
+           WHERE a.id = $1 LIMIT 1`,
+          [appointmentId]
+        );
+        if (aptInfo[0]?.phone) {
+          await dispatchContactNotification({
+            orgId: params.orgId,
+            appointmentId,
+            contactId: aptInfo[0].contact_id as string,
+            phone: aptInfo[0].phone as string,
+            messageText: `تمت موافقة العيادة وتأكيد موعدك يا ${aptInfo[0].name} يوم ${aptInfo[0].session_date} الساعة ${formatCairoTime(aptInfo[0].start_at as string, 'ar')}.`,
+            reason: 'booking_approved',
+          });
+          notifiedCount++;
+        }
       } else {
         await db.query(
           `UPDATE appointments SET status = 'cancelled', updated_at = NOW() WHERE id = $1 AND org_id = $2`,

@@ -860,7 +860,7 @@ export function computeDaySummary(blocks: ClinicDayBlock[]): DayOperationsSummar
 /**
  * Parses and executes quick natural-language timeline customization commands (AR & EN).
  * Examples:
- * - "بريك صلاة 15 دقيقة الساعة 7" / "break 15m at 19"
+ * - "استراحة 15 دقيقة الساعة 7" / "break 15m at 19"
  * - "أخر المواعيد 15 دقيقة من الساعة 6" / "shift 15m from 18"
  * - "ضغط الفجوات" / "compact"
  */
@@ -905,13 +905,11 @@ export function parseAndApplyTimelineCommand(
     };
   }
 
-  // 2. Insert Prayer / Rest Break
+  // 2. Insert Rest Break
   if (
     lower.includes('break') ||
-    lower.includes('prayer') ||
     text.includes('بريك') ||
     text.includes('استراحة') ||
-    text.includes('صلاة') ||
     text.includes('راحة')
   ) {
     const dur = nums[0] && nums[0] >= 5 && nums[0] <= 45 ? Math.round(nums[0] / 5) * 5 : 15;
@@ -931,7 +929,7 @@ export function parseAndApplyTimelineCommand(
       durationMin: dur,
       kind: 'break',
       patientId: null,
-      patientName: text.includes('صلاة') || lower.includes('prayer') ? 'Prayer Break' : 'Clinic Break',
+      patientName: 'Clinic Break',
       queueCode: 'BRK',
       stepIndex: 0,
       stepLabelEn: `Break (${dur}m)`,

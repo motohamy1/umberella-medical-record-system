@@ -4,13 +4,14 @@ import React, { useState, useEffect } from 'react';
 import { clsx } from 'clsx';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, Plus, SlidersHorizontal, Heart, Activity, MessageSquare, FileCode, ShieldCheck, Sparkles, Pill, Trash2, CheckCircle2, CalendarClock } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Plus, SlidersHorizontal, Heart, Activity, MessageSquare, FileCode, ShieldCheck, Sparkles, Pill, Trash2, CheckCircle2, CalendarClock, Mic } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { InteractiveTimeline } from '@/components/timeline/InteractiveTimeline';
 import { OverlaySheet } from '@/components/overlays/OverlaySheet';
 import { CommunicationModal } from '@/components/communication/CommunicationModal';
 import { FHIRInteroperabilityModal } from '@/components/fhir/FHIRInteroperabilityModal';
 import { ComplianceCenterModal } from '@/components/compliance/ComplianceCenterModal';
+import { VoiceDictationModal } from './VoiceDictationModal';
 import {
   deletePatientAction,
   fetchPatientQueueTrackerAction,
@@ -52,6 +53,8 @@ interface PaperPatientWorkspaceProps {
   visits?: Visit[];
   imaging?: ImagingStudy[];
   genetics?: GeneticFinding[];
+  canAccessClinical?: boolean;
+  onVoiceEhrSaved?: () => Promise<void> | void;
   onAddEntry?: () => void;
   onUploadStudy?: (study: {
     modality: string;
@@ -163,6 +166,8 @@ export function PaperPatientWorkspace({
   visits = [],
   imaging = [],
   genetics = [],
+  canAccessClinical = true,
+  onVoiceEhrSaved,
   onAddEntry,
   onUploadStudy,
   onStartMedication,
@@ -250,6 +255,7 @@ export function PaperPatientWorkspace({
   const [isCommunicationOpen, setIsCommunicationOpen] = useState(false);
   const [isFHIROpen, setIsFHIROpen] = useState(false);
   const [isComplianceOpen, setIsComplianceOpen] = useState(false);
+  const [isVoiceDictationOpen, setIsVoiceDictationOpen] = useState(false);
   const router = useRouter();
   const [isDeletingGuide, setIsDeletingGuide] = useState(false);
   const [queueTracker, setQueueTracker] = useState<PatientQueueTrackerSnapshot | null>(null);
@@ -516,6 +522,31 @@ export function PaperPatientWorkspace({
     'Imaging',
   ];
 
+  if (canAccessClinical === false) {
+    return (
+      <div className="min-h-screen bg-[var(--color-canvas)] p-6 flex items-center justify-center">
+        <div className="w-full max-w-lg rounded-[24px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-6 space-y-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-lg font-bold text-[var(--color-ink)]">{patient.name}</h1>
+              <p className="text-xs text-[var(--color-ink-muted)]">MRN: {patient.mrn} · {patient.phone}</p>
+            </div>
+            <Link
+              href="/clinic"
+              className="px-3.5 py-1.5 rounded-[10px] bg-[var(--color-surface)] text-xs font-bold text-[var(--color-ink)] inline-flex items-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Patients</span>
+            </Link>
+          </div>
+          <div className="p-4 rounded-[14px] bg-[var(--color-surface)] text-xs text-[var(--color-ink)]">
+            Clinical records (notes, medications, labs, imaging) are restricted to clinicians. Basic demographics and appointment scheduling remain accessible.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)] font-['Inter',system-ui,sans-serif] selection:bg-[var(--color-accent-neon)] selection:text-[var(--color-ink)] p-3 sm:p-6 lg:p-8 flex flex-col justify-start items-center">
       <div className="w-full max-w-[1400px] flex flex-col gap-4 sm:gap-6">
@@ -585,6 +616,15 @@ export function PaperPatientWorkspace({
             >
               <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2] text-[var(--color-status-success-ink)]" />
               <span className="hidden sm:inline">Compliance</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsVoiceDictationOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--color-brand-lilac)] text-[var(--color-ink)] text-xs font-bold hover:opacity-90 transition-all shadow-xs active:scale-95 cursor-pointer"
+              data-testid="voice-dictation-btn"
+            >
+              <Mic className="w-3.5 h-3.5 stroke-[2.2]" />
+              <span>Voice Dictation</span>
             </button>
             <button
               type="button"
@@ -2012,6 +2052,17 @@ export function PaperPatientWorkspace({
         isOpen={isComplianceOpen}
         onClose={() => setIsComplianceOpen(false)}
         patient={patient}
+      />
+
+      {/* V3: AI Voice-to-Structured-EHR Dictation Modal */}
+      <VoiceDictationModal
+        isOpen={isVoiceDictationOpen}
+        onClose={() => setIsVoiceDictationOpen(false)}
+        patientId={patient.id}
+        patientName={patient.name}
+        onSaved={async () => {
+          await onVoiceEhrSaved?.();
+        }}
       />
     </div>
   );

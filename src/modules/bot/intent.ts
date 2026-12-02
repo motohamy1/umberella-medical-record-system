@@ -32,6 +32,9 @@ export const ExtractedBotIntentSchema = z.object({
   delayMinutes: z.number().int().min(1).max(360).nullable().default(null),
   extractedPhone: z.string().nullable().default(null),
   extractedName: z.string().nullable().default(null),
+  dependentName: z.string().nullable().default(null),
+  dependentRelation: z.enum(['child', 'parent', 'spouse', 'other']).nullable().default(null),
+  chiefComplaint: z.string().nullable().default(null),
 });
 export type ExtractedBotIntent = z.infer<typeof ExtractedBotIntentSchema>;
 
@@ -148,6 +151,21 @@ export function heuristicExtractIntent(text: string): ExtractedBotIntent {
       : /ليزر|laser/i.test(clean)
       ? 'laser'
       : 'consult';
+
+    let dependentRelation: 'child' | 'parent' | 'spouse' | 'other' | null = null;
+    let dependentName: string | null = null;
+    if (/لابني|لابنى|لبنتي|لبنتى|لطفل|my son|my daughter|my child/i.test(clean)) {
+      dependentRelation = 'child';
+      const m = clean.match(/(?:لابني|لابنى|لبنتي|لبنتى)\s+([^\s،,.]+)/i);
+      dependentName = m ? m[1] : (language === 'ar' ? 'الطفل' : 'Child');
+    } else if (/لوالدي|لوالدى|لوالدتي|لأمي|لأبي|my father|my mother|parent/i.test(clean)) {
+      dependentRelation = 'parent';
+      dependentName = language === 'ar' ? 'الوالد/ة' : 'Parent';
+    } else if (/لزوجتي|لزوجي|my wife|my husband|spouse/i.test(clean)) {
+      dependentRelation = 'spouse';
+      dependentName = language === 'ar' ? 'الزوج/ة' : 'Spouse';
+    }
+
     return ExtractedBotIntentSchema.parse({
       intent: 'book',
       confidence: 0.9,
@@ -156,6 +174,8 @@ export function heuristicExtractIntent(text: string): ExtractedBotIntent {
       preferredPeriod,
       visitTypeHint,
       extractedPhone,
+      dependentName,
+      dependentRelation,
     });
   }
 

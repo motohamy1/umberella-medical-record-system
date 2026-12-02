@@ -61,18 +61,21 @@ function mapSession(row: typeof onboardingSessions.$inferSelect): OnboardingSess
 }
 
 export async function getOrCreateOnboardingSession(
-  userId: string
+  userId: string,
+  createNew = false
 ): Promise<OnboardingSessionRecord> {
   const db = getDrizzle();
-  const existing = await db
-    .select()
-    .from(onboardingSessions)
-    .where(eq(onboardingSessions.userId, userId))
-    .orderBy(desc(onboardingSessions.updatedAt))
-    .limit(1);
+  if (!createNew) {
+    const existing = await db
+      .select()
+      .from(onboardingSessions)
+      .where(eq(onboardingSessions.userId, userId))
+      .orderBy(desc(onboardingSessions.updatedAt))
+      .limit(1);
 
-  if (existing[0] && existing[0].status !== 'published') {
-    return mapSession(existing[0]);
+    if (existing[0] && existing[0].status !== 'published') {
+      return mapSession(existing[0]);
+    }
   }
 
   const id = makeId('onb');
@@ -372,6 +375,8 @@ export async function publishOnboardingProfile(params: {
       reminderHoursBefore: profile.automationSettings.reminderHoursBefore,
       notifyOnDelay: profile.automationSettings.notifyOnDelay,
       delayThresholdMin: profile.automationSettings.delayThresholdMin,
+      followupPolicyMode: profile.automationSettings.followupPolicyMode ?? 'custom_price',
+      followupPriceEgp: profile.automationSettings.followupPriceEgp ?? 0,
     })
     .onConflictDoNothing();
 

@@ -16,6 +16,10 @@ import type {
 } from '@/modules/channels/types';
 import { extractBotIntent } from './intent';
 import {
+  applyCopilotOperations,
+  planStaffCopilotTurn,
+} from '@/modules/ai-copilot/service';
+import {
   createBookingApprovalAction,
   reportDoctorDelay,
   requestCancelDay,
@@ -39,7 +43,40 @@ interface BotConversationContext {
   branchId?: string;
   visitTypeId?: string | null;
   awaitingPhone?: boolean;
-  awaitingName?: boolean;
+  awaitingConfirmation?: boolean;
+  dependentName?: string | null;
+  dependentRelation?: string | null;
+  chiefComplaint?: string | null;
+  rescheduleAppointmentId?: string | null;
+}
+
+export function computeBotQuotedPriceEgp(
+  config: Awaited<ReturnType<typeof getClinicConfigurationSnapshot>>,
+  visitTypeId: string | null | undefined
+): { visitTypeNameAr: string; visitTypeNameEn: string; priceEgp: number } {
+  const vt =
+    config.visitTypes.find((v) => v.id === visitTypeId) ||
+    config.visitTypes.find((v) => !v.requiresPriorVisit) ||
+    config.visitTypes[0];
+  if (!vt) {
+    return { visitTypeNameAr: 'كشف', visitTypeNameEn: 'Consultation', priceEgp: 0 };
+  }
+  const auto = config.automationSettings;
+  let priceEgp = vt.priceEgp;
+  if (vt.requiresPriorVisit) {
+    if (auto.followupPolicyMode === 'free_within_days') {
+      priceEgp = 0;
+    } else if (
+      auto.followupPolicyMode === 'custom_price' ||
+      auto.followupPolicyMode === 'reduced_fee'
+    ) {
+      priceEgp = auto.followupPriceEgp ?? vt.priceEgp;
+    } else if (auto.followupPolicyMode === 'same_as_consultation') {
+      const consult = config.visitTypes.find((v) => !v.requiresPriorVisit);
+      priceEgp = consult?.priceEgp ?? vt.priceEgp;
+    }
+  }
+  return { visitTypeNameAr: vt.nameAr, visitTypeNameEn: vt.nameEn, priceEgp };
 }
 
 export interface BotHandleResult {
@@ -188,7 +225,112 @@ export async function handleInboundMessage(
     return { conversationId, handedOff, reply, statusUrl };
   };
 
-  // 1. Handle inline button slot selection (`slot:<index>`)
+  // 0. Handle Interactive Reminder Callbacks (rem_confirm / rem_cancel / rem_resched)
+  if (msg.callbackData?.startsWith('rem_confirm:')) {
+    const aptId = msg.callbackData.split(':')[1];
+    await runner().query(
+      `UPDATE appointments SET patient_confirmed_at = NOW(), updated_at = NOW() WHERE id = $1 AND org_id = $2`,
+      [aptId, orgId]
+    );
+    return respond({
+      text: 'تم تأكيد حضورك يا فندم! في انتظارك في العيادة، وهنبعتلك تنبيه قبل دورك.',
+    });
+  }
+
+  if (msg.callbackData?.startsWith('rem_cancel:')) {
+    const aptId = msg.callbackData.split(':')[1];
+    await transitionAppointment({
+      orgId,
+      appointmentId: aptId,
+      to: 'cancelled',
+      actor: `patient:${msg.channel}`,
+      reason: 'patient_cancelled_via_reminder',
+    });
+    return respond({
+      text: 'تم إلغاء الموعد وإتاحة المكان لغيرك. لو حابب تحجز ميعاد جديد ابعتلنا في أي وقت.',
+    });
+  }
+
+  if (msg.callbackData?.startsWith('rem_resched:')) {
+    const aptId = msg.callbackData.split(':')[1];
+    if (defaultBranch && defaultProvider) {
+      const nextDate = addDaysToDateKey(getCairoDateKey(), 1);
+      const avail = await findAvailability({
+        orgId,
+        providerId: defaultProvider.id,
+        branchId: defaultBranch.id,
+        dateKey: nextDate,
+      });
+      const choices = (avail.options.length > 0 ? avail.options : avail.alternatives).slice(0, 3);
+      if (choices.length > 0) {
+        await updateConversation(conversationId, {
+          context: {
+            ...context,
+            pendingOptions: choices,
+            providerId: defaultProvider.id,
+            branchId: defaultBranch.id,
+            rescheduleAppointmentId: aptId,
+          },
+        });
+        return respond({
+          text: 'اختار الميعاد الجديد المناسب لحضرتك:',
+          buttons: choices.map((opt, idx) => ({
+            id: `slot:${idx}`,
+            label: `${opt.dateKey} · ${formatCairoTime(opt.startAt, 'ar')}`.slice(0, 20),
+          })),
+        });
+      }
+    }
+  }
+
+  // 1A. Handle Mandatory Booking Confirmation Step (`confirm_book:yes` / `confirm_book:change`)
+  if (msg.callbackData === 'confirm_book:yes' && context.selectedOption && contactPhone) {
+    if (context.rescheduleAppointmentId) {
+      await transitionAppointment({
+        orgId,
+        appointmentId: context.rescheduleAppointmentId,
+        to: 'cancelled',
+        actor: `patient:${msg.channel}`,
+        reason: 'rescheduled_to_new_slot',
+      });
+    }
+    return finalizeSlotBooking({
+      orgId,
+      conversationId,
+      config,
+      option: context.selectedOption,
+      providerId: context.providerId || defaultProvider?.id || '',
+      branchId: context.branchId || defaultBranch?.id || '',
+      visitTypeId: context.visitTypeId ?? null,
+      contactName: contactName || 'ضيف العيادة',
+      contactPhone,
+      dependentName: context.dependentName ?? null,
+      dependentRelation: context.dependentRelation ?? null,
+      chiefComplaint: context.chiefComplaint ?? null,
+      channel: msg.channel,
+      baseUrl,
+      respond,
+    });
+  }
+
+  if (msg.callbackData === 'confirm_book:change') {
+    const choices = context.pendingOptions || [];
+    await updateConversation(conversationId, {
+      context: { ...context, selectedOption: null, awaitingConfirmation: false },
+    });
+    if (choices.length > 0) {
+      return respond({
+        text: 'مفيش مشكلة، اختار ميعاد تاني يناسبك:',
+        buttons: choices.slice(0, 3).map((opt, idx) => ({
+          id: `slot:${idx}`,
+          label: `${opt.dateKey} · ${formatCairoTime(opt.startAt, 'ar')}`.slice(0, 20),
+        })),
+      });
+    }
+    return respond({ text: 'قولي تحب تحجز يوم إيه وأعرضلك المواعيد المتاحة.' });
+  }
+
+  // 1B. Handle inline button slot selection (`slot:<index>`) -> ALWAYS confirm before booking!
   if (msg.callbackData?.startsWith('slot:') && context.pendingOptions) {
     const idx = Number(msg.callbackData.split(':')[1]);
     const picked = context.pendingOptions[idx];
@@ -198,27 +340,23 @@ export async function handleInboundMessage(
           context: { ...context, selectedOption: picked, awaitingPhone: true },
         });
         return respond({
-          text: 'ممتاز! ابعتلي رقم موبايلك (مثلاً 010...) لتأكيد الحجز وإرسال رابط متابعة دورك.',
+          text: 'ممتاز! ابعتلي رقم موبايلك (مثلاً 010...) عشان أراجعلك تفاصيل الحجز قبل التأكيد.',
         });
       }
-      return finalizeSlotBooking({
-        orgId,
+      return sendBookingConfirmationPrompt({
         conversationId,
+        context,
         config,
         option: picked,
         providerId: context.providerId || defaultProvider?.id || '',
         branchId: context.branchId || defaultBranch?.id || '',
         visitTypeId: context.visitTypeId ?? null,
-        contactName: contactName || 'ضيف العيادة',
-        contactPhone,
-        channel: msg.channel,
-        baseUrl,
         respond,
       });
     }
   }
 
-  // 2. If bot was waiting for phone number to complete a selected slot
+  // 2. If bot was waiting for phone number to complete a selected slot -> go to confirmation step!
   if (context.awaitingPhone && context.selectedOption) {
     const parsedPhone = normalizeEgyptPhone(msg.text);
     if (parsedPhone) {
@@ -227,18 +365,14 @@ export async function handleInboundMessage(
         contactPhone,
         context: { ...context, awaitingPhone: false },
       });
-      return finalizeSlotBooking({
-        orgId,
+      return sendBookingConfirmationPrompt({
         conversationId,
+        context: { ...context, awaitingPhone: false },
         config,
         option: context.selectedOption,
         providerId: context.providerId || defaultProvider?.id || '',
         branchId: context.branchId || defaultBranch?.id || '',
         visitTypeId: context.visitTypeId ?? null,
-        contactName: contactName || 'ضيف العيادة',
-        contactPhone,
-        channel: msg.channel,
-        baseUrl,
         respond,
       });
     }
@@ -260,10 +394,31 @@ export async function handleInboundMessage(
     await updateConversation(conversationId, { contactName });
   }
 
-  // 4. Doctor commands (recognized by registered provider phone or explicit simulator doctor command)
+  // 4. Doctor voice-note or text timeline commands (registered provider phone or simulator)
   const matchingDoctor = config.providers.find(
     (p) => p.phone && contactPhone && normalizeEgyptPhone(p.phone) === contactPhone
   );
+  if (matchingDoctor && msg.audioBase64) {
+    const proposal = await planStaffCopilotTurn({
+      orgId,
+      role: 'owner',
+      audioBase64: msg.audioBase64,
+      audioMimeType: msg.audioMimeType || 'audio/ogg',
+      locale: 'ar',
+    });
+    if (proposal.operations.length > 0) {
+      const applied = await applyCopilotOperations({
+        orgId,
+        role: 'owner',
+        actor: `doctor_voice:${matchingDoctor.displayNameEn}`,
+        operations: proposal.operations,
+        branchId: defaultBranch?.id,
+      });
+      return respond({
+        text: applied.messagesAr.join('\n') || proposal.replyAr,
+      });
+    }
+  }
   if (
     (intent.intent === 'doctor_delay' || intent.intent === 'doctor_cancel_day' || intent.intent === 'doctor_arrived') &&
     (matchingDoctor || msg.channel === 'simulator')
@@ -486,12 +641,15 @@ export async function handleInboundMessage(
         providerId: defaultProvider.id,
         branchId: defaultBranch.id,
         visitTypeId: null,
+        dependentName: intent.dependentName ?? context.dependentName ?? null,
+        dependentRelation: intent.dependentRelation ?? context.dependentRelation ?? null,
+        chiefComplaint: intent.chiefComplaint ?? context.chiefComplaint ?? null,
       },
     });
 
-    const buttons: QuickReplyButton[] = choices.map((opt, idx) => ({
+    const buttons: QuickReplyButton[] = choices.slice(0, 3).map((opt, idx) => ({
       id: `slot:${idx}`,
-      label: `${opt.dateKey} · ${formatCairoTime(opt.startAt, isAr ? 'ar' : 'en')}`,
+      label: `${opt.dateKey.slice(5)} ${formatCairoTime(opt.startAt, isAr ? 'ar' : 'en')}`.slice(0, 20),
     }));
 
     return respond({
@@ -503,10 +661,48 @@ export async function handleInboundMessage(
   }
 
   // 9. Greeting or fallback
+  const customWelcome = isAr
+    ? config.automationSettings.botWelcomeAr
+    : config.automationSettings.botWelcomeEn;
   return respond({
-    text: isAr
-      ? `أهلاً بك في ${config.organization.name}! أقدر أساعدك في:\n• حجز أو إلغاء موعد\n• معرفة سعر الكشف أو العنوان أو المواعيد\n• متابعة دورك ("دوري امتى؟")`
-      : `Welcome to ${config.organization.name}! I can help you book or cancel an appointment, check fees/address/hours, or check your turn.`,
+    text:
+      customWelcome ||
+      (isAr
+        ? `أهلاً بحضرتك في ${config.organization.name}! أقدر أساعدك في:\n• حجز أو تعديل أو إلغاء موعد\n• معرفة سعر الكشف أو العنوان أو المواعيد\n• متابعة دورك ("دوري امتى؟")`
+        : `Welcome to ${config.organization.name}! I can help you book or cancel an appointment, check fees/address/hours, or check your turn.`),
+  });
+}
+
+async function sendBookingConfirmationPrompt(params: {
+  conversationId: string;
+  context: BotConversationContext;
+  config: Awaited<ReturnType<typeof getClinicConfigurationSnapshot>>;
+  option: SerializedOption;
+  providerId: string;
+  branchId: string;
+  visitTypeId: string | null;
+  respond: (reply: OutboundMessage, handedOff?: boolean, statusUrl?: string | null) => Promise<BotHandleResult>;
+}): Promise<BotHandleResult> {
+  const provider = params.config.providers.find((p) => p.id === params.providerId) || params.config.providers[0];
+  const branch = params.config.branches.find((b) => b.id === params.branchId) || params.config.branches[0];
+  const quote = computeBotQuotedPriceEgp(params.config, params.visitTypeId);
+  const timeStr = formatCairoTime(params.option.startAt, 'ar');
+  const priceLine = quote.priceEgp === 0 ? 'مجاناً' : `${quote.priceEgp} جنيه`;
+
+  await updateConversation(params.conversationId, {
+    context: {
+      ...params.context,
+      selectedOption: params.option,
+      awaitingConfirmation: true,
+    },
+  });
+
+  return params.respond({
+    text: `مراجعة تفاصيل الحجز قبل التأكيد:\n• العيادة: ${params.config.organization.name} (${branch?.nameAr || ''})\n• الطبيب: ${provider?.displayNameAr || ''}\n• نوع الزيارة: ${quote.visitTypeNameAr} (${priceLine})\n• الموعد: ${params.option.dateKey} الساعة ${timeStr}${params.context.dependentName ? `\n• للمريض: ${params.context.dependentName}` : ''}`,
+    buttons: [
+      { id: 'confirm_book:yes', label: 'تأكيد الحجز' },
+      { id: 'confirm_book:change', label: 'تغيير الميعاد' },
+    ],
   });
 }
 
@@ -520,6 +716,9 @@ async function finalizeSlotBooking(params: {
   visitTypeId: string | null;
   contactName: string;
   contactPhone: string;
+  dependentName?: string | null;
+  dependentRelation?: string | null;
+  chiefComplaint?: string | null;
   channel: NormalizedInboundMessage['channel'];
   baseUrl: string;
   respond: (reply: OutboundMessage, handedOff?: boolean, statusUrl?: string | null) => Promise<BotHandleResult>;
@@ -535,6 +734,9 @@ async function finalizeSlotBooking(params: {
     startAt: params.option.startAt,
     contactName: params.contactName,
     contactPhone: params.contactPhone,
+    dependentName: params.dependentName ?? null,
+    dependentRelation: params.dependentRelation ?? null,
+    chiefComplaint: params.chiefComplaint ?? null,
     source,
     actor: `bot:${params.channel}`,
     override: false,
@@ -546,7 +748,6 @@ async function finalizeSlotBooking(params: {
     });
   }
 
-  // Autonomy level 1: force pending_approval so staff approves before final confirmation
   if (autonomy === 1 || result.outcome === 'pending_approval') {
     await runner().query(
       `UPDATE appointments SET confirmation_state = 'pending_approval' WHERE id = $1`,
@@ -555,11 +756,16 @@ async function finalizeSlotBooking(params: {
     await createBookingApprovalAction({
       orgId: params.orgId,
       appointmentId: result.appointmentId,
-      contactName: params.contactName,
+      contactName: params.dependentName ? `${params.dependentName} (${params.contactName})` : params.contactName,
       dateKey: params.option.dateKey,
       startAt: params.option.startAt,
       requestedBy: `bot:${params.channel}`,
     });
+  } else {
+    await runner().query(
+      `UPDATE appointments SET patient_confirmed_at = NOW() WHERE id = $1`,
+      [result.appointmentId]
+    );
   }
 
   const token = await attachStatusToken(result.appointmentId);
@@ -573,7 +779,7 @@ async function finalizeSlotBooking(params: {
   if (autonomy === 1 || result.outcome === 'pending_approval') {
     return params.respond(
       {
-        text: `تم تسجيل طلب حجزك يوم ${params.option.dateKey} الساعة ${timeStr} وبانتظار تأكيد السكرتيرة.\nرابط متابعة حالتك: ${link}`,
+        text: `تم تسجيل طلب حجزك يوم ${params.option.dateKey} الساعة ${timeStr} وبانتظار تأكيد السكرتيرة. هنبعتلك رسالة فور التأكيد!`,
       },
       false,
       link
@@ -582,7 +788,7 @@ async function finalizeSlotBooking(params: {
 
   return params.respond(
     {
-      text: `تم تأكيد حجزك بنجاح يوم ${params.option.dateKey} الساعة ${timeStr}${result.queueNumber ? ` (رقم الدور #${result.queueNumber})` : ''}!\nتابع دورك في أي وقت بدون تسجيل دخول: ${link}`,
+      text: `تم تأكيد حجزك بنجاح يوم ${params.option.dateKey} الساعة ${timeStr}${result.queueNumber ? ` (رقم الدور #${result.queueNumber})` : ''}!\nهنبعتلك تذكير قبل الموعد وتنبيه تلقائي لما يقرب دورك هنا على نفس المحادثة.`,
     },
     false,
     link

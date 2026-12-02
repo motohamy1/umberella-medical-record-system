@@ -78,6 +78,13 @@ export async function POST(
   }
 
   const credentials = decryptSecret(account.credentials_ref as string);
+  if (normalized.audioMediaId) {
+    const media = await whatsappAdapter.downloadMedia(normalized.audioMediaId, credentials);
+    if (media) {
+      normalized.audioBase64 = media.base64;
+      normalized.audioMimeType = media.mimeType;
+    }
+  }
   const result = await handleInboundMessage(
     account.org_id as string,
     normalized,

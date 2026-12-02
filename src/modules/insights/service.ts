@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { requireDb } from '@/data/db';
-import { telegramAdapter } from '@/modules/channels/telegram';
+import { sendPatientChannelMessage } from '@/modules/channels/dispatcher';
 import { formatCairoTime, weekdayOfDateKey } from '@/lib/timezone';
 import {
   computeDurationSuggestions,
@@ -88,9 +88,12 @@ export async function createPatientFileFromContact(params: {
 }): Promise<{ patientId: string; mrn: string }> {
   const db = runner();
   const apptRows = await db.query(
-    `SELECT a.status, c.name, c.phone, c.patient_id
+    `SELECT a.status, a.dependent_name, a.dependent_relation, a.chief_complaint,
+            c.name, c.phone, c.patient_id,
+            v.name_ar AS vt_ar, v.name_en AS vt_en
      FROM appointments a
      JOIN contacts c ON c.id = a.contact_id
+     LEFT JOIN visit_types v ON v.id = a.visit_type_id
      WHERE a.id = $1 AND a.org_id = $2 AND c.id = $3
      LIMIT 1`,
     [params.appointmentId, params.orgId, params.contactId]
@@ -101,37 +104,52 @@ export async function createPatientFileFromContact(params: {
   if (row.status !== 'completed') {
     throw new Error('Patient files can only be created after a visit is marked completed.');
   }
-  if (row.patient_id) {
+  if (row.patient_id && !row.dependent_name) {
     return { patientId: row.patient_id as string, mrn: 'EXISTING' };
   }
 
   const patientId = makeId('pat');
   const mrn = `MRN-${new Date().getFullYear()}-${crypto.randomInt(1000, 9999)}`;
   const today = new Date().toISOString().slice(0, 10);
+  const resolvedName = (row.dependent_name as string | null) || (row.name as string);
+  const guardianName = row.dependent_name ? (row.name as string) : null;
+  const relationship = row.dependent_name
+    ? ((row.dependent_relation as string | null) || 'other')
+    : 'self';
+  const primaryConcern =
+    params.primaryConcern?.trim() ||
+    (row.chief_complaint as string | null) ||
+    (row.vt_ar as string | null) ||
+    (row.vt_en as string | null) ||
+    'Initial clinic visit';
 
   await db.query(
-    `INSERT INTO patients (id, org_id, mrn, name, sex, age, phone, status, primary_concern, last_visit_date)
-     VALUES ($1, $2, $3, $4, 'Other', 0, $5, 'New', $6, $7)`,
+    `INSERT INTO patients (id, org_id, mrn, name, sex, age, phone, guardian_name, relationship, status, primary_concern, last_visit_date)
+     VALUES ($1, $2, $3, $4, 'Other', 0, $5, $6, $7, 'New', $8, $9)`,
     [
       patientId,
       params.orgId,
       mrn,
-      row.name as string,
+      resolvedName,
       row.phone as string,
-      params.primaryConcern?.trim() || 'Initial clinic visit',
+      guardianName,
+      relationship,
+      primaryConcern,
       today,
     ]
   );
 
-  await db.query(`UPDATE contacts SET patient_id = $2 WHERE id = $1 AND org_id = $3`, [
-    params.contactId,
-    patientId,
-    params.orgId,
-  ]);
+  if (!row.dependent_name) {
+    await db.query(`UPDATE contacts SET patient_id = $2 WHERE id = $1 AND org_id = $3`, [
+      params.contactId,
+      patientId,
+      params.orgId,
+    ]);
+  }
 
   await db.query(
-    `UPDATE appointments SET patient_id = $2 WHERE contact_id = $1 AND org_id = $3 AND patient_id IS NULL`,
-    [params.contactId, patientId, params.orgId]
+    `UPDATE appointments SET patient_id = $2 WHERE id = $1 AND org_id = $3 AND patient_id IS NULL`,
+    [params.appointmentId, patientId, params.orgId]
   );
 
   await db.query(
@@ -157,16 +175,19 @@ export async function dismissPatientFilePrompt(orgId: string, contactId: string)
 }
 
 /**
- * Cost-controlled reminder dispatcher: sends AT MOST ONE reminder per booked appointment
- * when within the org's configured `reminder_hours_before` window.
+ * Two-stage dynamic reminder dispatcher:
+ * 1) T-24h Confirmation Check (20h..28h before visit) with Confirm / Reschedule / Cancel buttons.
+ * 2) T-2h Arrival Reminder (0..2.5h before visit) with live delay-adjusted time & branch address.
  */
 export async function dispatchDueReminders(orgId?: string): Promise<{ sentCount: number }> {
   const db = runner();
   const orgClause = orgId ? 'AND a.org_id = $1' : '';
   const args = orgId ? [orgId] : [];
+  let sentCount = 0;
 
-  const dueRows = await db.query(
-    `SELECT a.id, a.org_id, a.start_at, a.contact_id, a.status_token,
+  // Stage 1: T-24h Confirmation Reminder
+  const confirmRows = await db.query(
+    `SELECT a.id, a.org_id, a.start_at, a.contact_id, a.session_date,
             c.name AS contact_name, c.phone AS contact_phone,
             o.name AS org_name,
             b.name_ar AS branch_ar
@@ -176,55 +197,87 @@ export async function dispatchDueReminders(orgId?: string): Promise<{ sentCount:
      JOIN branches b ON b.id = a.branch_id
      JOIN automation_settings s ON s.org_id = a.org_id
      WHERE s.reminders_enabled = TRUE
+       AND s.reminder_24h_enabled = TRUE
        AND a.status = 'booked'
-       AND a.reminder_sent_at IS NULL
-       AND a.start_at > NOW()
-       AND a.start_at <= NOW() + (s.reminder_hours_before || ' hours')::interval
+       AND a.reminder_24h_sent_at IS NULL
+       AND a.start_at >= NOW() + INTERVAL '20 hours'
+       AND a.start_at <= NOW() + INTERVAL '28 hours'
        ${orgClause}
      LIMIT 100`,
     args
   );
 
-  let sentCount = 0;
-  for (const r of dueRows) {
-    const rowOrgId = r.org_id as string;
-    const phone = r.contact_phone as string;
+  for (const r of confirmRows) {
     const timeAr = formatCairoTime(r.start_at as string, 'ar');
-    const text = `تذكير بموعدك في ${r.org_name} (${r.branch_ar}) الساعة ${timeAr}. لو محتاج تعدل أو تلغي الموعد ابعتلنا هنا.`;
+    const text = `تذكير بموعدك غداً في ${r.org_name} (${r.branch_ar}) يوم ${r.session_date} الساعة ${timeAr}. هل تحضر في الموعد؟`;
 
-    let channel = 'log';
-    let deliveryStatus: 'sent' | 'failed' = 'sent';
-
-    const conv = await db.query(
-      `SELECT external_chat_id FROM bot_conversations
-       WHERE org_id = $1 AND channel = 'telegram' AND contact_phone = $2
-       ORDER BY last_message_at DESC LIMIT 1`,
-      [rowOrgId, phone]
-    );
-    if (conv[0]?.external_chat_id) {
-      const ch = await db.query(
-        `SELECT credentials_ref FROM channel_accounts
-         WHERE org_id = $1 AND channel = 'telegram' AND is_active = TRUE LIMIT 1`,
-        [rowOrgId]
-      );
-      if (ch[0]?.credentials_ref) {
-        channel = 'telegram';
-        const res = await telegramAdapter.send(
-          conv[0].external_chat_id as string,
-          { text },
-          ch[0].credentials_ref as string
-        );
-        deliveryStatus = res.ok ? 'sent' : 'failed';
-      }
-    }
+    await sendPatientChannelMessage({
+      orgId: r.org_id as string,
+      appointmentId: r.id as string,
+      contactId: r.contact_id as string,
+      contactPhone: r.contact_phone as string,
+      reason: 'reminder_24h_confirm',
+      text,
+      buttons: [
+        { id: `rem_confirm:${r.id}`, label: 'هحضر في ميعادي' },
+        { id: `rem_resched:${r.id}`, label: 'تغيير الميعاد' },
+        { id: `rem_cancel:${r.id}`, label: 'إلغاء' },
+      ],
+    });
 
     await db.query(
-      `INSERT INTO notification_logs (id, org_id, appointment_id, contact_id, channel, recipient, message_text, reason, delivery_status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'appointment_reminder', $8)`,
-      [makeId('ntf'), rowOrgId, r.id, r.contact_id, channel, phone, text, deliveryStatus]
+      `UPDATE appointments SET reminder_24h_sent_at = NOW(), reminder_sent_at = COALESCE(reminder_sent_at, NOW()) WHERE id = $1`,
+      [r.id]
     );
+    sentCount++;
+  }
 
-    await db.query(`UPDATE appointments SET reminder_sent_at = NOW() WHERE id = $1`, [r.id]);
+  // Stage 2: T-2h Arrival Reminder (with live clinic delay & address)
+  const arrivalRows = await db.query(
+    `SELECT a.id, a.org_id, a.start_at, a.contact_id,
+            c.name AS contact_name, c.phone AS contact_phone,
+            o.name AS org_name,
+            b.name_ar AS branch_ar, b.address AS branch_address,
+            COALESCE(ds.delay_min, 0) AS delay_min
+     FROM appointments a
+     JOIN contacts c ON c.id = a.contact_id
+     JOIN organizations o ON o.id = a.org_id
+     JOIN branches b ON b.id = a.branch_id
+     JOIN automation_settings s ON s.org_id = a.org_id
+     LEFT JOIN day_sessions ds
+       ON ds.provider_id = a.provider_id AND ds.branch_id = a.branch_id AND ds.session_date = a.session_date
+     WHERE s.reminders_enabled = TRUE
+       AND s.reminder_2h_enabled = TRUE
+       AND a.status = 'booked'
+       AND a.reminder_2h_sent_at IS NULL
+       AND a.start_at > NOW()
+       AND a.start_at <= NOW() + INTERVAL '150 minutes'
+       ${orgClause}
+     LIMIT 100`,
+    args
+  );
+
+  for (const r of arrivalRows) {
+    const delayMin = Number(r.delay_min || 0);
+    const expectedIso = new Date(new Date(r.start_at as string).getTime() + delayMin * 60_000).toISOString();
+    const timeAr = formatCairoTime(expectedIso, 'ar');
+    const addr = r.branch_address ? ` (${r.branch_address})` : '';
+    const delayNote = delayMin > 0 ? ` (محدّث بعد تأخير ${delayMin} دقيقة)` : '';
+    const text = `تذكير: موعدك بعد قليل في ${r.org_name} - ${r.branch_ar}${addr} الساعة ${timeAr}${delayNote}. لو محتاج تلغي أو تغير ابعتلنا هنا.`;
+
+    await sendPatientChannelMessage({
+      orgId: r.org_id as string,
+      appointmentId: r.id as string,
+      contactId: r.contact_id as string,
+      contactPhone: r.contact_phone as string,
+      reason: 'reminder_2h_arrival',
+      text,
+    });
+
+    await db.query(
+      `UPDATE appointments SET reminder_2h_sent_at = NOW(), reminder_sent_at = NOW() WHERE id = $1`,
+      [r.id]
+    );
     sentCount++;
   }
 

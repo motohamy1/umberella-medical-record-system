@@ -62,6 +62,13 @@ export async function POST(
   if (normalized.callbackQueryId) {
     await telegramAdapter.answerCallbackQuery(normalized.callbackQueryId, botToken);
   }
+  if (normalized.audioMediaId) {
+    const media = await telegramAdapter.downloadMedia(normalized.audioMediaId, botToken);
+    if (media) {
+      normalized.audioBase64 = media.base64;
+      normalized.audioMimeType = media.mimeType;
+    }
+  }
 
   const baseUrl = req.nextUrl.origin;
   const result = await handleInboundMessage(account.org_id as string, normalized, baseUrl);

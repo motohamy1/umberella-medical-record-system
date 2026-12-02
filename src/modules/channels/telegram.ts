@@ -19,6 +19,8 @@ interface TelegramUpdate {
     message_id: number;
     date: number;
     text?: string;
+    voice?: { file_id: string; mime_type?: string };
+    audio?: { file_id: string; mime_type?: string };
     contact?: { phone_number?: string; first_name?: string; last_name?: string };
     chat: { id: number };
     from?: TelegramUser;
@@ -70,7 +72,12 @@ export class TelegramAdapter implements ChannelAdapter {
 
     if (update.message) {
       const msg = update.message;
-      const text = msg.text?.trim() || (msg.contact?.phone_number ? msg.contact.phone_number : '');
+      const audioMediaId = msg.voice?.file_id || msg.audio?.file_id || null;
+      const audioMimeType = msg.voice?.mime_type || msg.audio?.mime_type || (audioMediaId ? 'audio/ogg' : null);
+      const text =
+        msg.text?.trim() ||
+        (msg.contact?.phone_number ? msg.contact.phone_number : '') ||
+        (audioMediaId ? '[voice_note]' : '');
       if (!text) return null;
       return {
         channel: 'telegram',
@@ -80,11 +87,36 @@ export class TelegramAdapter implements ChannelAdapter {
         senderPhone: msg.contact?.phone_number || null,
         text,
         callbackData: null,
+        audioMediaId,
+        audioMimeType,
         receivedAt: new Date(msg.date * 1000).toISOString(),
       };
     }
 
     return null;
+  }
+
+  async downloadMedia(
+    fileId: string,
+    botToken: string
+  ): Promise<{ base64: string; mimeType: string } | null> {
+    try {
+      if (!botToken || botToken === 'demo') return null;
+      const infoRes = await fetch(`https://api.telegram.org/bot${botToken}/getFile?file_id=${encodeURIComponent(fileId)}`);
+      if (!infoRes.ok) return null;
+      const info = (await infoRes.json()) as { ok?: boolean; result?: { file_path?: string } };
+      const filePath = info.result?.file_path;
+      if (!filePath) return null;
+      const fileRes = await fetch(`https://api.telegram.org/file/bot${botToken}/${filePath}`);
+      if (!fileRes.ok) return null;
+      const buf = Buffer.from(await fileRes.arrayBuffer());
+      return {
+        base64: buf.toString('base64'),
+        mimeType: 'audio/ogg',
+      };
+    } catch {
+      return null;
+    }
   }
 
   async send(

@@ -81,8 +81,9 @@ export async function getPatients(
   const sql = getDb();
   if (sql) {
     try {
-      let query = `SELECT * FROM patients WHERE deleted_at IS NULL`;
-      const params: any[] = [];
+      const orgId = await resolveTenantOrgId();
+      let query = `SELECT * FROM patients WHERE deleted_at IS NULL AND org_id = $1`;
+      const params: unknown[] = [orgId];
 
       if (search && search.trim() !== '') {
         params.push(`%${search.trim().toLowerCase()}%`);
@@ -95,7 +96,14 @@ export async function getPatients(
         } else if (filter === 'critical') {
           query += ` AND status = 'Critical'`;
         } else if (filter === 'today') {
-          query += ` AND (last_visit_date LIKE '%14 Oct 2026%' OR status = 'New')`;
+          const todayCairo = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Cairo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(new Date());
+          params.push(todayCairo);
+          query += ` AND (last_visit_date = $${params.length} OR last_visit_date LIKE '%14 Oct 2026%' OR status = 'New')`;
         }
       }
 
@@ -717,8 +725,18 @@ export async function getClinicStats(): Promise<ClinicStats> {
   const sql = getDb();
   if (sql) {
     try {
-      const pCountRes = await (sql as any).query(`SELECT count(*)::int as count FROM patients WHERE deleted_at IS NULL`);
-      const aCountRes = await (sql as any).query(`SELECT count(*)::int as count FROM appointments WHERE status = 'completed'`);
+      const orgId = await resolveTenantOrgId();
+      const dbRunner = sql as unknown as {
+        query: (text: string, values?: unknown[]) => Promise<Array<{ count?: number }>>;
+      };
+      const pCountRes = await dbRunner.query(
+        `SELECT count(*)::int as count FROM patients WHERE deleted_at IS NULL AND org_id = $1`,
+        [orgId]
+      );
+      const aCountRes = await dbRunner.query(
+        `SELECT count(*)::int as count FROM appointments WHERE status = 'completed' AND org_id = $1`,
+        [orgId]
+      );
       const totalPatients = pCountRes[0]?.count ?? 0;
       const completedToday = aCountRes[0]?.count ?? 0;
       return {

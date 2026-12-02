@@ -1,16 +1,23 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clsx } from 'clsx';
 import { EmptyState } from '@/components/state/EmptyState';
 import { PatientFolderCard } from '@/components/cards/PatientFolderCard';
 import { getDictionary, type Locale } from '@/i18n';
 import type { ClinicStats, Patient } from '@/data/types';
-import { AlertTriangle, ArrowUpRight, CheckCircle2, Plus, Search, Users } from 'lucide-react';
+import {
+  createPatientFileAction,
+  dismissFilePromptAction,
+  fetchFilePromptsAction,
+} from '@/modules/insights/actions';
+import type { CompletedContactPrompt } from '@/modules/insights/service';
+import { AlertTriangle, ArrowUpRight, CheckCircle2, FolderPlus, Plus, Search, Users } from 'lucide-react';
 
 export interface PatientsWorkspaceProps {
   locale: Locale;
+  orgId?: string;
   patients: Patient[];
   stats: ClinicStats;
   isLoading: boolean;
@@ -23,10 +30,12 @@ export interface PatientsWorkspaceProps {
   onLoadMore: () => void;
   onOpenAddPatient: () => void;
   onDeletePatient: (patientId: string) => void;
+  onRefreshPatients?: () => void;
 }
 
 export function PatientsWorkspace({
   locale,
+  orgId,
   patients,
   stats,
   isLoading,
@@ -39,9 +48,21 @@ export function PatientsWorkspace({
   onLoadMore,
   onOpenAddPatient,
   onDeletePatient,
+  onRefreshPatients,
 }: PatientsWorkspaceProps) {
   const router = useRouter();
   const dict = getDictionary(locale);
+  const [filePrompts, setFilePrompts] = useState<CompletedContactPrompt[]>([]);
+  const [creatingPromptId, setCreatingPromptId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!orgId) return;
+    fetchFilePromptsAction(orgId)
+      .then((res) => {
+        if (res.success && res.data) setFilePrompts(res.data);
+      })
+      .catch(() => {});
+  }, [orgId]);
 
   const needsAttentionPatients = patients.filter(
     (p) => p.status === 'Needs review' || p.status === 'Critical'
@@ -138,6 +159,61 @@ export function PatientsWorkspace({
           </button>
         </div>
       </div>
+
+      {/* ── QUIET COMPLETED-VISIT NEW FILE PROMPTS ── */}
+      {orgId && filePrompts.length > 0 && (
+        <div className="rounded-[18px] bg-[var(--color-primary-soft)] border border-[var(--color-primary-border)] p-3.5 space-y-2">
+          <div className="text-xs font-bold text-[var(--color-primary-ink)] flex items-center gap-1.5">
+            <FolderPlus className="w-4 h-4" />
+            <span>
+              {locale === 'ar'
+                ? `${filePrompts.length} زيارات مكتملة تحتاج لفتح ملف مريض جديد`
+                : `${filePrompts.length} completed visits need a new digital patient folder`}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {filePrompts.slice(0, 4).map((pr) => (
+              <div
+                key={pr.contactId}
+                className="px-3 py-1.5 rounded-[12px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] flex items-center gap-2 text-xs"
+              >
+                <span className="font-bold text-[var(--color-ink)]">{pr.contactName}</span>
+                <button
+                  type="button"
+                  disabled={creatingPromptId === pr.contactId}
+                  onClick={async () => {
+                    setCreatingPromptId(pr.contactId);
+                    const res = await createPatientFileAction({
+                      orgId,
+                      contactId: pr.contactId,
+                      appointmentId: pr.appointmentId,
+                    });
+                    setCreatingPromptId(null);
+                    if (res.success && res.data) {
+                      setFilePrompts((prev) => prev.filter((x) => x.contactId !== pr.contactId));
+                      onRefreshPatients?.();
+                      router.push(`/clinic/patients/${res.data.patientId}`);
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-[8px] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold cursor-pointer"
+                >
+                  {locale === 'ar' ? 'فتح ملف' : 'Create File'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await dismissFilePromptAction({ orgId, contactId: pr.contactId });
+                    setFilePrompts((prev) => prev.filter((x) => x.contactId !== pr.contactId));
+                  }}
+                  className="text-[11px] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                >
+                  {locale === 'ar' ? 'تجاهل' : 'Dismiss'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── COMPACT NEEDS ATTENTION STRIP (Small Cards) ── */}
       {needsAttentionPatients.length > 0 && (

@@ -186,7 +186,7 @@ export function SmartBookingModal({
             <label className="block text-xs font-semibold text-[var(--color-ink)] mb-1">
               {kind === 'break'
                 ? locale === 'ar'
-                  ? 'سبب الاستراحة (مثلاً: صلاة العشاء)'
+                  ? 'عنوان الاستراحة (مثلاً: استراحة قصيرة)'
                   : 'Break Label'
                 : locale === 'ar'
                 ? 'اسم المندوب والشركة'
@@ -199,8 +199,8 @@ export function SmartBookingModal({
               placeholder={
                 kind === 'break'
                   ? locale === 'ar'
-                    ? 'استراحة صلاة المغرب'
-                    : 'Maghrib Prayer Break'
+                    ? 'استراحة العيادة'
+                    : 'Clinic Break'
                   : 'Medical Rep · Pharma'
               }
               className="w-full px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/30 text-xs text-[var(--color-ink)]"

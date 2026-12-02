@@ -1,6 +1,6 @@
 'use server';
 
-import { auth } from '@/lib/auth/server';
+import { getActiveStaffContext, requireStaffPermission } from '@/lib/auth/context';
 import {
   applySpecialtyTemplate,
   createBranch,
@@ -51,21 +51,20 @@ function wrapError(err: unknown, fallback: string): ConfigActionResult<never> {
   };
 }
 
-async function getSessionUserId(): Promise<string | undefined> {
-  try {
-    const { data } = await auth.getSession();
-    return data?.user?.id ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export async function fetchClinicConfigAction(
   orgId?: string
 ): Promise<ConfigActionResult<ClinicConfigurationSnapshot>> {
   try {
-    const userId = await getSessionUserId();
-    const data = await getClinicConfigurationSnapshot(orgId, userId);
+    const ctx = await getActiveStaffContext(orgId);
+    const data = await getClinicConfigurationSnapshot(ctx.orgId, ctx.userId);
+    if (ctx.branchScopeIds) {
+      const allowed = new Set(ctx.branchScopeIds);
+      data.branches = data.branches.filter((b) => allowed.has(b.id));
+      data.workingHours = data.workingHours.filter((w) => allowed.has(w.branchId));
+      data.providers = data.providers.filter(
+        (p) => p.branchIds.length === 0 || p.branchIds.some((bid) => allowed.has(bid))
+      );
+    }
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to load clinic configuration');
@@ -77,8 +76,9 @@ export async function updateOrganizationAction(
   input: UpdateOrganizationInput
 ): Promise<ConfigActionResult> {
   try {
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
     const parsed = UpdateOrganizationSchema.parse(input);
-    const data = await updateOrganization(orgId, parsed);
+    const data = await updateOrganization(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to update organization');
@@ -90,8 +90,10 @@ export async function createBranchAction(
   input: CreateBranchInput
 ): Promise<ConfigActionResult> {
   try {
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
+    if (ctx.branchScopeIds) throw new Error('FORBIDDEN');
     const parsed = CreateBranchSchema.parse(input);
-    const data = await createBranch(orgId, parsed);
+    const data = await createBranch(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to create branch');
@@ -103,7 +105,9 @@ export async function deleteBranchAction(
   branchId: string
 ): Promise<ConfigActionResult> {
   try {
-    const data = await deleteBranch(orgId, branchId);
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
+    if (ctx.branchScopeIds) throw new Error('FORBIDDEN');
+    const data = await deleteBranch(ctx.orgId, branchId);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to delete branch');
@@ -115,8 +119,9 @@ export async function createProviderAction(
   input: CreateProviderInput
 ): Promise<ConfigActionResult> {
   try {
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
     const parsed = CreateProviderSchema.parse(input);
-    const data = await createProvider(orgId, parsed);
+    const data = await createProvider(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to create provider');
@@ -128,7 +133,8 @@ export async function deleteProviderAction(
   providerId: string
 ): Promise<ConfigActionResult> {
   try {
-    const data = await deleteProvider(orgId, providerId);
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
+    const data = await deleteProvider(ctx.orgId, providerId);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to delete provider');
@@ -140,8 +146,9 @@ export async function createVisitTypeAction(
   input: CreateVisitTypeInput
 ): Promise<ConfigActionResult> {
   try {
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
     const parsed = CreateVisitTypeSchema.parse(input);
-    const data = await createVisitType(orgId, parsed);
+    const data = await createVisitType(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to create visit type');
@@ -153,7 +160,8 @@ export async function deleteVisitTypeAction(
   visitTypeId: string
 ): Promise<ConfigActionResult> {
   try {
-    const data = await deleteVisitType(orgId, visitTypeId);
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
+    const data = await deleteVisitType(ctx.orgId, visitTypeId);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to delete visit type');
@@ -166,7 +174,8 @@ export async function createWorkingHoursAction(
 ): Promise<ConfigActionResult> {
   try {
     const parsed = CreateWorkingHoursSchema.parse(input);
-    const data = await createWorkingHours(orgId, parsed);
+    const ctx = await requireStaffPermission('canManageSettings', { orgId, branchId: parsed.branchId });
+    const data = await createWorkingHours(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to save working hours');
@@ -178,7 +187,8 @@ export async function deleteWorkingHoursAction(
   workingHoursId: string
 ): Promise<ConfigActionResult> {
   try {
-    const data = await deleteWorkingHours(orgId, workingHoursId);
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
+    const data = await deleteWorkingHours(ctx.orgId, workingHoursId);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to delete working hours');
@@ -191,7 +201,11 @@ export async function createScheduleExceptionAction(
 ): Promise<ConfigActionResult> {
   try {
     const parsed = CreateScheduleExceptionSchema.parse(input);
-    const data = await createScheduleException(orgId, parsed);
+    const ctx = await requireStaffPermission('canManageSchedule', {
+      orgId,
+      branchId: parsed.branchId ?? undefined,
+    });
+    const data = await createScheduleException(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to create schedule exception');
@@ -203,7 +217,8 @@ export async function deleteScheduleExceptionAction(
   exceptionId: string
 ): Promise<ConfigActionResult> {
   try {
-    const data = await deleteScheduleException(orgId, exceptionId);
+    const ctx = await requireStaffPermission('canManageSchedule', { orgId });
+    const data = await deleteScheduleException(ctx.orgId, exceptionId);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to delete schedule exception');
@@ -215,8 +230,9 @@ export async function saveBookingRulesAction(
   rules: BookingRules
 ): Promise<ConfigActionResult> {
   try {
+    const ctx = await requireStaffPermission('canCustomizeClinicRules', { orgId });
     const parsed = BookingRulesSchema.parse(rules);
-    const data = await upsertOrgBookingRules(orgId, parsed);
+    const data = await upsertOrgBookingRules(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to save booking rules');
@@ -228,8 +244,9 @@ export async function saveAutomationSettingsAction(
   input: UpdateAutomationSettingsInput
 ): Promise<ConfigActionResult> {
   try {
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
     const parsed = UpdateAutomationSettingsSchema.parse(input);
-    const data = await upsertAutomationSettings(orgId, parsed);
+    const data = await upsertAutomationSettings(ctx.orgId, parsed);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to save automation settings');
@@ -241,7 +258,8 @@ export async function applySpecialtyTemplateAction(
   specialtyKey: string
 ): Promise<ConfigActionResult> {
   try {
-    const data = await applySpecialtyTemplate(orgId, specialtyKey);
+    const ctx = await requireStaffPermission('canCustomizeClinicRules', { orgId });
+    const data = await applySpecialtyTemplate(ctx.orgId, specialtyKey);
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to apply specialty template');

@@ -6,8 +6,9 @@
  * Language toggle in header. NO role selector anywhere.
  */
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AppFrame } from '@/components/primitives/AppFrame';
 import { NotchHeader } from '@/components/primitives/NotchHeader';
 import { ModuleCard } from '@/components/cards/ModuleCard';
@@ -15,7 +16,9 @@ import { getDictionary, type Locale } from '@/i18n';
 import { signInAction } from './actions';
 import { authClient } from '@/lib/auth/client';
 
-export default function LoginPage() {
+function LoginContent() {
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get('next') || '';
   const [locale, setLocale] = useState<Locale>('en');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,9 +29,12 @@ export default function LoginPage() {
   const handleGoogle = async () => {
     setError('');
     try {
+      const callbackUrl = nextParam.startsWith('/')
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextParam)}`
+        : `${window.location.origin}/auth/callback`;
       const { error } = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: `${window.location.origin}/auth/callback`,
+        callbackURL: callbackUrl,
         errorCallbackURL: `${window.location.origin}/login`,
       });
       if (error) {
@@ -50,6 +56,9 @@ export default function LoginPage() {
     const formData = new FormData();
     formData.set('email', email);
     formData.set('password', password);
+    if (nextParam.startsWith('/')) {
+      formData.set('next', nextParam);
+    }
     const result = await signInAction(formData);
     if (result?.error) {
       setError(result.error);
@@ -161,5 +170,13 @@ export default function LoginPage() {
         </main>
       </AppFrame>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
   );
 }

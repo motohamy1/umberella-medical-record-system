@@ -172,7 +172,36 @@ export const automationSettings = pgTable('automation_settings', {
   reminderHoursBefore: integer('reminder_hours_before').default(24).notNull(),
   notifyOnDelay: boolean('notify_on_delay').default(true).notNull(),
   delayThresholdMin: integer('delay_threshold_min').default(20).notNull(),
+  followupPolicyMode: text('followup_policy_mode').default('custom_price').notNull(),
+  followupPriceEgp: integer('followup_price_egp').default(0).notNull(),
+  reminder24hEnabled: boolean('reminder_24h_enabled').default(true).notNull(),
+  reminder2hEnabled: boolean('reminder_2h_enabled').default(true).notNull(),
+  queueTwoAheadEnabled: boolean('queue_two_ahead_enabled').default(true).notNull(),
+  queueNextEnabled: boolean('queue_next_enabled').default(true).notNull(),
+  staffMobileBriefEnabled: boolean('staff_mobile_brief_enabled').default(false).notNull(),
+  staffEndOfShiftDigestEnabled: boolean('staff_end_of_shift_digest_enabled').default(true).notNull(),
+  secretaryCanViewClinical: boolean('secretary_can_view_clinical').default(false).notNull(),
+  botWelcomeAr: text('bot_welcome_ar'),
+  botWelcomeEn: text('bot_welcome_en'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const staffInvitations = pgTable('staff_invitations', {
+  id: text('id').primaryKey(),
+  orgId: text('org_id')
+    .notNull()
+    .references(() => organizations.id, { onDelete: 'cascade' }),
+  inviteeName: text('invitee_name').notNull(),
+  email: text('email'),
+  phone: text('phone'),
+  role: text('role').notNull(),
+  branchScopeIds: text('branch_scope_ids').array(),
+  tokenHash: text('token_hash').notNull().unique(),
+  status: text('status').default('pending').notNull(),
+  invitedBy: text('invited_by').notNull(),
+  acceptedBy: text('accepted_by'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const customFields = pgTable('custom_fields', {
