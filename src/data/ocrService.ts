@@ -1,4 +1,13 @@
+import { z } from 'zod';
 import { GoogleGenAI } from '@google/genai';
+import {
+  AI_MAX_IMAGE_BYTES,
+  GEMINI_STABLE_MODELS,
+  assertBase64PayloadWithinLimit,
+  extractJsonFromLlmText,
+  scrubClinicalPii,
+  withTimeout,
+} from '@/lib/ai/safety';
 /**
  * Prescription OCR Engine & Extraction Service
  * Governed by: docs/PACK.md §2.2 (D8, D9), §9.4 (Rule 12), §11 (L1)
@@ -257,6 +266,22 @@ export function parseArbitraryPrescriptionText(rawText: string): ExtractedPrescr
  * Handles both predefined sample scans and arbitrary custom prescription text/images.
  */
 
+const VisionOcrItemSchema = z.object({
+  rawText: z.string().optional().default(''),
+  medicationName: z.string().optional().default(''),
+  strength: z.string().optional().default(''),
+  route: z.string().optional().default(''),
+  dosesPerDay: z.number().optional(),
+  frequency: z.string().optional().default(''),
+  instructions: z.string().optional().default(''),
+  confidence: z.number().optional(),
+});
+
+const VisionOcrResponseSchema = z.object({
+  rawOcrText: z.string().optional().default(''),
+  items: z.array(VisionOcrItemSchema).optional().default([]),
+});
+
 async function extractPrescriptionWithGeminiVision(
   imageDataUri: string
 ): Promise<{ rawOcrText: string; items: ExtractedPrescriptionItem[] }> {
@@ -265,24 +290,27 @@ async function extractPrescriptionWithGeminiVision(
     throw new Error('GEMINI_API_KEY is not configured for vision OCR.');
   }
 
+  assertBase64PayloadWithinLimit(imageDataUri, AI_MAX_IMAGE_BYTES, 'prescription_image');
+
   const match = imageDataUri.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
   const mimeType = match ? match[1] : 'image/jpeg';
   const base64Data = match ? match[2] : imageDataUri;
 
   const ai = new GoogleGenAI({ apiKey });
-  const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'];
+  const models = [...GEMINI_STABLE_MODELS];
   let lastError: unknown;
 
   const prompt = `You are a senior clinical pharmacist and medical OCR expert specializing in Arabic and English medical prescriptions, hospital discharge summaries, and Egyptian Drug Authority (EDA) medications.
 Analyze this medical prescription image thoroughly.
+Privacy requirement: Ignore and omit patient name, residential address, national ID, and phone numbers from rawOcrText; extract ONLY clinical medication lines.
 Extract all medications, strengths, routes, frequencies, and instructions.
 Assign a confidence score (0.0 to 1.0). If handwriting is faint or ambiguous, assign confidence < 0.85.
 Return a valid JSON object matching this schema:
 {
-  "rawOcrText": "Transcribed text from prescription",
+  "rawOcrText": "De-identified clinical lines from prescription",
   "items": [
     {
-      "rawText": "exact line from prescription",
+      "rawText": "exact clinical line from prescription",
       "medicationName": "Brand or generic medication name",
       "strength": "e.g. 500 mg, 10 mg",
       "route": "e.g. Oral, IV, Topical",
@@ -296,52 +324,68 @@ Return a valid JSON object matching this schema:
 
   for (const model of models) {
     try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: prompt },
-              {
-                inlineData: {
-                  mimeType,
-                  data: base64Data,
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType,
+                    data: base64Data,
+                  },
                 },
-              },
-            ],
+              ],
+            },
+          ],
+          config: {
+            responseMimeType: 'application/json',
+            temperature: 0.1,
           },
-        ],
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.1,
-        },
-      });
+        }),
+        20000,
+        `ocr:${model}`
+      );
 
       if (response.text) {
-        const parsed = JSON.parse(response.text);
-        const rawOcrText = parsed.rawOcrText || '';
-        const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+        const parsed = VisionOcrResponseSchema.parse(extractJsonFromLlmText(response.text));
+        const rawOcrText = scrubClinicalPii(parsed.rawOcrText);
 
-        const items: ExtractedPrescriptionItem[] = rawItems.map((it: any, idx: number) => {
-          const medName = it.medicationName || it.rawText || 'Medication';
-          const match = matchEgyptianDrug(medName);
-          const catalogMatch = match.matchedEntry
-            ? `${match.matchedEntry.brandName} (${match.matchedEntry.genericName})`
+        const items: ExtractedPrescriptionItem[] = parsed.items.map((it, idx) => {
+          const rawLine = scrubClinicalPii(it.rawText || it.medicationName || 'Medication');
+          const medName = it.medicationName.trim() || rawLine || 'Medication';
+          const drugMatch = matchEgyptianDrug(medName);
+          const catalogMatch = drugMatch.matchedEntry
+            ? `${drugMatch.matchedEntry.brandName} (${drugMatch.matchedEntry.genericName})`
             : undefined;
-          const confidence = typeof it.confidence === 'number' ? it.confidence : (match.matchedEntry ? 0.92 : 0.75);
+          const rawConf =
+            typeof it.confidence === 'number'
+              ? it.confidence
+              : drugMatch.matchedEntry
+                ? 0.92
+                : 0.75;
+          const confidence = Math.max(0, Math.min(1, rawConf));
           const isUncertain = confidence < 0.85;
+          const dosesPerDay =
+            typeof it.dosesPerDay === 'number' && Number.isFinite(it.dosesPerDay)
+              ? Math.max(1, Math.min(12, Math.round(it.dosesPerDay)))
+              : 1;
 
           return {
             id: `rx-item-${Date.now()}-${idx + 1}`,
-            rawText: it.rawText || medName,
-            medicationName: match.matchedEntry?.brandName || medName,
+            rawText: rawLine || medName,
+            medicationName: drugMatch.matchedEntry?.brandName || medName,
             catalogMatch,
             strength: it.strength || 'Standard Dose',
-            route: it.route || match.matchedEntry?.defaultRoute || 'Oral',
-            dosesPerDay: typeof it.dosesPerDay === 'number' ? it.dosesPerDay : 1,
+            route: it.route || drugMatch.matchedEntry?.defaultRoute || 'Oral',
+            dosesPerDay,
             frequency: it.frequency || 'Once daily',
-            instructions: it.instructions || `Take ${it.strength || ''} ${it.frequency || 'as directed'}`.trim(),
+            instructions: scrubClinicalPii(
+              it.instructions || `Take ${it.strength || ''} ${it.frequency || 'as directed'}`.trim()
+            ),
             confidence,
             isUncertain,
             verified: false,
@@ -370,6 +414,8 @@ export async function processPrescriptionOCR(params: {
   if (!params.consentObtained) {
     throw new Error('Patient consent is required before processing prescription scans under Egypt PDPL Law 151/2020.');
   }
+
+  assertBase64PayloadWithinLimit(params.imageDataUri, AI_MAX_IMAGE_BYTES, 'prescription_image');
 
   // 1. Process real uploaded or camera captured image with Gemini Vision
   if (params.imageDataUri && params.imageDataUri.trim()) {

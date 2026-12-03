@@ -9,6 +9,90 @@
   }
 }
 
+@utility glass-card {
+  background: linear-gradient(
+    180deg,
+    oklch(0.988 0.003 256 / 0.84) 0%,
+    oklch(0.946 0.008 258 / 0.70) 100%
+  );
+  backdrop-filter: blur(18px) saturate(1.15);
+  border: 1px solid oklch(1 0 0 / 0.80);
+  box-shadow:
+    inset 0 1.5px 1px oklch(1 0 0 / 0.96),
+    inset 0 -1px 1.5px oklch(1 0 0 / 0.55),
+    0 12px 28px -6px oklch(0.21 0.02 260 / 0.14),
+    0 4px 10px -3px oklch(0.21 0.02 260 / 0.08);
+}
+
+@utility pill-bevel {
+  background: linear-gradient(
+    180deg,
+    oklch(0.992 0.002 256 / 0.90) 0%,
+    oklch(0.932 0.010 258 / 0.78) 100%
+  );
+  backdrop-filter: blur(14px);
+  border: 1px solid oklch(1 0 0 / 0.86);
+  box-shadow:
+    inset 0 1.5px 1px oklch(1 0 0 / 0.96),
+    inset 0 -1px 1.5px oklch(1 0 0 / 0.52),
+    0 6px 16px -4px oklch(0.21 0.02 260 / 0.14),
+    0 2px 5px -1px oklch(0.21 0.02 260 / 0.08);
+}
+
+@utility glass-primary {
+  background: linear-gradient(
+    180deg,
+    oklch(0.77 0.082 258 / 0.90) 0%,
+    oklch(0.665 0.100 260 / 0.95) 100%
+  );
+  backdrop-filter: blur(14px);
+  border: 1px solid oklch(0.87 0.050 256 / 0.85);
+  box-shadow:
+    inset 0 1.5px 1.5px oklch(1 0 0 / 0.72),
+    inset 0 -1.5px 1.5px oklch(0.88 0.04 256 / 0.45),
+    0 10px 22px -5px oklch(0.58 0.105 260 / 0.42),
+    0 3px 8px -2px oklch(0.54 0.095 260 / 0.26);
+}
+
+@utility glass-dark {
+  background: linear-gradient(
+    180deg,
+    oklch(0.285 0.008 265) 0%,
+    oklch(0.205 0.010 265) 100%
+  );
+  border: 1px solid oklch(1 0 0 / 0.12);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.22),
+    0 8px 20px -4px oklch(0.14 0.015 265 / 0.34),
+    0 2px 6px -1px oklch(0.14 0.015 265 / 0.20);
+}
+
+@utility surface-recessed {
+  background: linear-gradient(
+    180deg,
+    oklch(0.855 0.013 258 / 0.72) 0%,
+    oklch(0.898 0.010 258 / 0.56) 100%
+  );
+  border: 1px solid oklch(1 0 0 / 0.72);
+  box-shadow:
+    inset 0 2px 5px oklch(0.21 0.02 260 / 0.12),
+    inset 0 -1.5px 1.5px oklch(1 0 0 / 0.92),
+    0 1.5px 3px oklch(1 0 0 / 0.72);
+}
+
+@utility glass-dock {
+  background: linear-gradient(
+    180deg,
+    oklch(0.95 0.008 256 / 0.52) 0%,
+    oklch(0.895 0.012 258 / 0.40) 100%
+  );
+  backdrop-filter: blur(16px);
+  border: 1px solid oklch(1 0 0 / 0.68);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.75),
+    0 8px 22px -6px oklch(0.21 0.02 260 / 0.12);
+}
+
 @layer base {
   :root {
     color-scheme: light;

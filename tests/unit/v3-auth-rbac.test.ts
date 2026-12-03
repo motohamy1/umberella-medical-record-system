@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeStaffPermissions } from '@/lib/auth/role';
+import { computeStaffPermissions, sanitizeNextPath } from '@/lib/auth/role';
 import { hashInviteToken } from '@/modules/team/repository';
 
 describe('V3 Auth & RBAC Matrix', () => {
@@ -45,5 +45,18 @@ describe('V3 Auth & RBAC Matrix', () => {
     expect(hashA).toBe(hashB);
     expect(hashA).not.toBe(raw);
     expect(hashA).toHaveLength(64);
+  });
+
+  it('allows safe local redirect paths and blocks open-redirect payloads', () => {
+    expect(sanitizeNextPath('/clinic')).toBe('/clinic');
+    expect(sanitizeNextPath('  /clinic/patients?tab=labs  ')).toBe('/clinic/patients?tab=labs');
+    expect(sanitizeNextPath('//evil.com/phish')).toBeNull();
+    expect(sanitizeNextPath('/\\evil.com')).toBeNull();
+    expect(sanitizeNextPath('https://evil.com/clinic')).toBeNull();
+    expect(sanitizeNextPath('/clinic?next=https://evil.com')).toBeNull();
+    expect(sanitizeNextPath('javascript:alert(1)')).toBeNull();
+    expect(sanitizeNextPath('/clinic\r\nLocation: https://evil.com')).toBeNull();
+    expect(sanitizeNextPath('')).toBeNull();
+    expect(sanitizeNextPath(null)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { requireDb } from '@/data/db';
+import { withDbRetry } from '@/lib/resilience/dbRetry';
 import { getClinicConfigurationSnapshot } from '@/modules/config/repository';
 import {
   bookAppointment,
@@ -30,7 +31,10 @@ interface SqlRunner {
   query: (text: string, params?: unknown[]) => Promise<Row[]>;
 }
 function runner(): SqlRunner {
-  return requireDb() as unknown as SqlRunner;
+  const base = requireDb() as unknown as SqlRunner;
+  return {
+    query: (text, params) => withDbRetry(() => base.query(text, params)),
+  };
 }
 function makeId(prefix: string): string {
   return `${prefix}-${crypto.randomBytes(6).toString('hex')}`;
@@ -84,6 +88,7 @@ export interface BotHandleResult {
   handedOff: boolean;
   reply: OutboundMessage | null;
   statusUrl?: string | null;
+  duplicate?: boolean;
 }
 
 function nextDateForWeekday(targetWeekday: number | null): string {
@@ -121,7 +126,30 @@ async function saveMessage(params: {
   text: string;
   buttons?: QuickReplyButton[];
   externalMessageId?: string | null;
-}) {
+}): Promise<boolean> {
+  const extId = params.externalMessageId?.trim() || null;
+  if (params.direction === 'inbound' && extId) {
+    const rows = await runner().query(
+      `INSERT INTO bot_messages (id, org_id, conversation_id, direction, sender_type, text, buttons, external_message_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
+       ON CONFLICT (org_id, external_message_id)
+       WHERE direction = 'inbound' AND external_message_id IS NOT NULL
+       DO NOTHING
+       RETURNING id`,
+      [
+        makeId('bmsg'),
+        params.orgId,
+        params.conversationId,
+        params.direction,
+        params.senderType,
+        params.text,
+        JSON.stringify(params.buttons || []),
+        extId,
+      ]
+    );
+    return rows.length > 0;
+  }
+
   await runner().query(
     `INSERT INTO bot_messages (id, org_id, conversation_id, direction, sender_type, text, buttons, external_message_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
@@ -133,9 +161,10 @@ async function saveMessage(params: {
       params.senderType,
       params.text,
       JSON.stringify(params.buttons || []),
-      params.externalMessageId || null,
+      extId,
     ]
   );
+  return true;
 }
 
 async function updateConversation(
@@ -190,7 +219,7 @@ export async function handleInboundMessage(
   let contactPhone = (conv.contact_phone as string | null) ?? null;
   let contactName = (conv.contact_name as string | null) ?? msg.senderName ?? null;
 
-  await saveMessage({
+  const inserted = await saveMessage({
     orgId,
     conversationId,
     direction: 'inbound',
@@ -198,6 +227,15 @@ export async function handleInboundMessage(
     text: msg.text,
     externalMessageId: msg.externalMessageId,
   });
+
+  if (!inserted) {
+    return {
+      conversationId,
+      handedOff: convState === 'handed_off',
+      reply: null,
+      duplicate: true,
+    };
+  }
 
   // If already handed off to a human secretary, store silently for Staff Inbox
   if (convState === 'handed_off') {

@@ -1,8 +1,10 @@
 'use server';
 
+import { ZodError } from 'zod';
 import { getActiveStaffContext, requireStaffPermission } from '@/lib/auth/context';
 import {
   applySpecialtyTemplate,
+  bulkReplaceWorkingHours,
   createBranch,
   createProvider,
   createScheduleException,
@@ -15,12 +17,14 @@ import {
   deleteWorkingHours,
   getClinicConfigurationSnapshot,
   updateOrganization,
+  updateWorkingHours,
   upsertAutomationSettings,
   upsertOrgBookingRules,
   type ClinicConfigurationSnapshot,
 } from './repository';
 import {
   BookingRulesSchema,
+  BulkSetWorkingHoursSchema,
   CreateBranchSchema,
   CreateProviderSchema,
   CreateScheduleExceptionSchema,
@@ -28,7 +32,9 @@ import {
   CreateWorkingHoursSchema,
   UpdateAutomationSettingsSchema,
   UpdateOrganizationSchema,
+  UpdateWorkingHoursSchema,
   type BookingRules,
+  type BulkSetWorkingHoursInput,
   type CreateBranchInput,
   type CreateProviderInput,
   type CreateScheduleExceptionInput,
@@ -36,6 +42,7 @@ import {
   type CreateWorkingHoursInput,
   type UpdateAutomationSettingsInput,
   type UpdateOrganizationInput,
+  type UpdateWorkingHoursInput,
 } from './schemas';
 
 export interface ConfigActionResult<T = ClinicConfigurationSnapshot> {
@@ -45,10 +52,33 @@ export interface ConfigActionResult<T = ClinicConfigurationSnapshot> {
 }
 
 function wrapError(err: unknown, fallback: string): ConfigActionResult<never> {
-  return {
-    success: false,
-    error: err instanceof Error ? err.message : fallback,
-  };
+  if (err instanceof ZodError) {
+    const messages = Array.from(
+      new Set(
+        err.issues.map((issue) => {
+          const msg = issue.message;
+          if (msg.includes('HH:MM')) {
+            return 'Please pick a valid start and end time (closing time must be after opening time).';
+          }
+          return msg;
+        })
+      )
+    );
+    return { success: false, error: messages.join(' ') || fallback };
+  }
+  if (err instanceof Error) {
+    if (err.message === 'FORBIDDEN') {
+      return { success: false, error: 'You do not have permission to change this setting.' };
+    }
+    if (err.message === 'UNAUTHENTICATED') {
+      return { success: false, error: 'Please sign in again to continue.' };
+    }
+    if (err.message.trim().startsWith('[') || err.message.includes('NeonDbError')) {
+      return { success: false, error: fallback };
+    }
+    return { success: false, error: err.message };
+  }
+  return { success: false, error: fallback };
 }
 
 export async function fetchClinicConfigAction(
@@ -192,6 +222,38 @@ export async function deleteWorkingHoursAction(
     return { success: true, data };
   } catch (err) {
     return wrapError(err, 'Failed to delete working hours');
+  }
+}
+
+export async function updateWorkingHoursAction(
+  orgId: string,
+  workingHoursId: string,
+  input: UpdateWorkingHoursInput
+): Promise<ConfigActionResult> {
+  try {
+    const parsed = UpdateWorkingHoursSchema.parse(input);
+    const ctx = await requireStaffPermission('canManageSettings', { orgId });
+    const data = await updateWorkingHours(ctx.orgId, workingHoursId, parsed);
+    return { success: true, data };
+  } catch (err) {
+    return wrapError(err, 'Failed to update working hours');
+  }
+}
+
+export async function bulkReplaceWorkingHoursAction(
+  orgId: string,
+  input: BulkSetWorkingHoursInput
+): Promise<ConfigActionResult> {
+  try {
+    const parsed = BulkSetWorkingHoursSchema.parse(input);
+    const ctx = await requireStaffPermission('canManageSettings', {
+      orgId,
+      branchId: parsed.branchId,
+    });
+    const data = await bulkReplaceWorkingHours(ctx.orgId, parsed);
+    return { success: true, data };
+  } catch (err) {
+    return wrapError(err, 'Failed to save weekly working hours');
   }
 }
 

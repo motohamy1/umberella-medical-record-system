@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
+import { sanitizeNextPath } from '@/lib/auth/role';
 import { resolvePostAuthPathAction } from '@/modules/onboarding/actions';
 
 export default function AuthCallbackPage() {
@@ -17,9 +18,9 @@ export default function AuthCallbackPage() {
         if (cancelled) return;
         if (data?.user?.email) {
           const params = new URLSearchParams(window.location.search);
-          const nextParam = params.get('next');
-          if (nextParam && nextParam.startsWith('/')) {
-            if (!cancelled) router.replace(nextParam);
+          const safeNext = sanitizeNextPath(params.get('next'));
+          if (safeNext) {
+            if (!cancelled) router.replace(safeNext);
             return;
           }
           const target = await resolvePostAuthPathAction();

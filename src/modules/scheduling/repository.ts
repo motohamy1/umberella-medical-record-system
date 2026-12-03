@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { requireDb } from '@/data/db';
+import { withDbRetry } from '@/lib/resilience/dbRetry';
 import { BookingRulesSchema, type BookingMode, type BookingRules } from '@/modules/config/schemas';
 import { addDaysToDateKey, getCairoDateKey, weekdayOfDateKey } from '@/lib/timezone';
 import { sendPatientChannelMessage, sendStaffWhatsAppMessage } from '@/modules/channels/dispatcher';
@@ -31,7 +32,19 @@ interface SqlRunner {
 }
 
 function runner(): SqlRunner {
-  return requireDb() as unknown as SqlRunner;
+  const base = requireDb() as unknown as SqlRunner;
+  return {
+    query: (text, params) => withDbRetry(() => base.query(text, params)),
+  };
+}
+
+export function buildIdempotentAppointmentId(orgId: string, clientRequestId: string): string {
+  const digest = crypto
+    .createHash('sha256')
+    .update(`${orgId}:${clientRequestId.trim()}`)
+    .digest('hex')
+    .slice(0, 24);
+  return `apt-req-${digest}`;
 }
 
 function makeId(prefix: string): string {
@@ -258,9 +271,11 @@ export interface BookAppointmentInput {
   actor: string;
   notes?: string;
   override?: boolean;
+  sessionDateKey?: string;
   dependentName?: string | null;
   dependentRelation?: string | null;
   chiefComplaint?: string | null;
+  clientRequestId?: string;
 }
 
 export interface BookAppointmentResult {
@@ -320,6 +335,28 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
   if (!phone) throw new Error('INVALID_PHONE');
   if (!input.contactName.trim()) throw new Error('INVALID_NAME');
 
+  const idempotentId = input.clientRequestId
+    ? buildIdempotentAppointmentId(input.orgId, input.clientRequestId)
+    : null;
+  if (idempotentId) {
+    const existingRows = await runner().query(
+      `SELECT id, queue_number, confirmation_state FROM appointments WHERE id = $1 AND org_id = $2 LIMIT 1`,
+      [idempotentId, input.orgId]
+    );
+    if (existingRows.length > 0) {
+      const existing = existingRows[0];
+      return {
+        outcome: existing.confirmation_state === 'pending_approval' ? 'pending_approval' : 'confirmed',
+        created: true,
+        needsOverride: false,
+        appointmentId: existing.id as string,
+        queueNumber: existing.queue_number === null ? null : Number(existing.queue_number),
+        reasons: [],
+        alternatives: [],
+      };
+    }
+  }
+
   const now = new Date();
   const startMs = new Date(input.startAt).getTime();
   if (Number.isNaN(startMs)) throw new Error('INVALID_START');
@@ -347,13 +384,48 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
     contactId,
     now,
   };
-  const evaluation = evaluateBooking(buildContext(data, base), startMs);
+  let effectiveDateKey = input.sessionDateKey || dateKey;
+  let activeData = data;
+  let activeBase = { ...base, dateKey: effectiveDateKey };
+  let evaluation = evaluateBooking(buildContext(activeData, activeBase), startMs);
+
+  // If booking is post-midnight (00:00..05:59 Cairo) and no morning window opened yet,
+  // check the previous evening's overnight shift (e.g., 3:00 PM -> 2:00 AM next day).
+  if (evaluation.outcome === 'rejected' && !input.sessionDateKey) {
+    const cairoHour =
+      Number(
+        new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Africa/Cairo',
+          hour: '2-digit',
+          hour12: false,
+        }).format(new Date(startMs))
+      ) % 24;
+    if (cairoHour < 6) {
+      const prevDateKey = addDaysToDateKey(dateKey, -1);
+      const prevData = await loadSchedulingData(
+        input.orgId,
+        input.providerId,
+        input.branchId,
+        prevDateKey,
+        toKey
+      );
+      const prevBase = { ...base, dateKey: prevDateKey };
+      const prevEval = evaluateBooking(buildContext(prevData, prevBase), startMs);
+      if (prevEval.outcome !== 'rejected') {
+        effectiveDateKey = prevDateKey;
+        activeData = prevData;
+        activeBase = prevBase;
+        evaluation = prevEval;
+      }
+    }
+  }
+
   const source = input.source ?? 'secretary';
 
   const reject = async (reasons: BookingReason[], refresh = false): Promise<BookAppointmentResult> => {
-    const source = refresh
-      ? await loadSchedulingData(input.orgId, input.providerId, input.branchId, dateKey, toKey)
-      : data;
+    const src = refresh
+      ? await loadSchedulingData(input.orgId, input.providerId, input.branchId, effectiveDateKey, toKey)
+      : activeData;
     return {
       outcome: 'rejected',
       created: false,
@@ -361,14 +433,28 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
       appointmentId: null,
       queueNumber: null,
       reasons,
-      alternatives: collectAlternatives(source, base, startMs),
+      alternatives: collectAlternatives(src, activeBase, startMs),
     };
   };
 
-  if (evaluation.outcome === 'rejected' || !evaluation.option) return reject(evaluation.reasons);
+  const directStaffOverride =
+    (evaluation.outcome === 'rejected' || !evaluation.option) &&
+    source === 'secretary' &&
+    Boolean(input.override);
 
-  const staffOverride = evaluation.outcome === 'pending_approval' && source === 'secretary' && Boolean(input.override);
-  if (evaluation.outcome === 'pending_approval' && source === 'secretary' && !input.override) {
+  if ((evaluation.outcome === 'rejected' || !evaluation.option) && !directStaffOverride) {
+    return reject(evaluation.reasons);
+  }
+
+  const staffOverride =
+    directStaffOverride ||
+    (evaluation.outcome === 'pending_approval' && source === 'secretary' && Boolean(input.override));
+  if (
+    !directStaffOverride &&
+    evaluation.outcome === 'pending_approval' &&
+    source === 'secretary' &&
+    !input.override
+  ) {
     return {
       outcome: 'pending_approval',
       created: false,
@@ -376,16 +462,30 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
       appointmentId: null,
       queueNumber: null,
       reasons: evaluation.reasons,
-      alternatives: collectAlternatives(data, base, startMs),
+      alternatives: collectAlternatives(activeData, activeBase, startMs),
     };
   }
 
-  const confirmation = evaluation.outcome === 'pending_approval' && !staffOverride ? 'pending_approval' : 'confirmed';
-  const option = evaluation.option;
+  const confirmation =
+    !directStaffOverride && evaluation.outcome === 'pending_approval' && !staffOverride
+      ? 'pending_approval'
+      : 'confirmed';
+  const option: AvailabilityOption =
+    directStaffOverride || !evaluation.option
+      ? {
+          blockId: 'staff-direct',
+          mode: 'slots',
+          startAt: new Date(startMs),
+          endAt: new Date(startMs + durationMin * 60000),
+          remaining: 1,
+        }
+      : evaluation.option;
   const isQueue = option.mode === 'queue';
-  const limit = base.isUrgent ? data.rules.daily_capacity : Math.max(0, data.rules.daily_capacity - data.rules.urgent_reserved);
-  const enforceCapacity = !staffOverride && !data.rules.allow_overbook;
-  const id = makeId('apt');
+  const limit = activeBase.isUrgent
+    ? activeData.rules.daily_capacity
+    : Math.max(0, activeData.rules.daily_capacity - activeData.rules.urgent_reserved);
+  const enforceCapacity = !staffOverride && !activeData.rules.allow_overbook;
+  const id = idempotentId ?? makeId('apt');
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -414,12 +514,12 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
           visitTypeId,
           contactId,
           option.mode,
-          dateKey,
+          effectiveDateKey,
           option.startAt.toISOString(),
           new Date(option.startAt.getTime() + durationMin * 60000).toISOString(),
           durationMin,
           isQueue,
-          base.isUrgent,
+          activeBase.isUrgent,
           source,
           input.actor,
           confirmation,
@@ -441,7 +541,7 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
           appointmentId: null,
           queueNumber: null,
           reasons: ['over_capacity'],
-          alternatives: collectAlternatives(data, base, startMs),
+          alternatives: collectAlternatives(activeData, activeBase, startMs),
         };
       }
 
@@ -453,7 +553,11 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
           input.orgId,
           id,
           input.actor,
-          staffOverride ? `override:${evaluation.reasons.join(',')}` : null,
+          directStaffOverride
+            ? 'override:staff_direct'
+            : staffOverride
+              ? `override:${evaluation.reasons.join(',')}`
+              : null,
           JSON.stringify({ source, mode: option.mode, confirmation, reasons: evaluation.reasons }),
         ]
       );
@@ -470,7 +574,27 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Book
     } catch (err) {
       const code = (err as { code?: string }).code;
       if (code === '23P01') return reject(['slot_taken'], true);
-      if (code === '23505' && isQueue) continue;
+      if (code === '23505') {
+        if (idempotentId) {
+          const existingRows = await runner().query(
+            `SELECT id, queue_number, confirmation_state FROM appointments WHERE id = $1 AND org_id = $2 LIMIT 1`,
+            [idempotentId, input.orgId]
+          );
+          if (existingRows.length > 0) {
+            const existing = existingRows[0];
+            return {
+              outcome: existing.confirmation_state === 'pending_approval' ? 'pending_approval' : 'confirmed',
+              created: true,
+              needsOverride: false,
+              appointmentId: existing.id as string,
+              queueNumber: existing.queue_number === null ? null : Number(existing.queue_number),
+              reasons: [],
+              alternatives: [],
+            };
+          }
+        }
+        if (isQueue) continue;
+      }
       throw err;
     }
   }
@@ -549,8 +673,8 @@ export async function getDayBoard(params: {
   const args: unknown[] = [params.orgId, params.branchId, params.dateKey];
   if (params.providerId) args.push(params.providerId);
 
-  const dayStartIso = `${params.dateKey}T00:00:00+02:00`;
-  const dayEndIso = `${params.dateKey}T23:59:59+02:00`;
+  const dayStartIso = `${params.dateKey}T06:00:00+02:00`;
+  const dayEndIso = `${addDaysToDateKey(params.dateKey, 1)}T06:00:00+02:00`;
   const breakArgs: unknown[] = [params.orgId, params.branchId, dayStartIso, dayEndIso];
   const breakProviderClause = params.providerId ? 'AND (provider_id IS NULL OR provider_id = $5)' : '';
   if (params.providerId) breakArgs.push(params.providerId);
@@ -740,8 +864,9 @@ export async function notifyDynamicQueueTurn(params: {
       reason: 'queue_next_turn',
       text: `دورك الجاي يا ${nextPatient.contact_name}! المريض اللي قبلك دخل الكشف دلوقتي، جهّز نفسك للدخول.`,
     });
-    await db.query(`UPDATE appointments SET next_turn_notified_at = NOW() WHERE id = $1`, [
+    await db.query(`UPDATE appointments SET next_turn_notified_at = NOW() WHERE id = $1 AND org_id = $2`, [
       nextPatient.id,
+      params.orgId,
     ]);
   }
 
@@ -755,8 +880,9 @@ export async function notifyDynamicQueueTurn(params: {
       reason: 'queue_two_ahead',
       text: `باقي حالتين قبلك يا ${twoAhead.contact_name}، تقدر تتحرك للعيادة دلوقتي عشان توصل في دورك.`,
     });
-    await db.query(`UPDATE appointments SET two_ahead_notified_at = NOW() WHERE id = $1`, [
+    await db.query(`UPDATE appointments SET two_ahead_notified_at = NOW() WHERE id = $1 AND org_id = $2`, [
       twoAhead.id,
+      params.orgId,
     ]);
   }
 }
@@ -820,14 +946,14 @@ export async function transitionAppointment(params: {
       );
       if (!autoRows[0]?.staff_mobile_brief_enabled) return;
       const prvRows = await db.query(
-        `SELECT phone, display_name_ar FROM providers WHERE id = $1 LIMIT 1`,
-        [row.provider_id]
+        `SELECT phone, display_name_ar FROM providers WHERE id = $1 AND org_id = $2 LIMIT 1`,
+        [row.provider_id, params.orgId]
       );
       const docPhone = prvRows[0]?.phone as string | null;
       if (!docPhone) return;
       const patRows = await db.query(
-        `SELECT name, primary_concern, last_visit_date FROM patients WHERE id = $1 LIMIT 1`,
-        [row.resolved_patient_id]
+        `SELECT name, primary_concern, last_visit_date FROM patients WHERE id = $1 AND org_id = $2 LIMIT 1`,
+        [row.resolved_patient_id, params.orgId]
       );
       if (!patRows[0]) return;
       await sendStaffWhatsAppMessage({
@@ -890,6 +1016,7 @@ export async function rescheduleAppointmentBlock(params: {
 
 export async function batchRescheduleTimelineBlocks(params: {
   orgId: string;
+  sessionDateKey?: string;
   updates: Array<{
     id: string;
     kind: 'appointment' | 'break';
@@ -922,7 +1049,7 @@ export async function batchRescheduleTimelineBlocks(params: {
       continue;
     }
 
-    const newDateKey = getCairoDateKey(new Date(startMs));
+    const newDateKey = params.sessionDateKey || getCairoDateKey(new Date(startMs));
     const existing = await db.query(
       `SELECT start_at FROM appointments WHERE id = $1 AND org_id = $2 LIMIT 1`,
       [item.id, params.orgId]

@@ -151,7 +151,7 @@ export function ReceptionWorkspace({
   return (
     <div className="space-y-4">
       {/* Top Bar: 3-Segment View Switcher + Search */}
-      <div className="rounded-[20px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-3.5 sm:p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="rounded-[var(--radius-card)] glass-card p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <SegmentedControl
           value={view}
           onChange={setView}
@@ -189,7 +189,7 @@ export function ReceptionWorkspace({
       {view === 'needs_action' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Pending Approvals */}
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-3">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[var(--color-ink)]">
                 {isAr ? 'طلبات حجز وتعديلات بانتظار الموافقة' : 'Pending Approvals'}
@@ -208,7 +208,7 @@ export function ReceptionWorkspace({
                 {pending.map((item) => (
                   <div
                     key={item.id}
-                    className="p-3.5 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] space-y-2.5 text-xs"
+                    className="p-3.5 rounded-[14px] bg-[var(--color-brand-yellow-soft)]/60 border border-[var(--color-status-warning-border)]/70 space-y-2.5 text-xs transition-[background-color,box-shadow] duration-150 ease-out hover:ring-2 hover:ring-[var(--color-primary)]/85 hover:bg-[var(--color-white)]"
                   >
                     <div className="font-bold text-[var(--color-ink)]">
                       {isAr ? item.summaryAr : item.summaryEn}
@@ -218,7 +218,7 @@ export function ReceptionWorkspace({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleDecide(item.id, 'approved')}
-                        className="px-3.5 py-1.5 rounded-[10px] bg-[var(--color-brand-sage)] text-[var(--color-on-primary)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-[var(--radius-pill)] glass-dark text-[var(--color-white)] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>{isAr ? 'موافقة وتأكيد' : 'Approve'}</span>
@@ -227,7 +227,7 @@ export function ReceptionWorkspace({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleDecide(item.id, 'rejected')}
-                        className="px-3.5 py-1.5 rounded-[10px] bg-[var(--color-brand-coral-soft)] text-[var(--color-status-critical-ink)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-[var(--radius-pill)] pill-bevel text-[var(--color-status-critical-ink)] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>{isAr ? 'رفض' : 'Reject'}</span>
@@ -240,7 +240,7 @@ export function ReceptionWorkspace({
           </section>
 
           {/* Escalated Conversations */}
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-3">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[var(--color-ink)]">
                 {isAr ? 'محادثات محوّلة للسكرتيرة' : 'Bot Escalations & Handoffs'}
@@ -259,7 +259,7 @@ export function ReceptionWorkspace({
                 {handoffs.map((c) => (
                   <div
                     key={c.id}
-                    className="p-3.5 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-between gap-3 text-xs"
+                    className="p-3.5 rounded-[14px] bg-[var(--color-brand-coral-soft)]/60 border border-[var(--color-status-critical-border)]/70 flex items-center justify-between gap-3 text-xs transition-[background-color,box-shadow] duration-150 ease-out hover:ring-2 hover:ring-[var(--color-primary)]/85 hover:bg-[var(--color-white)]"
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-[var(--color-ink)] truncate">
@@ -275,7 +275,7 @@ export function ReceptionWorkspace({
                         setSelectedConvId(c.id);
                         setView('conversations');
                       }}
-                      className="px-3.5 py-1.5 rounded-[10px] bg-[var(--color-ink)] text-[var(--color-white)] font-bold shrink-0 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-[var(--radius-pill)] glass-dark text-[var(--color-white)] font-bold shrink-0 cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
                     >
                       {isAr ? 'رد الآن' : 'Open Chat'}
                     </button>
@@ -290,7 +290,7 @@ export function ReceptionWorkspace({
       {/* VIEW 2: UNIFIED WHATSAPP & TELEGRAM INBOX */}
       {view === 'conversations' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <section className="lg:col-span-4 rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-4 shadow-2xs space-y-3">
+          <section className="lg:col-span-4 rounded-[var(--radius-card)] glass-card p-4 space-y-3">
             <div className="flex flex-wrap gap-1.5">
               {(['all', 'whatsapp', 'telegram'] as ChannelFilter[]).map((ch) => (
                 <ChipToggle
@@ -341,7 +341,7 @@ export function ReceptionWorkspace({
             </div>
           </section>
 
-          <section className="lg:col-span-8 rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs">
+          <section className="lg:col-span-8 rounded-[var(--radius-card)] glass-card p-5">
             {selectedConv ? (
               <div className="flex flex-col h-[500px] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--color-border-grid)]">
@@ -379,7 +379,7 @@ export function ReceptionWorkspace({
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-2.5 p-3 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border-grid)]">
+                <div className="flex-1 overflow-y-auto space-y-2.5 p-3 rounded-[16px] surface-recessed">
                   {selectedConv.messages.map((m) => (
                     <div
                       key={m.id}
@@ -418,7 +418,7 @@ export function ReceptionWorkspace({
                   />
                   <button
                     type="submit"
-                    className="h-10 px-4 rounded-[12px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="h-10 px-4 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.96] transition-[transform,filter] duration-150 ease-out hover:brightness-95"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{t.sendReply}</span>
@@ -437,7 +437,7 @@ export function ReceptionWorkspace({
       {/* VIEW 3: BOOKINGS & NOTIFICATION TRAIL */}
       {view === 'bookings' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <section className="lg:col-span-7 rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-3">
+          <section className="lg:col-span-7 rounded-[var(--radius-card)] glass-card p-5 space-y-3">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">
               {isAr ? 'أحدث الحجوزات وحالة التأكيد' : 'Recent Bookings & Confirmation Trail'}
             </h2>
@@ -482,7 +482,7 @@ export function ReceptionWorkspace({
             </div>
           </section>
 
-          <section className="lg:col-span-5 rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-3">
+          <section className="lg:col-span-5 rounded-[var(--radius-card)] glass-card p-5 space-y-3">
             <h2 className="text-sm font-bold text-[var(--color-ink)] flex items-center gap-1.5">
               <Bell className="w-4 h-4 text-[var(--color-primary-ink)]" />
               <span>{isAr ? 'سجل الإشعارات المرسلة' : 'Notification Delivery Log'}</span>

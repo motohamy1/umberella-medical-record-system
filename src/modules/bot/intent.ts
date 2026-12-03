@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GoogleGenAI } from '@google/genai';
+import { GEMINI_STABLE_MODELS, extractJsonFromLlmText, scrubClinicalPii, withTimeout } from '@/lib/ai/safety';
 import { normalizeEgyptPhone } from '@/modules/scheduling/phone';
 
 export const BotIntentTypeSchema = z.enum([
@@ -215,6 +216,7 @@ export async function extractBotIntent(
 
   try {
     const ai = new GoogleGenAI({ apiKey });
+    const safeMessage = scrubClinicalPii(text) || text.trim();
     const prompt = `Classify this Egyptian Arabic / Franco-Arabic / English clinic message into a structured booking intent.
 NEVER provide medical advice. Only return JSON matching:
 {
@@ -231,15 +233,30 @@ NEVER provide medical advice. Only return JSON matching:
 }
 Available branches: ${clinicContext.branchNames.join(', ')}
 Available visit types: ${clinicContext.visitTypeNames.join(', ')}
-Message: ${text}`;
+Message: ${safeMessage}`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
-      config: { responseMimeType: 'application/json', temperature: 0.1 },
-    });
-    const parsed = JSON.parse(response.text?.trim() || '{}');
-    return ExtractedBotIntentSchema.parse(parsed);
+    for (const model of GEMINI_STABLE_MODELS) {
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: prompt,
+            config: { responseMimeType: 'application/json', temperature: 0.1 },
+          }),
+          12000,
+          `bot_intent:${model}`
+        );
+        if (!response.text) continue;
+        const parsed = ExtractedBotIntentSchema.parse(extractJsonFromLlmText(response.text));
+        return {
+          ...parsed,
+          extractedPhone: parsed.extractedPhone || heuristic.extractedPhone,
+        };
+      } catch {
+        continue;
+      }
+    }
+    return heuristic;
   } catch {
     return heuristic;
   }

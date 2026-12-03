@@ -13,42 +13,66 @@ import { AppFrame } from '@/components/primitives/AppFrame';
 import { NotchHeader } from '@/components/primitives/NotchHeader';
 import { ModuleCard } from '@/components/cards/ModuleCard';
 import { getDictionary, type Locale } from '@/i18n';
+import { getClientLocale, setClientLocale } from '@/i18n/client';
+import { sanitizeNextPath } from '@/lib/auth/role';
 import { signInAction } from './actions';
 import { authClient } from '@/lib/auth/client';
 
 function LoginContent() {
   const searchParams = useSearchParams();
-  const nextParam = searchParams.get('next') || '';
-  const [locale, setLocale] = useState<Locale>('en');
+  const safeNext = sanitizeNextPath(searchParams.get('next'));
+  const [locale, setLocale] = useState<Locale>(() =>
+    typeof window !== 'undefined' ? getClientLocale() : 'ar'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGooglePending, setIsGooglePending] = useState(false);
   const dict = getDictionary(locale);
+  const isAr = locale === 'ar';
 
   const handleGoogle = async () => {
     setError('');
+    setIsGooglePending(true);
     try {
-      const callbackUrl = nextParam.startsWith('/')
-        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextParam)}`
+      const callbackUrl = safeNext
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
         : `${window.location.origin}/auth/callback`;
-      const { error } = await authClient.signIn.social({
+      const { error: googleErr } = await authClient.signIn.social({
         provider: 'google',
         callbackURL: callbackUrl,
         errorCallbackURL: `${window.location.origin}/login`,
       });
-      if (error) {
-        setError(error.message || 'Google sign-in is not available right now.');
+      if (googleErr) {
+        setError(
+          googleErr.message ||
+            (isAr
+              ? 'تسجيل الدخول عبر Google غير متاح حالياً.'
+              : 'Google sign-in is not available right now.')
+        );
+        setIsGooglePending(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isAr
+            ? 'تعذر تسجيل الدخول عبر Google.'
+            : 'Google sign-in failed.'
+      );
+      setIsGooglePending(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
-      setError('Please fill in both email and password.');
+      setError(
+        isAr
+          ? 'يرجى إدخال البريد الإلكتروني وكلمة المرور.'
+          : 'Please fill in both email and password.'
+      );
       return;
     }
     setIsSubmitting(true);
@@ -56,8 +80,8 @@ function LoginContent() {
     const formData = new FormData();
     formData.set('email', email);
     formData.set('password', password);
-    if (nextParam.startsWith('/')) {
-      formData.set('next', nextParam);
+    if (safeNext) {
+      formData.set('next', safeNext);
     }
     const result = await signInAction(formData);
     if (result?.error) {
@@ -67,7 +91,9 @@ function LoginContent() {
   };
 
   const toggleLocale = () => {
-    setLocale((prev) => (prev === 'en' ? 'ar' : 'en'));
+    const next: Locale = locale === 'en' ? 'ar' : 'en';
+    setLocale(next);
+    setClientLocale(next);
   };
 
   return (
@@ -97,13 +123,44 @@ function LoginContent() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {error && (
-                <div className="p-3 text-xs rounded-xl bg-[var(--color-status-critical)]/15 border border-[var(--color-status-critical)]/40 text-[var(--color-ink)]">
-                  {error}
-                </div>
-              )}
+            {error && (
+              <div className="mb-4 p-3 text-xs rounded-xl bg-[var(--color-status-critical)]/15 border border-[var(--color-status-critical)]/40 text-[var(--color-ink)]">
+                {error}
+              </div>
+            )}
 
+            <button
+              type="button"
+              onClick={handleGoogle}
+              disabled={isGooglePending || isSubmitting}
+              className="w-full py-2.5 px-4 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-sm shadow-xs hover:bg-[var(--color-primary-hover)] active:scale-95 transition-all flex items-center justify-center gap-2.5 disabled:opacity-60"
+            >
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M21.35 11.1h-9.17v2.98h5.24c-.23 1.48-1.69 4.35-5.24 4.35-3.15 0-5.72-2.61-5.72-5.83s2.57-5.83 5.72-5.83c1.8 0 3 .77 3.69 1.43l2.51-2.42C16.77 4.28 14.68 3.4 12.18 3.4 7.1 3.4 3 7.5 3 12.6s4.1 9.2 9.18 9.2c5.3 0 8.81-3.73 8.81-8.98 0-.6-.06-1.06-.14-1.72z"
+                />
+              </svg>
+              <span>
+                {isGooglePending
+                  ? isAr
+                    ? 'جاري التحويل إلى Google…'
+                    : 'Connecting to Google…'
+                  : isAr
+                    ? 'المتابعة باستخدام Google'
+                    : 'Continue with Google'}
+              </span>
+            </button>
+
+            <div className="relative my-5 flex items-center">
+              <div className="flex-1 border-t border-[var(--color-ink-soft)]/25" />
+              <span className="px-3 text-[11px] font-medium text-[var(--color-ink-muted)]">
+                {isAr ? 'أو بالبريد الإلكتروني' : 'or continue with email'}
+              </span>
+              <div className="flex-1 border-t border-[var(--color-ink-soft)]/25" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-[var(--color-ink-muted)] mb-1">
                   {dict.auth.email}
@@ -143,25 +200,19 @@ function LoginContent() {
 
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full py-2.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-sm shadow-xs hover:bg-[var(--color-primary-hover)] active:scale-95 transition-all mt-2 disabled:opacity-60"
+                disabled={isSubmitting || isGooglePending}
+                className="w-full py-2.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/40 text-[var(--color-ink)] font-semibold text-sm hover:bg-[var(--color-white)] active:scale-95 transition-all mt-2 disabled:opacity-60"
               >
-                {isSubmitting ? 'Signing in…' : dict.auth.submit}
+                {isSubmitting
+                  ? isAr
+                    ? 'جاري تسجيل الدخول…'
+                    : 'Signing in…'
+                  : dict.auth.submit}
               </button>
             </form>
 
-            <div className="mt-4">
-              <button
-                type="button"
-                onClick={handleGoogle}
-                className="w-full py-2.5 rounded-[var(--radius-pill)] bg-[var(--color-surface)] border border-[var(--color-ink-soft)]/40 text-[var(--color-ink)] font-semibold text-sm hover:bg-[var(--color-white)] transition-all"
-              >
-                Continue with Google
-              </button>
-            </div>
-
             <div className="mt-6 pt-4 border-t border-[var(--color-ink-soft)]/20 text-center text-xs text-[var(--color-ink-muted)]">
-              <span>Need an account? </span>
+              <span>{isAr ? 'تحتاج إلى حساب جديد؟ ' : 'Need an account? '}</span>
               <Link href="/signup" className="text-[var(--color-ink)] font-semibold underline">
                 {dict.auth.createAccount}
               </Link>

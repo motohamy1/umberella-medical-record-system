@@ -97,3 +97,13 @@ export function isStaffRole(role: string | null | undefined): role is StaffRole 
 export function homePathForStaff(): string {
   return STAFF_HOME_PATH;
 }
+
+/** Ensures redirect `next` parameters stay strictly on the local origin (no `//evil.com` or `https://`). */
+export function sanitizeNextPath(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/')) return null;
+  if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) return null;
+  if (trimmed.includes('://') || /[\r\n\0]/.test(trimmed)) return null;
+  return trimmed;
+}

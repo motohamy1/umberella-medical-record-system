@@ -99,7 +99,7 @@ export function ClinicInsightsCard({
 
         {/* Repeat No-Shows + Busiest Days */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-3 rounded-[14px] bg-[var(--color-surface)] shadow-[var(--shadow-border)] space-y-1.5">
+          <div className="p-3 rounded-[14px] bg-[var(--color-brand-yellow-soft)]/60 border border-[var(--color-status-warning-border)]/70 space-y-1.5">
             <div className="font-bold text-[var(--color-ink)] flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5 text-[var(--color-status-warning-ink)]" />
               {t.repeatNoShowsTitle}
@@ -118,7 +118,7 @@ export function ClinicInsightsCard({
             )}
           </div>
 
-          <div className="p-3 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-hairline)] space-y-1.5">
+          <div className="p-3 rounded-xl bg-[var(--color-brand-teal-soft)]/55 border border-[var(--color-status-info-border)]/70 space-y-1.5">
             <div className="font-bold text-[var(--color-ink)]">{t.busiestDaysTitle}</div>
             <div className="flex flex-wrap gap-1.5">
               {insights.busiestWeekdays.slice(0, 4).map((d) => (

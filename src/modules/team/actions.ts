@@ -182,7 +182,7 @@ export async function acceptStaffInvitationAction(
     const userId = data?.user?.id;
     if (!userId) throw new Error('UNAUTHORIZED');
 
-    const res = await acceptStaffInvitation(rawToken, userId);
+    const res = await acceptStaffInvitation(rawToken, userId, data?.user?.email ?? null);
     const store = await cookies();
     store.set(ACTIVE_ORG_COOKIE, res.orgId, {
       httpOnly: true,

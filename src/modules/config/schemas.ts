@@ -19,6 +19,35 @@ export const TimeHHMMSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:MM in 24-hour format');
 
+export function parseTimeToMinutes(hhmm: string): number {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec((hhmm || '').trim());
+  if (!m) return 0;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+export function isOvernightShift(startTime: string, endTime: string): boolean {
+  return parseTimeToMinutes(endTime) < parseTimeToMinutes(startTime);
+}
+
+export function getShiftDurationMinutes(startTime: string, endTime: string): number {
+  const start = parseTimeToMinutes(startTime);
+  const end = parseTimeToMinutes(endTime);
+  if (end === start) return 0;
+  return end > start ? end - start : end + 1440 - start;
+}
+
+/**
+ * Valid shifts either close later the same day OR extend past midnight up to 6:00 AM next day
+ * (max 18 hours total), preventing accidental inverted daytime inputs like 21:00 -> 17:00.
+ */
+export function isValidWorkingShift(startTime: string, endTime: string): boolean {
+  const start = parseTimeToMinutes(startTime);
+  const end = parseTimeToMinutes(endTime);
+  if (start === end) return false;
+  if (end > start) return true;
+  return end <= 360 && end + 1440 - start <= 18 * 60;
+}
+
 export const FollowupPolicyModeSchema = z.enum([
   'free_within_days',
   'reduced_fee',
@@ -43,7 +72,7 @@ export const TemplateVisitTypeSchema = z.object({
   nameEn: z.string().min(1),
   durationMin: z.number().int().min(5).max(240),
   priceEgp: z.number().int().min(0).max(100000),
-  color: z.string().min(4).max(20).default('#00C2CB'),
+  color: z.string().min(4).max(20).default('oklch(0.662 0.203 77.336)'),
   requiresPriorVisit: z.boolean().default(false),
   bookableByBot: z.boolean().default(true),
 });
@@ -116,7 +145,7 @@ export const CreateVisitTypeSchema = z.object({
   nameEn: z.string().trim().min(1),
   durationMin: z.number().int().min(5).max(240),
   priceEgp: z.number().int().min(0).max(100000),
-  color: z.string().default('#00C2CB'),
+  color: z.string().default('oklch(0.662 0.203 77.336)'),
   requiresPriorVisit: z.boolean().default(false),
   bookableByBot: z.boolean().default(true),
 });
@@ -132,11 +161,41 @@ export const CreateWorkingHoursSchema = z
     bookingMode: BookingModeSchema.default('slots'),
     capacity: z.number().int().min(1).max(200).nullable().optional(),
   })
-  .refine((v) => v.endTime > v.startTime, {
-    message: 'End time must be after start time',
+  .refine((v) => isValidWorkingShift(v.startTime, v.endTime), {
+    message: 'Closing time must be after opening time (or up to 6:00 AM next day for overnight shifts)',
     path: ['endTime'],
   });
 export type CreateWorkingHoursInput = z.infer<typeof CreateWorkingHoursSchema>;
+
+export const UpdateWorkingHoursSchema = z
+  .object({
+    weekday: z.number().int().min(0).max(6),
+    startTime: TimeHHMMSchema,
+    endTime: TimeHHMMSchema,
+    bookingMode: BookingModeSchema.default('slots'),
+    capacity: z.number().int().min(1).max(200).nullable().optional(),
+  })
+  .refine((v) => isValidWorkingShift(v.startTime, v.endTime), {
+    message: 'Closing time must be after opening time (or up to 6:00 AM next day for overnight shifts)',
+    path: ['endTime'],
+  });
+export type UpdateWorkingHoursInput = z.infer<typeof UpdateWorkingHoursSchema>;
+
+export const BulkSetWorkingHoursSchema = z
+  .object({
+    providerId: z.string().min(1),
+    branchId: z.string().min(1),
+    weekdays: z.array(z.number().int().min(0).max(6)).min(1),
+    startTime: TimeHHMMSchema,
+    endTime: TimeHHMMSchema,
+    bookingMode: BookingModeSchema.default('slots'),
+    capacity: z.number().int().min(1).max(200).nullable().optional(),
+  })
+  .refine((v) => isValidWorkingShift(v.startTime, v.endTime), {
+    message: 'Closing time must be after opening time (or up to 6:00 AM next day for overnight shifts)',
+    path: ['endTime'],
+  });
+export type BulkSetWorkingHoursInput = z.infer<typeof BulkSetWorkingHoursSchema>;
 
 export const CreateScheduleExceptionSchema = z
   .object({

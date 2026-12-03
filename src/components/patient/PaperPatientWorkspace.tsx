@@ -681,7 +681,7 @@ export function PaperPatientWorkspace({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
 
           {/* Patient Profile Card (Left) — Aligned Height & Same Bottom Line */}
-          <div className="lg:col-span-4 xl:col-span-3 bg-[var(--color-surface-subtle)] rounded-[24px] p-3.5 sm:p-4 flex flex-col justify-between h-full shadow-sm border border-white/60 relative overflow-hidden">
+          <div className="lg:col-span-4 xl:col-span-3 glass-card rounded-[24px] p-3.5 sm:p-4 flex flex-col justify-between h-full relative overflow-hidden">
             <div className="flex flex-col gap-2.5">
               {/* Top Identity Block */}
               <div className="flex items-start gap-3">
@@ -838,7 +838,7 @@ export function PaperPatientWorkspace({
                     className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-3.5 items-stretch h-full"
                   >
                     {/* Diagnosis & Clinical Impression Card (7 cols) */}
-                    <div className="md:col-span-7 bg-[var(--color-surface-subtle)] rounded-[22px] p-3.5 sm:p-4 border border-white/60 shadow-xs flex flex-col justify-between gap-2 h-full">
+                    <div className="md:col-span-7 glass-card rounded-[22px] p-3.5 sm:p-4 flex flex-col justify-between gap-2 h-full">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-1.5">
@@ -890,7 +890,7 @@ export function PaperPatientWorkspace({
                     </div>
 
                     {/* Live Vital Signs Panel (5 cols) */}
-                    <div className="md:col-span-5 bg-[var(--color-surface-subtle)] rounded-[22px] p-3 sm:p-3.5 border border-white/60 shadow-xs flex flex-col justify-between gap-2 h-full">
+                    <div className="md:col-span-5 glass-card rounded-[22px] p-3 sm:p-3.5 flex flex-col justify-between gap-2 h-full">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[10px] font-bold text-[var(--color-ink-muted)] uppercase tracking-wider">
                           Current Vital Signs
@@ -996,7 +996,7 @@ export function PaperPatientWorkspace({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-                    className="bg-[var(--color-surface-subtle)] rounded-[22px] p-3.5 sm:p-4 border border-white/60 shadow-xs flex flex-col justify-between gap-2.5 h-full min-h-[140px]"
+                    className="glass-card rounded-[22px] p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 h-full min-h-[140px]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -1345,7 +1345,7 @@ export function PaperPatientWorkspace({
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
           
           {/* 1. Vital Signs History Card (~50% width) */}
-          <div className="lg:col-span-6 bg-[var(--color-surface-subtle)] rounded-[24px] p-4 sm:p-5 flex flex-col justify-between shadow-sm border border-white/60 relative min-h-[170px] overflow-hidden">
+          <div className="lg:col-span-6 glass-card rounded-[24px] p-4 sm:p-5 flex flex-col justify-between relative min-h-[170px] overflow-hidden">
             
             {/* Top Scoop Notch Header */}
             <div className="flex items-center justify-between relative z-10">
@@ -1411,7 +1411,7 @@ export function PaperPatientWorkspace({
           </div>
 
           {/* 2. Records Card (~25% width) */}
-          <div className="lg:col-span-3 bg-[var(--color-surface-subtle)] rounded-[24px] p-4 sm:p-5 flex flex-col justify-between shadow-sm border border-white/60 relative min-h-[170px] overflow-hidden">
+          <div className="lg:col-span-3 glass-card rounded-[24px] p-4 sm:p-5 flex flex-col justify-between relative min-h-[170px] overflow-hidden">
             
             {/* Top Scoop Notch Header */}
             <div className="flex items-center justify-between relative z-10">
@@ -1464,7 +1464,7 @@ export function PaperPatientWorkspace({
           </div>
 
           {/* 3. Labs Card (~25% width) */}
-          <div className="lg:col-span-3 bg-[var(--color-surface-subtle)] rounded-[24px] p-4 sm:p-5 flex flex-col justify-between shadow-sm border border-white/60 relative min-h-[170px] overflow-hidden">
+          <div className="lg:col-span-3 glass-card rounded-[24px] p-4 sm:p-5 flex flex-col justify-between relative min-h-[170px] overflow-hidden">
             
             {/* Top Scoop Notch Header */}
             <div className="flex items-center justify-between relative z-10">

@@ -5,6 +5,7 @@ import type {
   NormalizedInboundMessage,
   OutboundMessage,
 } from './types';
+import type { WhatsAppDeliveryStatus } from './outbox';
 
 interface WhatsAppCredentials {
   phoneNumberId: string;
@@ -29,6 +30,13 @@ interface WhatsAppWebhookPayload {
             button_reply?: { id?: string; title?: string };
             list_reply?: { id?: string; title?: string };
           };
+        }>;
+        statuses?: Array<{
+          id?: string;
+          status?: string;
+          recipient_id?: string;
+          timestamp?: string;
+          errors?: Array<{ code?: number; title?: string; message?: string }>;
         }>;
       };
     }>;
@@ -69,46 +77,98 @@ export class WhatsAppCloudAdapter implements ChannelAdapter {
     const mode = searchParams.get('hub.mode');
     const token = searchParams.get('hub.verify_token');
     const challenge = searchParams.get('hub.challenge');
-    if (mode === 'subscribe' && token && token === verifyToken && challenge) {
-      return challenge;
+    if (mode !== 'subscribe' || !token || !verifyToken || !challenge) {
+      return null;
     }
-    return null;
+    const a = Buffer.from(token, 'utf8');
+    const b = Buffer.from(verifyToken, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return null;
+    }
+    return challenge;
+  }
+
+  receiveAll(payload: unknown): NormalizedInboundMessage[] {
+    const body = payload as WhatsAppWebhookPayload | null;
+    const out: NormalizedInboundMessage[] = [];
+    for (const entry of body?.entry ?? []) {
+      for (const change of entry.changes ?? []) {
+        const value = change.value;
+        const contacts = value?.contacts ?? [];
+        for (const msg of value?.messages ?? []) {
+          const contactName =
+            contacts.find((c) => c.wa_id === msg.from)?.profile?.name ??
+            contacts[0]?.profile?.name ??
+            null;
+          const callbackData =
+            msg.interactive?.button_reply?.id ?? msg.interactive?.list_reply?.id ?? null;
+          const audioMediaId = msg.audio?.id ?? null;
+          const audioMimeType = msg.audio?.mime_type ?? null;
+          const text =
+            msg.text?.body?.trim() ||
+            msg.interactive?.button_reply?.title ||
+            msg.interactive?.list_reply?.title ||
+            callbackData ||
+            (audioMediaId ? '[voice_note]' : '');
+
+          if (!text) continue;
+
+          out.push({
+            channel: 'whatsapp',
+            externalChatId: msg.from,
+            externalMessageId: msg.id,
+            senderName: contactName,
+            senderPhone: `+${msg.from.replace(/^\+/, '')}`,
+            text,
+            callbackData,
+            audioMediaId,
+            audioMimeType,
+            receivedAt: msg.timestamp
+              ? new Date(Number(msg.timestamp) * 1000).toISOString()
+              : new Date().toISOString(),
+          });
+        }
+      }
+    }
+    return out;
   }
 
   receive(payload: unknown): NormalizedInboundMessage | null {
+    return this.receiveAll(payload)[0] ?? null;
+  }
+
+  extractStatuses(payload: unknown): WhatsAppDeliveryStatus[] {
     const body = payload as WhatsAppWebhookPayload | null;
-    const value = body?.entry?.[0]?.changes?.[0]?.value;
-    const msg = value?.messages?.[0];
-    if (!msg) return null;
-
-    const contactName = value?.contacts?.[0]?.profile?.name ?? null;
-    const callbackData =
-      msg.interactive?.button_reply?.id ?? msg.interactive?.list_reply?.id ?? null;
-    const audioMediaId = msg.audio?.id ?? null;
-    const audioMimeType = msg.audio?.mime_type ?? null;
-    const text =
-      msg.text?.body?.trim() ||
-      msg.interactive?.button_reply?.title ||
-      msg.interactive?.list_reply?.title ||
-      callbackData ||
-      (audioMediaId ? '[voice_note]' : '');
-
-    if (!text) return null;
-
-    return {
-      channel: 'whatsapp',
-      externalChatId: msg.from,
-      externalMessageId: msg.id,
-      senderName: contactName,
-      senderPhone: `+${msg.from.replace(/^\+/, '')}`,
-      text,
-      callbackData,
-      audioMediaId,
-      audioMimeType,
-      receivedAt: msg.timestamp
-        ? new Date(Number(msg.timestamp) * 1000).toISOString()
-        : new Date().toISOString(),
-    };
+    const statuses: WhatsAppDeliveryStatus[] = [];
+    for (const entry of body?.entry ?? []) {
+      for (const change of entry.changes ?? []) {
+        for (const st of change.value?.statuses ?? []) {
+          if (
+            !st.id ||
+            (st.status !== 'sent' &&
+              st.status !== 'delivered' &&
+              st.status !== 'read' &&
+              st.status !== 'failed')
+          ) {
+            continue;
+          }
+          const firstErr = st.errors?.[0];
+          const errorDetail = firstErr
+            ? [firstErr.code, firstErr.title, firstErr.message].filter(Boolean).join(': ')
+            : undefined;
+          statuses.push({
+            externalMessageId: st.id,
+            status: st.status,
+            recipientId: st.recipient_id,
+            errorDetail,
+            timestamp: st.timestamp
+              ? new Date(Number(st.timestamp) * 1000).toISOString()
+              : undefined,
+          });
+        }
+      }
+    }
+    return statuses;
   }
 
   async downloadMedia(

@@ -27,16 +27,16 @@ export interface PatientFolderCardProps {
 }
 
 const FOLDER_PALETTE = [
-  '#00C2CB', // Bright Teal
-  '#F4B400', // Golden Yellow
-  '#A7C957', // Sage Green
-  '#E6D6FF', // Soft Lilac
-  '#7D5BA6', // Deep Lilac
-  '#059FA8', // Deep Teal
+  'oklch(0.700 0.092 259)', // Liquid Glass Blue
+  'oklch(0.790 0.052 166)', // Muted Mint
+  'oklch(0.740 0.075 285)', // Soft Periwinkle Lilac
+  'oklch(0.735 0.032 255)', // Cool Silver Slate
+  'oklch(0.825 0.092 82)',  // Champagne Amber
+  'oklch(0.695 0.125 20)',  // Frosted Rose Coral
 ];
 
 function resolveFolderColor(patient: Patient, colorIndex?: number): string {
-  if (patient.status === 'Critical') return '#FF6B6B';
+  if (patient.status === 'Critical') return 'oklch(0.712 0.181 22.839)'; // status-critical red
   if (typeof colorIndex === 'number') {
     return FOLDER_PALETTE[colorIndex % FOLDER_PALETTE.length];
   }

@@ -3,6 +3,12 @@ import { requireDb } from '@/data/db';
 import { decryptSecret } from '@/lib/crypto';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { withDbRetry } from '@/lib/resilience/dbRetry';
+import {
+  applyWhatsAppDeliveryStatuses,
+  enqueueChannelOutbox,
+  isRetryableChannelError,
+} from '@/modules/channels/outbox';
 import { whatsappAdapter } from '@/modules/channels/whatsapp';
 import { handleInboundMessage } from '@/modules/bot/service';
 
@@ -12,12 +18,14 @@ async function loadWhatsAppAccount(accountId: string) {
   const db = requireDb() as unknown as {
     query: (text: string, params?: unknown[]) => Promise<Row[]>;
   };
-  const rows = await db.query(
-    `SELECT id, org_id, credentials_ref, webhook_secret, is_active
-     FROM channel_accounts
-     WHERE id = $1 AND channel = 'whatsapp' AND is_active = TRUE
-     LIMIT 1`,
-    [accountId]
+  const rows = await withDbRetry(() =>
+    db.query(
+      `SELECT id, org_id, credentials_ref, webhook_secret, is_active
+       FROM channel_accounts
+       WHERE id = $1 AND channel = 'whatsapp' AND is_active = TRUE
+       LIMIT 1`,
+      [accountId]
+    )
   );
   return rows[0] || null;
 }
@@ -72,35 +80,79 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const normalized = whatsappAdapter.receive(payload);
-  if (!normalized) {
-    return NextResponse.json({ ok: true, ignored: true });
+  const orgId = account.org_id as string;
+  const statuses = whatsappAdapter.extractStatuses(payload);
+  const statusesUpdated =
+    statuses.length > 0 ? await applyWhatsAppDeliveryStatuses(orgId, statuses) : 0;
+
+  const messages = whatsappAdapter.receiveAll(payload);
+  if (messages.length === 0) {
+    return NextResponse.json({
+      ok: true,
+      ignored: statuses.length === 0,
+      statusesUpdated,
+    });
   }
 
   const credentials = decryptSecret(account.credentials_ref as string);
-  if (normalized.audioMediaId) {
-    const media = await whatsappAdapter.downloadMedia(normalized.audioMediaId, credentials);
-    if (media) {
-      normalized.audioBase64 = media.base64;
-      normalized.audioMimeType = media.mimeType;
-    }
-  }
-  const result = await handleInboundMessage(
-    account.org_id as string,
-    normalized,
-    req.nextUrl.origin
-  );
+  const results: Array<{
+    conversationId: string;
+    handedOff: boolean;
+    duplicate?: boolean;
+    queuedReply?: boolean;
+  }> = [];
 
-  if (result.reply) {
-    const sendRes = await whatsappAdapter.send(normalized.externalChatId, result.reply, credentials);
-    if (!sendRes.ok) {
-      logger.error('whatsapp_send_failed', { accountId, error: sendRes.error });
+  for (const normalized of messages) {
+    if (normalized.audioMediaId) {
+      const media = await whatsappAdapter.downloadMedia(normalized.audioMediaId, credentials);
+      if (media) {
+        normalized.audioBase64 = media.base64;
+        normalized.audioMimeType = media.mimeType;
+      }
     }
+    const result = await handleInboundMessage(orgId, normalized, req.nextUrl.origin);
+    if (result.duplicate) {
+      results.push({
+        conversationId: result.conversationId,
+        handedOff: result.handedOff,
+        duplicate: true,
+      });
+      continue;
+    }
+
+    let queuedReply = false;
+    if (result.reply) {
+      const sendRes = await whatsappAdapter.send(normalized.externalChatId, result.reply, credentials);
+      if (!sendRes.ok) {
+        logger.error('whatsapp_send_failed', { accountId, error: sendRes.error });
+        if (isRetryableChannelError(sendRes.error)) {
+          await enqueueChannelOutbox({
+            orgId,
+            channel: 'whatsapp',
+            recipient: normalized.externalChatId,
+            payload: { text: result.reply.text, buttons: result.reply.buttons },
+            reason: 'bot_reply',
+            lastError: sendRes.error ?? null,
+          });
+          queuedReply = true;
+        }
+      }
+    }
+
+    results.push({
+      conversationId: result.conversationId,
+      handedOff: result.handedOff,
+      queuedReply,
+    });
   }
 
+  const last = results[results.length - 1];
   return NextResponse.json({
     ok: true,
-    conversationId: result.conversationId,
-    handedOff: result.handedOff,
+    conversationId: last?.conversationId,
+    handedOff: last?.handedOff,
+    processedCount: results.length,
+    statusesUpdated,
+    results,
   });
 }

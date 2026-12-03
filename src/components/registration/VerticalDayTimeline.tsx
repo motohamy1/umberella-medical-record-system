@@ -66,17 +66,21 @@ interface ActiveDragSession {
 }
 
 function formatHourLabel(hour: number, locale: Locale): string {
-  const h12 = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
-  const suffix = hour >= 12 ? (locale === 'ar' ? 'م' : 'PM') : locale === 'ar' ? 'ص' : 'AM';
-  return `${h12}:00 ${suffix}`;
+  const h24 = ((hour % 24) + 24) % 24;
+  const h12 = h24 > 12 ? h24 - 12 : h24 === 0 ? 12 : h24;
+  const suffix = h24 >= 12 ? (locale === 'ar' ? 'م' : 'PM') : locale === 'ar' ? 'ص' : 'AM';
+  const nextDayTag = hour >= 24 ? ' (+1)' : '';
+  return `${h12}:00 ${suffix}${nextDayTag}`;
 }
 
 function formatAbsTime(absMin: number, locale: Locale): string {
-  const h = Math.floor(absMin / 60);
+  const rawHour = Math.floor(absMin / 60);
+  const h = ((rawHour % 24) + 24) % 24;
   const m = ((absMin % 60) + 60) % 60;
   const h12 = h > 12 ? h - 12 : h === 0 ? 12 : h;
   const suffix = h >= 12 ? (locale === 'ar' ? 'م' : 'PM') : locale === 'ar' ? 'ص' : 'AM';
-  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+  const nextDayTag = rawHour >= 24 ? ' (+1)' : '';
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}${nextDayTag}`;
 }
 
 export function VerticalDayTimeline({

@@ -526,6 +526,13 @@ async function seedOrganization(org, orgIndex, todayKey) {
   const provider = providerRows[0];
   const doctorActor = provider.display_name_ar || provider.display_name_en || 'Dr. Clinic';
 
+  await sql.query(
+    `INSERT INTO provider_branches (org_id, provider_id, branch_id)
+     VALUES ($1, $2, $3)
+     ON CONFLICT DO NOTHING`,
+    [org.id, provider.id, branch.id]
+  );
+
   // Ensure additional Ultrasound visit type + find consultation & followup visit types
   const usVisitTypeId = `vt-${seedPrefix}us`;
   await sql.query(

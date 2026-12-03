@@ -1,4 +1,4 @@
-import { cairoLocalToUtc, diffDateKeys } from '@/lib/timezone';
+import { addDaysToDateKey, cairoLocalToUtc, diffDateKeys } from '@/lib/timezone';
 import { isActiveStatus } from './transitions';
 import type {
   AvailabilityOption,
@@ -55,13 +55,18 @@ function applyScope(ctx: SchedulingContext) {
 function buildWindows(ctx: SchedulingContext): Interval[] {
   let windows: Interval[] = ctx.blocks
     .filter((b) => b.providerId === ctx.providerId && b.branchId === ctx.branchId)
-    .map((b) => ({
-      start: cairoLocalToUtc(ctx.dateKey, b.startTime).getTime(),
-      end: cairoLocalToUtc(ctx.dateKey, b.endTime).getTime(),
-      blockId: b.id,
-      mode: b.bookingMode,
-      capacity: b.capacity,
-    }));
+    .map((b) => {
+      const start = cairoLocalToUtc(ctx.dateKey, b.startTime).getTime();
+      const endDateKey = b.endTime < b.startTime ? addDaysToDateKey(ctx.dateKey, 1) : ctx.dateKey;
+      const end = cairoLocalToUtc(endDateKey, b.endTime).getTime();
+      return {
+        start,
+        end,
+        blockId: b.id,
+        mode: b.bookingMode,
+        capacity: b.capacity,
+      };
+    });
 
   const scoped = applyScope(ctx);
 

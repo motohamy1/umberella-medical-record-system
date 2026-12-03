@@ -2,6 +2,15 @@ import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { requireDb } from '@/data/db';
 import {
+  AI_MAX_AUDIO_BYTES,
+  GEMINI_STABLE_MODELS,
+  assertBase64PayloadWithinLimit,
+  extractJsonFromLlmText,
+  scrubClinicalPii,
+  withTimeout,
+} from '@/lib/ai/safety';
+import { withDbRetry } from '@/lib/resilience/dbRetry';
+import {
   createVisitType,
   createWorkingHours,
   getClinicConfigurationSnapshot,
@@ -27,7 +36,10 @@ interface SqlRunner {
   query: (text: string, params?: unknown[]) => Promise<Row[]>;
 }
 function runner(): SqlRunner {
-  return requireDb() as unknown as SqlRunner;
+  const base = requireDb() as unknown as SqlRunner;
+  return {
+    query: (text, params) => withDbRetry(() => base.query(text, params)),
+  };
 }
 
 export async function planStaffCopilotTurn(params: {
@@ -38,12 +50,14 @@ export async function planStaffCopilotTurn(params: {
   audioMimeType?: string;
   locale: 'ar' | 'en';
 }): Promise<CopilotProposal> {
+  assertBase64PayloadWithinLimit(params.audioBase64, AI_MAX_AUDIO_BYTES, 'copilot_audio');
   const today = getCairoDateKey();
   const cfg = await getClinicConfigurationSnapshot(params.orgId);
+  const scrubbedText = params.text ? scrubClinicalPii(params.text) : '';
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    const rawText = params.text || (params.audioBase64 ? 'ملخص اليوم' : '');
+    const rawText = scrubbedText || (params.audioBase64 ? 'ملخص اليوم' : '');
     const plan = heuristicPlanStaffCopilot({ text: rawText, locale: params.locale, todayKey: today });
     return { ...plan, operations: filterOperationsByRole(plan.operations, params.role) };
   }
@@ -52,7 +66,7 @@ export async function planStaffCopilotTurn(params: {
     const ai = new GoogleGenAI({ apiKey });
     const systemPrompt = `You are an intelligent Egyptian clinic operations assistant for doctors and secretaries.
 You understand Egyptian Arabic (العامية المصرية), Franco-Arabic, and English fluently.
-Never assume follow-up visits are free unless the doctor explicitly says free. Always refer to breaks neutrally as "Break / استراحة" (never religious labels).
+Never assume follow-up visits are free unless the doctor explicitly says free. Always refer to breaks neutrally as "Break / استراحة" (never religious labels). Do not include personal patient names, addresses, or phone numbers in responses.
 Current Clinic Config:
 - Org: ${cfg.organization.name}
 - Today (Cairo): ${today}
@@ -60,7 +74,7 @@ Current Clinic Config:
 - Follow-up Policy: ${cfg.automationSettings.followupPolicyMode} (${cfg.automationSettings.followupPriceEgp} EGP)
 - Booking Rules: ${JSON.stringify(cfg.bookingRules)}
 
-If audio is provided, transcribe it first into "transcript" and parse the doctor's intent.
+If audio is provided, transcribe it first into "transcript" (omitting personal identifiers) and parse the doctor's intent.
 Return ONLY valid JSON matching:
 {
   "replyAr": string,
@@ -82,29 +96,45 @@ Allowed operation "type" values: update_working_hours, upsert_visit_type, update
         },
       });
     }
-    if (params.text?.trim()) {
-      parts.push({ text: params.text.trim() });
+    if (scrubbedText) {
+      parts.push({ text: scrubbedText });
     } else if (params.audioBase64) {
       parts.push({ text: 'Transcribe this voice note from the doctor/staff and extract any clinic customization or schedule change operations.' });
     }
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: [{ role: 'user', parts }],
-      config: {
-        systemInstruction: systemPrompt,
-        responseMimeType: 'application/json',
-        temperature: 0.2,
-      },
-    });
+    for (const model of GEMINI_STABLE_MODELS) {
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: [{ role: 'user', parts }],
+            config: {
+              systemInstruction: systemPrompt,
+              responseMimeType: 'application/json',
+              temperature: 0.2,
+            },
+          }),
+          18000,
+          `copilot:${model}`
+        );
 
-    const parsed = CopilotProposalSchema.parse(JSON.parse(response.text?.trim() || '{}'));
-    return {
-      ...parsed,
-      operations: filterOperationsByRole(parsed.operations, params.role),
-    };
+        if (response.text) {
+          const parsed = CopilotProposalSchema.parse(extractJsonFromLlmText(response.text));
+          return {
+            ...parsed,
+            operations: filterOperationsByRole(parsed.operations, params.role),
+          };
+        }
+      } catch {
+        continue;
+      }
+    }
+
+    const rawText = scrubbedText || 'ملخص اليوم';
+    const plan = heuristicPlanStaffCopilot({ text: rawText, locale: params.locale, todayKey: today });
+    return { ...plan, operations: filterOperationsByRole(plan.operations, params.role) };
   } catch {
-    const rawText = params.text || 'ملخص اليوم';
+    const rawText = scrubbedText || 'ملخص اليوم';
     const plan = heuristicPlanStaffCopilot({ text: rawText, locale: params.locale, todayKey: today });
     return { ...plan, operations: filterOperationsByRole(plan.operations, params.role) };
   }
@@ -165,7 +195,7 @@ export async function applyCopilotOperations(params: {
         nameEn: op.nameEn,
         durationMin: op.durationMin,
         priceEgp: op.priceEgp,
-        color: '#00C2CB',
+        color: 'oklch(0.662 0.203 77.336)',
         requiresPriorVisit: op.requiresPriorVisit ?? false,
         bookableByBot: op.bookableByBot ?? true,
       });

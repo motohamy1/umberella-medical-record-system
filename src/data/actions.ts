@@ -45,7 +45,10 @@ import {
 import { processPrescriptionOCR, type PrescriptionScanResult, type ExtractedPrescriptionItem } from './ocrService';
 import { generateEnsembleAIAnalytics, type EnsembleAIAnalyticsResult } from './aiEnsembleEngine';
 import { generateSignedMediaUrl } from '@/lib/signedAccess';
+import { getActiveStaffContext, requireStaffPermission, type ActiveStaffContext } from '@/lib/auth/context';
+import { checkRateLimit } from '@/lib/rateLimit';
 import { resolveTenantOrgId } from './db';
+import { assertPatientInOrg } from './repository';
 import { readMemoryStore as readStore, writeMemoryStore as writeStore } from './memoryFallback';
 import { CreatePatientSchema } from './schemas';
 import type {
@@ -92,11 +95,24 @@ export interface ActionState<T> {
   fieldErrors?: Record<string, string>;
 }
 
+async function requireStaff(): Promise<ActiveStaffContext> {
+  return getActiveStaffContext();
+}
+
+async function requireClinicalForPatient(patientId?: string): Promise<ActiveStaffContext> {
+  const ctx = await requireStaffPermission('canAccessClinical');
+  if (patientId) {
+    await assertPatientInOrg(patientId, ctx.orgId);
+  }
+  return ctx;
+}
+
 export async function createPatientAction(
   _prevState: ActionState<Patient>,
   formData: FormData
 ): Promise<ActionState<Patient>> {
   try {
+    await requireStaff();
     const rawData = {
       name: formData.get('name') as string,
       sex: formData.get('sex') as string,
@@ -142,6 +158,7 @@ export async function createPatientAction(
 
 export async function deletePatientAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireClinicalForPatient(id);
     await deletePatient(id);
     return { success: true };
   } catch (err: unknown) {
@@ -157,26 +174,32 @@ export async function fetchPatientsAction(
   limit?: number,
   offset?: number
 ): Promise<Patient[]> {
+  await requireStaff();
   return getPatients(filter, search, limit, offset);
 }
 
 export async function fetchPatientByIdAction(id: string): Promise<Patient | null> {
+  await requireClinicalForPatient(id);
   return getPatientById(id);
 }
 
 export async function fetchClinicStatsAction(): Promise<ClinicStats> {
+  await requireStaff();
   return getClinicStats();
 }
 
 export async function fetchClinicAppointmentsAction(): Promise<Appointment[]> {
+  await requireStaff();
   return getClinicAppointments();
 }
 
 export async function fetchPatientEventsAction(patientId: string): Promise<CareEvent[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientCareEvents(patientId);
 }
 
 export async function fetchPatientVitalsAction(patientId: string): Promise<VitalObservation[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientVitals(patientId);
 }
 
@@ -191,18 +214,21 @@ export async function createVitalAction(input: {
   createdBy?: string;
 }): Promise<ActionState<VitalObservation>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     const created = await createVital(input);
     return { success: true, data: created };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : 'Failed to record vital' };
   }
 }
 
 export async function fetchPatientAllergiesAction(patientId: string): Promise<Allergy[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientAllergies(patientId);
 }
 
 export async function fetchPatientLabsAction(patientId: string): Promise<LabResult[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientLabs(patientId);
 }
 
@@ -210,6 +236,10 @@ export async function fetchPatientLabsAction(patientId: string): Promise<LabResu
  * Dev Data actions per PACK.md §8.1 & §11
  */
 export async function fetchDevSummaryAction() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FORBIDDEN');
+  }
+  await requireClinicalForPatient();
   const store = readStore();
   const patients = store.patients || [];
   const visits = store.visits || [];
@@ -239,6 +269,10 @@ export async function fetchDevSummaryAction() {
 }
 
 export async function add30DaysVitalsAction(patientId: string): Promise<{ added: number }> {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FORBIDDEN');
+  }
+  await requireClinicalForPatient(patientId);
   const store = readStore();
   const newVitals: VitalObservation[] = [];
   const now = new Date();
@@ -268,6 +302,10 @@ export async function add30DaysVitalsAction(patientId: string): Promise<{ added:
 }
 
 export async function addRandomVisitAction(patientId: string): Promise<{ success: boolean }> {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FORBIDDEN');
+  }
+  await requireClinicalForPatient(patientId);
   const store = readStore();
   const orgId = await resolveTenantOrgId();
   const visitId = `vst-extra-${Date.now()}`;
@@ -317,6 +355,7 @@ export async function createCareEventAction(eventData: {
   createdBy?: string;
 }): Promise<ActionState<CareEvent>> {
   try {
+    await requireClinicalForPatient(eventData.patientId);
     const created = await createCareEvent(eventData);
     return {
       success: true,
@@ -332,10 +371,12 @@ export async function createCareEventAction(eventData: {
 }
 
 export async function fetchPatientMedicationsAction(patientId: string): Promise<Medication[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientMedications(patientId);
 }
 
 export async function fetchPatientMedicationEventsAction(patientId: string): Promise<MedicationEvent[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientMedicationEvents(patientId);
 }
 
@@ -351,6 +392,7 @@ export async function createMedicationAction(input: {
   startDate?: string;
 }): Promise<ActionState<Medication>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     if (!input.name || !input.strength) {
       return {
         success: false,
@@ -377,6 +419,7 @@ export async function updateMedicationStatusAction(
   reason?: string
 ): Promise<ActionState<Medication>> {
   try {
+    await requireClinicalForPatient();
     const updated = await updateMedicationStatus(medicationId, newStatus, reason);
     if (!updated) {
       return {
@@ -404,6 +447,7 @@ export async function updateMedicationDoseAction(
   reason?: string
 ): Promise<ActionState<Medication>> {
   try {
+    await requireClinicalForPatient();
     const updated = await updateMedicationDose(medicationId, newStrength, newDosesPerDay, reason);
     if (!updated) {
       return {
@@ -435,6 +479,7 @@ export async function updateMedicationAction(input: {
   startDate?: string;
 }): Promise<ActionState<Medication>> {
   try {
+    await requireClinicalForPatient();
     const updated = await updateMedication(input.medicationId, input);
     if (!updated) {
       return { success: false, error: 'Medication not found' };
@@ -447,12 +492,14 @@ export async function updateMedicationAction(input: {
 }
 
 export async function fetchPatientVisitsAction(patientId: string): Promise<Visit[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientVisits(patientId);
 }
 
 export async function fetchVisitByIdAction(
   visitId: string
 ): Promise<{ visit: Visit | null; vitals: VitalObservation[] }> {
+  await requireClinicalForPatient();
   const [visit, vitals] = await Promise.all([
     getVisitById(visitId),
     getVisitVitals(visitId),
@@ -472,6 +519,7 @@ export async function createVisitAction(input: {
   status?: VisitStatus;
 }): Promise<ActionState<Visit>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     if (!input.title) {
       return {
         success: false,
@@ -498,6 +546,7 @@ export async function updateVisitStageAction(
   notes?: string
 ): Promise<ActionState<Visit>> {
   try {
+    await requireClinicalForPatient();
     const updated = await updateVisitStage(visitId, stage, notes);
     if (!updated) {
       return {
@@ -528,6 +577,7 @@ export async function updateVisitNotesAction(
   }
 ): Promise<ActionState<Visit>> {
   try {
+    await requireClinicalForPatient();
     const updated = await updateVisitNotes(visitId, data);
     if (!updated) {
       return {
@@ -558,6 +608,7 @@ export async function fetchLabTrendsAction(
   patientId: string,
   testName: string
 ): Promise<LabTrendPoint[]> {
+  await requireClinicalForPatient(patientId);
   return getLabTrends(patientId, testName);
 }
 
@@ -566,6 +617,7 @@ export async function markLabReviewedAction(
   reviewedBy: string = 'Dr. Tarek'
 ): Promise<ActionState<LabResult>> {
   try {
+    await requireClinicalForPatient();
     const updated = await markLabReviewed(labId, reviewedBy);
     if (!updated) {
       return {
@@ -597,6 +649,7 @@ export async function createLabResultAction(input: {
   occurredAt?: string;
 }): Promise<ActionState<LabResult>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     if (!input.testName || !input.value) {
       return {
         success: false,
@@ -622,10 +675,12 @@ export async function createLabResultAction(input: {
 }
 
 export async function fetchPatientImagingAction(patientId: string): Promise<ImagingStudy[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientImaging(patientId);
 }
 
 export async function fetchImagingStudyByIdAction(studyId: string): Promise<ImagingStudy | null> {
+  await requireClinicalForPatient();
   return getImagingStudyById(studyId);
 }
 
@@ -638,6 +693,7 @@ export async function createImagingStudyAction(input: {
   occurredAt?: string;
 }): Promise<ActionState<ImagingStudy>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     if (!input.title || !input.modality) {
       return {
         success: false,
@@ -663,6 +719,7 @@ export async function createImagingStudyAction(input: {
 }
 
 export async function getSignedStudyUrlAction(imagePath: string): Promise<string> {
+  await requireClinicalForPatient();
   return generateSignedMediaUrl(imagePath, 300);
 }
 
@@ -674,6 +731,7 @@ export async function createAllergyAction(input: {
   status?: string;
 }): Promise<ActionState<Allergy>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     if (!input.substance || !input.reaction) {
       return {
         success: false,
@@ -706,6 +764,7 @@ export async function updateAllergyAction(input: {
   status?: string;
 }): Promise<ActionState<Allergy>> {
   try {
+    await requireClinicalForPatient();
     const updated = await updateAllergy(input);
     if (!updated) {
       return {
@@ -728,6 +787,7 @@ export async function updateAllergyAction(input: {
 
 export async function deleteAllergyAction(allergyId: string): Promise<ActionState<boolean>> {
   try {
+    await requireClinicalForPatient();
     const res = await deleteAllergy(allergyId);
     return {
       success: res,
@@ -742,6 +802,7 @@ export async function deleteAllergyAction(allergyId: string): Promise<ActionStat
 }
 
 export async function fetchPatientGeneticsAction(patientId: string): Promise<GeneticFinding[]> {
+  await requireClinicalForPatient(patientId);
   return getPatientGenetics(patientId);
 }
 
@@ -753,6 +814,7 @@ export async function createGeneticFindingAction(input: {
   interpretation?: string;
 }): Promise<ActionState<GeneticFinding>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     if (!input.finding) {
       return {
         success: false,
@@ -786,6 +848,14 @@ export async function processPrescriptionOCRAction(params: {
   consentObtained: boolean;
 }): Promise<ActionState<PrescriptionScanResult>> {
   try {
+    const ctx = await requireClinicalForPatient(params.patientId);
+    const rl = await checkRateLimit({ key: `ai:ocr:${ctx.orgId}`, limit: 20, windowSec: 60 });
+    if (!rl.allowed) {
+      return {
+        success: false,
+        error: `OCR rate limit reached. Retry in ${rl.retryAfterSec}s.`,
+      };
+    }
     const result = await processPrescriptionOCR(params);
     return {
       success: true,
@@ -806,6 +876,7 @@ export async function confirmAndPrescribeOCRItemAction(params: {
   doctorName?: string;
 }): Promise<ActionState<Medication>> {
   try {
+    await requireClinicalForPatient(params.patientId);
     const med = await confirmAndPrescribeOCRItem(params);
     return {
       success: true,
@@ -826,6 +897,7 @@ export async function confirmAndPrescribeOCRItemAction(params: {
  * ============================================================================
  */
 export async function fetchPatientMessagesAction(patientId: string): Promise<ChatMessage[]> {
+  await requireClinicalForPatient(patientId);
   try {
     return await getPatientMessages(patientId);
   } catch (err) {
@@ -843,6 +915,7 @@ export async function sendChatMessageAction(input: {
   metadata?: ChatMessage['metadata'];
 }): Promise<ActionState<ChatMessage>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     const msg = await sendChatMessage(input);
     return {
       success: true,
@@ -869,6 +942,7 @@ export async function dispatchExternalNotificationAction(input: {
   senderName?: string;
 }): Promise<ActionState<ChatMessage>> {
   try {
+    await requireClinicalForPatient(input.patientId);
     const result = await dispatchExternalNotification(input);
     return {
       success: true,
@@ -896,6 +970,7 @@ import {
 
 export async function exportPatientFHIRBundleAction(patientId: string): Promise<ActionState<FHIRBundle>> {
   try {
+    await requireClinicalForPatient(patientId);
     const bundle = await exportPatientToFHIRBundle(patientId);
     return {
       success: true,
@@ -916,6 +991,7 @@ export async function importPatientFHIRBundleAction(bundleJson: string): Promise
   importedCounts: Record<string, number>;
 }>> {
   try {
+    await requireClinicalForPatient();
     const parsed = JSON.parse(bundleJson) as FHIRBundle;
     const result = await importPatientFromFHIRBundle(parsed);
     return {
@@ -941,6 +1017,7 @@ export async function importPatientFHIRBundleAction(bundleJson: string): Promise
 
 export async function checkComplianceGateAction(): Promise<ActionState<ComplianceGateStatus>> {
   try {
+    await requireStaffPermission('canManageSettings');
     const status = checkProductionComplianceGate();
     return { success: true, data: status };
   } catch (err: unknown) {
@@ -950,6 +1027,7 @@ export async function checkComplianceGateAction(): Promise<ActionState<Complianc
 
 export async function getPatientConsentsAction(patientId: string): Promise<ActionState<PatientConsentRecord[]>> {
   try {
+    await requireClinicalForPatient(patientId);
     const consents = await getPatientConsents(patientId);
     return { success: true, data: consents };
   } catch (err: unknown) {
@@ -963,6 +1041,7 @@ export async function updatePatientConsentAction(
   granted: boolean
 ): Promise<ActionState<PatientConsentRecord>> {
   try {
+    await requireClinicalForPatient(patientId);
     const updated = await recordPatientConsent(patientId, purpose, granted, 'Clinician');
     return { success: true, data: updated };
   } catch (err: unknown) {
@@ -972,6 +1051,10 @@ export async function updatePatientConsentAction(
 
 export async function getAuditLogsAction(patientId?: string): Promise<ActionState<AuditLogEntry[]>> {
   try {
+    const ctx = await requireStaffPermission('canManageSettings');
+    if (patientId) {
+      await assertPatientInOrg(patientId, ctx.orgId);
+    }
     const logs = await getAuditLogs(patientId);
     return { success: true, data: logs };
   } catch (err: unknown) {
@@ -981,6 +1064,7 @@ export async function getAuditLogsAction(patientId?: string): Promise<ActionStat
 
 export async function verifyAuditTrailIntegrityAction(): Promise<ActionState<{ isValid: boolean; checkedCount: number; error?: string }>> {
   try {
+    await requireStaffPermission('canManageSettings');
     const res = await verifyAuditTrailIntegrity();
     return { success: true, data: res };
   } catch (err: unknown) {
@@ -990,6 +1074,7 @@ export async function verifyAuditTrailIntegrityAction(): Promise<ActionState<{ i
 
 export async function generateDSARAction(patientId: string): Promise<ActionState<DataSubjectAccessReport>> {
   try {
+    await requireClinicalForPatient(patientId);
     const report = await generateDataSubjectAccessReport(patientId);
     return { success: true, data: report };
   } catch (err: unknown) {
@@ -1005,6 +1090,14 @@ export async function generatePatientAIAnalyticsAction(
   patientId: string
 ): Promise<ActionState<EnsembleAIAnalyticsResult>> {
   try {
+    const ctx = await requireClinicalForPatient(patientId);
+    const rl = await checkRateLimit({ key: `ai:analytics:${ctx.orgId}`, limit: 20, windowSec: 60 });
+    if (!rl.allowed) {
+      return {
+        success: false,
+        error: `AI analytics rate limit reached. Retry in ${rl.retryAfterSec}s.`,
+      };
+    }
     const patient = await getPatientById(patientId);
     if (!patient) {
       return { success: false, error: 'Patient not found' };
@@ -1078,6 +1171,7 @@ export async function fetchRegistrationHubAction(
   dateKey?: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await getRegistrationHubSnapshot(clinicId, dateKey);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1093,6 +1187,8 @@ export async function previewPatientCycleStepAction(
   trackId: string
 ): Promise<ActionState<ResolvedCycleStep | null>> {
   try {
+    const ctx = await requireStaff();
+    await assertPatientInOrg(patientId, ctx.orgId);
     const data = await previewPatientCycleStep(patientId, trackId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1118,6 +1214,10 @@ export async function bookSmartTimelineSlotAction(input: {
   arrivedNow?: boolean;
 }): Promise<ActionState<{ block: ClinicDayBlock; snapshot: RegistrationHubSnapshot }>> {
   try {
+    const ctx = await requireStaff();
+    if (input.patientId) {
+      await assertPatientInOrg(input.patientId, ctx.orgId);
+    }
     const data = await bookSmartTimelineSlot(input);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1134,6 +1234,7 @@ export async function resizeDayBlockAction(
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await resizeDayBlock(blockId, newDurationMin, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1151,6 +1252,7 @@ export async function moveDayBlockAction(
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await moveDayBlock(blockId, targetHour, targetStartMin, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1168,6 +1270,7 @@ export async function adjustDayBlockStartAction(
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await adjustDayBlockStart(blockId, newAbsStartMin, mode, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1184,6 +1287,7 @@ export async function borrowFromPreviousHourAction(
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await borrowFromPreviousHour(targetHour, minutesToBorrow, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1199,6 +1303,7 @@ export async function checkInBlockAction(
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await checkInBlock(blockId, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1214,6 +1319,7 @@ export async function startConsultationFromTimelineAction(
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await startConsultationFromTimeline(blockId, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1230,6 +1336,7 @@ export async function completeConsultationAndAdvanceQueueAction(
   autoCallNext: boolean = true
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await completeConsultationAndAdvanceQueue(blockId, clinicId, autoCallNext);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1247,6 +1354,7 @@ export async function overrideQueueWithAuditAction(
   clinicId: string
 ): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await overrideQueueWithAudit(blockId, reason, performedBy, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1266,6 +1374,7 @@ export async function upsertVisitCycleTrackAction(track: {
   isDefault: boolean;
 }): Promise<ActionState<RegistrationHubSnapshot>> {
   try {
+    await requireStaff();
     const data = await upsertVisitCycleTrack(track);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1281,6 +1390,7 @@ export async function executeTimelineAICommandAction(
   clinicId: string
 ): Promise<ActionState<{ snapshot: RegistrationHubSnapshot; summaryEn: string; summaryAr: string }>> {
   try {
+    await requireStaff();
     const data = await executeTimelineAICommand(commandText, clinicId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1295,6 +1405,8 @@ export async function fetchPatientQueueTrackerAction(
   patientId: string
 ): Promise<ActionState<PatientQueueTrackerSnapshot | null>> {
   try {
+    const ctx = await requireStaff();
+    await assertPatientInOrg(patientId, ctx.orgId);
     const data = await getPatientActiveQueueStatus(patientId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1309,6 +1421,8 @@ export async function fetchPatientFamilyMembersAction(
   primaryPatientId: string
 ): Promise<ActionState<Patient[]>> {
   try {
+    const ctx = await requireStaff();
+    await assertPatientInOrg(primaryPatientId, ctx.orgId);
     const data = await getPatientFamilyMembers(primaryPatientId);
     return { success: true, data };
   } catch (err: unknown) {
@@ -1325,6 +1439,7 @@ export async function sendReceptionistBotTurnAction(input: {
   locale: 'en' | 'ar';
 }): Promise<ActionState<{ replyText: string; bookedBlock?: ClinicDayBlock; snapshot: RegistrationHubSnapshot }>> {
   try {
+    await requireStaff();
     const data = await handleReceptionistBotTurn(input);
     return { success: true, data };
   } catch (err: unknown) {

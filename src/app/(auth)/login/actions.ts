@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { auth } from '@/lib/auth/server';
 import { PENDING_INVITE_COOKIE } from '@/lib/auth/context';
-import { ONBOARDING_PATH, STAFF_HOME_PATH } from '@/lib/auth/role';
+import { ONBOARDING_PATH, STAFF_HOME_PATH, sanitizeNextPath } from '@/lib/auth/role';
 import { redirect } from 'next/navigation';
 
 function describeAuthError(error: unknown): string {
@@ -26,8 +26,9 @@ export async function signInAction(formData: FormData) {
     return { error: describeAuthError(error) };
   }
 
-  if (nextPath.startsWith('/')) {
-    redirect(nextPath);
+  const safeNext = sanitizeNextPath(nextPath);
+  if (safeNext) {
+    redirect(safeNext);
   }
   const store = await cookies();
   const pendingInvite = store.get(PENDING_INVITE_COOKIE)?.value;

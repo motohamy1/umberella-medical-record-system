@@ -42,16 +42,18 @@ function createEmptyStore(): MemoryStoreShape {
 
 let memoryStore: MemoryStoreShape = createEmptyStore();
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function readMemoryStore(): any {
-  if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL is required in production. In-memory fallback is disabled.');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('In-memory fallback is disabled in production. All clinic data must persist to Postgres.');
   }
   return memoryStore;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function writeMemoryStore(next: any): void {
-  if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL is required in production. In-memory fallback is disabled.');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('In-memory fallback is disabled in production. All clinic data must persist to Postgres.');
   }
   memoryStore = {
     ...createEmptyStore(),

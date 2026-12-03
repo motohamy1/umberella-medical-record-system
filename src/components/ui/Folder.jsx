@@ -766,7 +766,7 @@ const Folder = ({
   label,
   mode = 'flap',
   variant = 'solid',
-  color = '#3d8bff',
+  color = 'oklch(0.662 0.203 77.336)',
   paperColor = '#ffffff',
   tabPosition = 'right',
   layout = 'spread',

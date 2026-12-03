@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AppFrame } from '@/components/primitives/AppFrame';
+import { TimePicker } from '@/components/primitives/DateTimePickers';
 import { NotchHeader } from '@/components/primitives/NotchHeader';
 import {
   ChipToggle,
@@ -138,7 +139,7 @@ export function OnboardingWizard() {
               nameEn: 'New Consultation',
               durationMin: 20,
               priceEgp: 400,
-              color: '#00C2CB',
+              color: 'oklch(0.662 0.203 77.336)',
               requiresPriorVisit: false,
               bookableByBot: true,
             },
@@ -294,14 +295,6 @@ export function OnboardingWizard() {
     { id: 3 as VisualStep, title: isAr ? 'نظام الاستقبال والانطلاق' : 'Reception & Launch', icon: Rocket },
   ];
 
-  const timeOptions = Array.from({ length: 16 }, (_, idx) => {
-    const h = idx + 8;
-    const val = `${String(h).padStart(2, '0')}:00`;
-    const h12 = h > 12 ? h - 12 : h;
-    const suffix = h >= 12 ? (isAr ? 'م' : 'PM') : isAr ? 'ص' : 'AM';
-    return { value: val, label: `${h12}:00 ${suffix}` };
-  });
-
   return (
     <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-[100dvh] flex flex-col">
       <AppFrame>
@@ -361,7 +354,7 @@ export function OnboardingWizard() {
               <LoadingSkeleton />
             ) : mode === 'conversational' ? (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <section className="lg:col-span-8 rounded-[20px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-xs space-y-4">
+                <section className="lg:col-span-8 rounded-[var(--radius-card)] glass-card p-5 space-y-4">
                   <div className="flex items-center gap-2.5">
                     <div className="w-9 h-9 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)] flex items-center justify-center">
                       <Bot className="w-5 h-5" />
@@ -430,7 +423,7 @@ export function OnboardingWizard() {
                   </form>
                 </section>
 
-                <aside className="lg:col-span-4 rounded-[20px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-xs space-y-3">
+                <aside className="lg:col-span-4 rounded-[var(--radius-card)] glass-card p-5 space-y-3">
                   <h3 className="text-xs font-bold text-[var(--color-ink)] uppercase tracking-wider">
                     {isAr ? 'ملخص المسودة المباشر' : 'Live Draft Summary'}
                   </h3>
@@ -508,7 +501,7 @@ export function OnboardingWizard() {
 
                 {/* STEP 1: CLINIC IDENTITY & BRANCHES */}
                 {visualStep === 1 && (
-                  <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-6 shadow-xs space-y-6">
+                  <section className="rounded-[var(--radius-card)] glass-card p-6 space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FieldGroup label={isAr ? 'اسم العيادة أو المركز' : 'Clinic / Practice Name'} required>
                         <TextInput
@@ -664,7 +657,7 @@ export function OnboardingWizard() {
 
                 {/* STEP 2: HOURS, BOOKING MODE, VISIT TYPES & FLEXIBLE FOLLOW-UP PRICING */}
                 {visualStep === 2 && (
-                  <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-6 shadow-xs space-y-6">
+                  <section className="rounded-[var(--radius-card)] glass-card p-6 space-y-6">
                     <FieldGroup label={isAr ? 'أيام العمل الأسبوعية' : 'Working Days'}>
                       <div className="flex flex-wrap gap-2">
                         {EGYPT_WEEKDAYS.map((d) => {
@@ -690,9 +683,9 @@ export function OnboardingWizard() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <FieldGroup label={isAr ? 'بداية الشيفت' : 'Shift Start'}>
-                        <CustomSelect
+                        <TimePicker
                           value={shiftStart}
-                          options={timeOptions}
+                          locale={locale}
                           onChange={(val) => {
                             setShiftStart(val);
                             setDraft(syncHoursToDraft(draft, selectedWeekdays, val, shiftEnd, shiftMode));
@@ -700,9 +693,9 @@ export function OnboardingWizard() {
                         />
                       </FieldGroup>
                       <FieldGroup label={isAr ? 'نهاية الشيفت' : 'Shift End'}>
-                        <CustomSelect
+                        <TimePicker
                           value={shiftEnd}
-                          options={timeOptions}
+                          locale={locale}
                           onChange={(val) => {
                             setShiftEnd(val);
                             setDraft(syncHoursToDraft(draft, selectedWeekdays, shiftStart, val, shiftMode));
@@ -796,7 +789,7 @@ export function OnboardingWizard() {
                                   nameEn: newVtName.trim(),
                                   durationMin: Number(newVtDuration) || 20,
                                   priceEgp: Number(newVtPrice) || 0,
-                                  color: '#00C2CB',
+                                  color: 'oklch(0.662 0.203 77.336)',
                                   requiresPriorVisit: false,
                                   bookableByBot: true,
                                 },
@@ -905,7 +898,7 @@ export function OnboardingWizard() {
 
                 {/* STEP 3: RECEPTION MODE, SUMMARY & LAUNCH */}
                 {visualStep === 3 && (
-                  <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-6 shadow-xs space-y-6">
+                  <section className="rounded-[var(--radius-card)] glass-card p-6 space-y-6">
                     <FieldGroup label={isAr ? 'طريقة تأكيد حجوزات الواتساب' : 'WhatsApp Booking Confirmation Mode'}>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {[

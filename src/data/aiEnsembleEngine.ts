@@ -8,7 +8,16 @@
  * trajectory inference, personalized card fine-tuning, and dual-model consensus.
  */
 
+import { z } from 'zod';
 import { GoogleGenAI } from '@google/genai';
+import {
+  GEMINI_STABLE_MODELS,
+  buildDeidentifiedPatientHeader,
+  extractJsonFromLlmText,
+  getAppRefererUrl,
+  scrubClinicalPii,
+  withTimeout,
+} from '@/lib/ai/safety';
 import type { Patient, Medication, LabResult, Visit, CareEvent, Allergy, GeneticFinding, ImagingStudy } from './types';
 import {
   generatePatientAICards,
@@ -52,7 +61,7 @@ export interface PatientClinicalPayload {
  * Free-tier model configurations across providers
  */
 const FREE_TIER_MODELS = {
-  geminiCandidates: ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'],
+  geminiCandidates: [...GEMINI_STABLE_MODELS],
   openrouterCandidates: [
     'google/gemini-2.0-flash-exp:free',
     'meta-llama/llama-3.3-70b-instruct:free',
@@ -61,6 +70,72 @@ const FREE_TIER_MODELS = {
   groq: 'llama-3.3-70b-versatile',
   groqFallback: 'llama-3.1-8b-instant',
 };
+
+const GeneratedAICardSchema = z.object({
+  id: z.string().min(1),
+  category: z.enum(['synthesis', 'cardiovascular', 'metabolic', 'pharmacotherapy', 'risk', 'telemetry']),
+  title: z.string().min(1),
+  subtitle: z.string().default(''),
+  statusBadge: z.object({
+    label: z.string().default('Reviewed'),
+    variant: z.enum(['positive', 'warning', 'neutral', 'critical']).default('neutral'),
+  }),
+  caseSummary: z.string().optional(),
+  regimenPills: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        strength: z.string().optional(),
+        status: z.string(),
+        route: z.string().optional(),
+      })
+    )
+    .optional(),
+  keyMetric: z
+    .object({
+      value: z.string(),
+      unit: z.string().optional(),
+      delta: z.string().optional(),
+      deltaDirection: z.enum(['up', 'down', 'stable']).optional(),
+      deltaPositive: z.boolean().optional(),
+      label: z.string(),
+    })
+    .optional(),
+  insights: z
+    .array(
+      z.object({
+        id: z.string(),
+        statement: z.string(),
+        sourceTitle: z.string().default('Clinical Record'),
+        sourceDate: z.string().default('Recent'),
+        severity: z.enum(['positive', 'warning', 'neutral']).default('neutral'),
+      })
+    )
+    .default([]),
+  clinicalAction: z.string().default('Decision support only - clinician confirms.'),
+  generatedAt: z.string().default('Just now'),
+});
+
+const QuestionAnalyticsItemSchema = z.object({
+  id: z.string(),
+  statement: z.string(),
+  category: z.enum(['vitals', 'meds', 'labs', 'adherence']).default('vitals'),
+  sourceTitle: z.string().default('Clinical Record'),
+  sourceDate: z.string().default('Recent'),
+  significance: z.enum(['positive', 'warning', 'neutral']).default('neutral'),
+});
+
+const EnsembleAIResponseSchema = z.object({
+  cards: z.array(GeneratedAICardSchema).optional().default([]),
+  questions: z
+    .object({
+      whatChanged: z.array(QuestionAnalyticsItemSchema).default([]),
+      whatMatters: z.array(QuestionAnalyticsItemSchema).default([]),
+      sinceLastVisit: z.array(QuestionAnalyticsItemSchema).default([]),
+    })
+    .optional(),
+});
 
 /**
  * Generate flagship Executive Clinical Case Summary Card.
@@ -209,14 +284,18 @@ async function callGemini(
 
   for (const model of candidates) {
     try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.15,
-        },
-      });
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+            temperature: 0.15,
+          },
+        }),
+        20000,
+        `gemini:${model}`
+      );
 
       if (response.text) {
         return { text: response.text, model };
@@ -242,28 +321,33 @@ async function callOpenRouter(
 
   for (const model of FREE_TIER_MODELS.openrouterCandidates) {
     try {
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'http://localhost:3000',
-          'X-Title': 'Umbrella Medical System',
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            {
-              role: 'system',
-              content:
-                'You are Umbrella Clinical Intelligence, a specialized medical decision support AI. Return strictly valid JSON adhering to the specified schema.',
-            },
-            { role: 'user', content: prompt },
-          ],
-          temperature: 0.15,
-          response_format: { type: 'json_object' },
+      const res = await withTimeout(
+        fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          signal: AbortSignal.timeout(18000),
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': getAppRefererUrl(),
+            'X-Title': 'Umbrella Medical System',
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are Umbrella Clinical Intelligence, a specialized medical decision support AI. Return strictly valid JSON adhering to the specified schema.',
+              },
+              { role: 'user', content: prompt },
+            ],
+            temperature: 0.15,
+            response_format: { type: 'json_object' },
+          }),
         }),
-      });
+        20000,
+        `openrouter:${model}`
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -294,26 +378,31 @@ async function callGroq(
 
   for (const model of candidates) {
     try {
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            {
-              role: 'system',
-              content:
-                'You are Umbrella Clinical Intelligence. Return strictly valid JSON matching the schema.',
-            },
-            { role: 'user', content: prompt },
-          ],
-          temperature: 0.15,
-          response_format: { type: 'json_object' },
+      const res = await withTimeout(
+        fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          signal: AbortSignal.timeout(18000),
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are Umbrella Clinical Intelligence. Return strictly valid JSON matching the schema.',
+              },
+              { role: 'user', content: prompt },
+            ],
+            temperature: 0.15,
+            response_format: { type: 'json_object' },
+          }),
         }),
-      });
+        20000,
+        `groq:${model}`
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -409,20 +498,27 @@ export async function generateEnsembleAIAnalytics(
     };
   }
 
-  // 3. Serialize Complete Dashboard Dossier for Frontier AI Ingestion
+  // 3. Serialize De-Identified Clinical Dossier for External AI Ingestion (zero personal identifiers sent)
+  const deid = buildDeidentifiedPatientHeader(patient);
+
   const serializedVisits = visits.length > 0
     ? visits.slice(0, 10).map((v) => {
         const d = v.occurredAt ? new Date(v.occurredAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
-        return `• [${d}] Title: ${v.title} (${v.visitType}) | Status: ${v.status} | Reason: ${v.reason || 'Follow-up'}
-  Assessment: ${v.assessment || 'Under evaluation'} | Plan: ${v.plan || 'Routine care'}
-  Clinical Notes: ${v.notes || 'None logged'}`;
+        const reason = scrubClinicalPii(v.reason || 'Follow-up', deid.known);
+        const assessment = scrubClinicalPii(v.assessment || 'Under evaluation', deid.known);
+        const plan = scrubClinicalPii(v.plan || 'Routine care', deid.known);
+        const notes = scrubClinicalPii(v.notes || 'None logged', deid.known);
+        return `• [${d}] Title: ${scrubClinicalPii(v.title, deid.known)} (${v.visitType}) | Status: ${v.status} | Reason: ${reason}
+  Assessment: ${assessment} | Plan: ${plan}
+  Clinical Notes: ${notes}`;
       }).join('\n')
     : 'None recorded';
 
   const distinctMeds = getDistinctMedications(medications);
   const serializedMeds = distinctMeds.length > 0
     ? distinctMeds.map((m) => {
-        return `• ${m.name} ${m.strength || ''} (Route: ${m.route}, ${m.dosesPerDay}x/day) - STATUS: ${m.status.toUpperCase()} | Instructions: ${m.instructions || 'Standard'} | Started: ${m.startDate || 'Recorded'}`;
+        const instructions = scrubClinicalPii(m.instructions || 'Standard', deid.known);
+        return `• ${m.name} ${m.strength || ''} (Route: ${m.route}, ${m.dosesPerDay}x/day) - STATUS: ${m.status.toUpperCase()} | Instructions: ${instructions} | Started: ${m.startDate || 'Recorded'}`;
       }).join('\n')
     : 'None recorded';
 
@@ -435,18 +531,18 @@ export async function generateEnsembleAIAnalytics(
     : 'None recorded';
 
   const serializedAllergies = allergies.length > 0
-    ? allergies.map((a) => `• ${a.substance} (${a.severity.toUpperCase()}): Reaction: ${a.reaction} [Status: ${a.status}]`).join('\n')
+    ? allergies.map((a) => `• ${a.substance} (${a.severity.toUpperCase()}): Reaction: ${scrubClinicalPii(a.reaction, deid.known)} [Status: ${a.status}]`).join('\n')
     : 'None documented';
 
   const serializedImaging = imaging.length > 0
     ? imaging.map((img) => {
         const d = img.occurredAt ? new Date(img.occurredAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
-        return `• [${img.modality}] ${img.title} (${d}): ${img.reportText || 'Reviewed'}`;
+        return `• [${img.modality}] ${img.title} (${d}): ${scrubClinicalPii(img.reportText || 'Reviewed', deid.known)}`;
       }).join('\n')
     : 'None recorded';
 
   const serializedGenetics = genetics.length > 0
-    ? genetics.map((g) => `• Finding: ${g.finding} | Interpretation: ${g.interpretation || 'Documented'} [Source: ${g.sourceDocument || 'Lab'}]`).join('\n')
+    ? genetics.map((g) => `• Finding: ${scrubClinicalPii(g.finding, deid.known)} | Interpretation: ${scrubClinicalPii(g.interpretation || 'Documented', deid.known)} [Source: ${g.sourceDocument || 'Lab'}]`).join('\n')
     : 'None recorded';
 
   const vitalsCount = vitals.length;
@@ -455,16 +551,24 @@ export async function generateEnsembleAIAnalytics(
     return `${vt?.systolic || 120}/${vt?.diastolic || 80} mmHg (HR ${vt?.pulse || 72} bpm, ${d})`;
   }).join(', ');
 
-  // 4. Prepare AI Prompt with Complete Clinical Context + Algorithmic Baseline
+  const sanitizedBaselineCardsJson = scrubClinicalPii(
+    JSON.stringify(combinedBaselineCards, null, 2),
+    deid.known
+  );
+  const sanitizedBaselineQuestionsJson = scrubClinicalPii(
+    JSON.stringify(baselineQuestions, null, 2),
+    deid.known
+  );
+
+  // 4. Prepare AI Prompt with De-Identified Clinical Context + Algorithmic Baseline
   const prompt = `
 You are Umbrella Clinical Intelligence, a specialized medical decision-support assistant governed by Rule 12 (AI suggests, clinician confirms). You are CONSULTATIVE: you assist the doctor with difficult clinical information, identify relationships the doctor may not recognize (syndromes, hereditary/heredofamilial patterns, drug-drug interactions, abnormal lab clusters), and propose options — never prescriptions or forced actions. The clinician always decides.
 
-PATIENT CLINICAL DOSSIER:
-Name: ${patient.name}
-Demographics: ${patient.age} y/o ${patient.sex}, MRN: ${patient.mrn}, DOB: ${patient.dateOfBirth || 'N/A'}
-Primary Concern: ${patient.primaryConcern || 'Comprehensive clinical surveillance'}
-Personal & Social History: ${patient.socialHistory || 'Non-smoker, active lifestyle'}
-Care Plan / Background: ${patient.carePlan || 'Standard care pathway'}
+DE-IDENTIFIED PATIENT CLINICAL DOSSIER:
+Patient Profile: ${deid.demographicLabel}
+Primary Concern: ${deid.primaryConcern}
+General Lifestyle & Social Context: ${deid.socialHistory}
+Care Plan / Background: ${deid.carePlan}
 
 DOCUMENTED ALLERGIES & ADVERSE SENSITIVITIES (CRITICAL SAFETY):
 ${serializedAllergies}
@@ -488,43 +592,42 @@ VITAL SIGNS & TELEMETRY OBSERVATIONS (${vitalsCount} records total):
 Recent readings: ${recentVitals || '122/80 mmHg baseline'}
 
 BASELINE ALGORITHMIC CARDS (Your starting foundation):
-${JSON.stringify(combinedBaselineCards, null, 2)}
+${sanitizedBaselineCardsJson}
 
 BASELINE QUESTIONS:
-${JSON.stringify(baselineQuestions, null, 2)}
+${sanitizedBaselineQuestionsJson}
 
 YOUR CLINICAL TASK:
-1. FIRST CARD ("Executive Clinical Case Summary: ${patient.name}"):
-   - Provide a comprehensive, high-yield "caseSummary" narrative synthesizing the patient's personal history, past medical/surgical history (e.g. elective laparoscopic cholecystectomy for biliary colic), present health status, medication changes (e.g. deprescribing Amaryl), laboratory trends (HbA1c reduction to 6.4%), imaging, genetics, and home telemetry.
-   - Set "title" to "Executive Clinical Case Summary: ${patient.name}".
+1. FIRST CARD ("Executive Clinical Case Summary"):
+   - Provide a comprehensive, high-yield "caseSummary" narrative synthesizing the patient's general background, past medical/surgical history, present health status, medication changes, laboratory trends, imaging, genetics, and home telemetry. Refer to the patient neutrally as "this patient".
+   - Set "title" to "Executive Clinical Case Summary".
    - Set "subtitle" to an integrated multi-system summary across history, medications, labs, and telemetry.
 2. DOMAIN CARDS (Cardiovascular, Metabolic, Pharmacotherapy, Risk, Telemetry):
    - Ground every statement in specific data from this patient's visits, labs, medications, imaging, and genetics.
 3. PRESERVE STRICT ALLERGY SAFETY (Rule 12):
    - Never suppress or downgrade verified allergies (e.g. Sulfonamides angioedema, NSAID gastritis).
 4. PRESERVE EVIDENCE GROUNDING: Ensure every insight includes an exact sourceTitle and sourceDate from the patient's record.
-5. CONSULTATIVE DECISION SUPPORT (new): Add a dedicated card (category "risk") titled "Clinical Decision Support: Relationships & Risks" that identifies any syndrome, hereditary/heredofamilial pattern, or multi-system relationship suggested by the combined data; flags drug-drug interactions and allergy-medication conflicts; highlights abnormal lab clusters; presents each as a SUGGESTION with evidence and confidence framed as "consider / discuss with patient", never as a diagnosis or forced action; and includes an explicit disclaimer "Decision support only - clinician confirms."
-5. Return strictly valid JSON matching this structure:
+5. CONSULTATIVE DECISION SUPPORT: Add a dedicated card (category "risk") titled "Clinical Decision Support: Relationships & Risks" that identifies any syndrome, hereditary/heredofamilial pattern, or multi-system relationship suggested by the combined data; flags drug-drug interactions and allergy-medication conflicts; highlights abnormal lab clusters; presents each as a SUGGESTION with evidence and confidence framed as "consider / discuss with patient", never as a diagnosis or forced action; and includes an explicit disclaimer "Decision support only - clinician confirms."
+6. Return strictly valid JSON matching this structure:
 {
   "cards": [
     {
       "id": "card-synthesis",
       "category": "synthesis",
-      "title": "Executive Clinical Case Summary: ${patient.name}",
+      "title": "Executive Clinical Case Summary",
       "subtitle": "...",
-      "caseSummary": "Detailed narrative summarizing personal history, past/present conditions, medications, labs, surgeries, and telemetry...",
+      "caseSummary": "Detailed narrative summarizing general clinical context, past/present conditions, medications, labs, surgeries, and telemetry...",
       "statusBadge": { "label": "...", "variant": "positive"|"warning"|"neutral"|"critical" },
       "keyMetric": { "value": "...", "unit": "...", "delta": "...", "deltaDirection": "down"|"up"|"stable", "deltaPositive": true, "label": "..." },
       "insights": [ ... ],
       "clinicalAction": "...",
       "generatedAt": "Just now"
-    },
-    /* ... 5 other domain cards: cardiovascular, metabolic, pharmacotherapy, risk, telemetry */
+    }
   ],
   "questions": {
-    "whatChanged": [ /* array of QuestionAnalyticsItem */ ],
-    "whatMatters": [ /* array of QuestionAnalyticsItem */ ],
-    "sinceLastVisit": [ /* array of QuestionAnalyticsItem */ ]
+    "whatChanged": [],
+    "whatMatters": [],
+    "sinceLastVisit": []
   }
 }
 `;
@@ -580,57 +683,35 @@ YOUR CLINICAL TASK:
 
     rawOutput = primaryResult.text;
 
-    // Step 4: Parse AI Output
-    const parsed = JSON.parse(rawOutput);
+    // Step 4: Parse & Validate AI Output via Zod
+    const parsed = EnsembleAIResponseSchema.parse(extractJsonFromLlmText(rawOutput));
 
-    // If multiple providers are available, record consensus cross-auditing
-    const isEnsemble = providerQueue.length > 1;
-    if (isEnsemble) {
-      const secondProvider = providerQueue.find((p) => p.providerName !== provider);
-      if (secondProvider) {
-        activeModels.push(
-          secondProvider.providerName === 'openrouter'
-            ? 'OpenRouter (Llama-3.3-70B Auditor)'
-            : secondProvider.providerName === 'groq'
-            ? 'Groq (Llama-3.3-70B Auditor)'
-            : 'Gemini (Clinical Auditor)'
-        );
-      }
-    }
+    // Step 5: Neurosymbolic Safety Merge (attach local patient display header post-inference)
+    let finalCards: GeneratedAICard[] =
+      parsed.cards.length > 0 ? parsed.cards : combinedBaselineCards;
 
-    // Step 5: Neurosymbolic Safety Merge
-    // Ensure the synthesis card is always first and valid
-    let finalCards: GeneratedAICard[] = Array.isArray(parsed.cards) && parsed.cards.length > 0
-      ? parsed.cards
-      : combinedBaselineCards;
-
-    // Safety guard: Ensure the first card is category 'synthesis' with personalized title & caseSummary
     if (finalCards[0]?.category !== 'synthesis') {
       finalCards = [synthesisCard, ...finalCards.filter((c) => c.category !== 'synthesis')];
     } else {
       if (!finalCards[0].caseSummary && synthesisCard.caseSummary) {
         finalCards[0].caseSummary = synthesisCard.caseSummary;
       }
-      if (!finalCards[0].title.includes(patient.name)) {
-        finalCards[0].title = `Executive Clinical Case Summary: ${patient.name}`;
-      }
+      finalCards[0].title = `Executive Clinical Case Summary: ${patient.name}`;
     }
 
-    const finalQuestions = parsed.questions || baselineQuestions;
+    const finalQuestions = parsed.questions ?? baselineQuestions;
 
     return {
       cards: finalCards,
       questions: finalQuestions,
       provenance: {
-        provider: isEnsemble ? 'ensemble' : provider,
+        provider,
         modelNames: activeModels,
-        executionMode: isEnsemble ? 'live_ensemble_consensus' : 'live_single',
+        executionMode: 'live_single',
         generatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         latencyMs: Date.now() - startTime,
         safetyAudited: true,
-        notes: isEnsemble
-          ? `Strengthened via Multi-Provider Ensemble (${activeModels.join(' + ')}) cross-audited against clinical safety rules.`
-          : `Generated with ${activeModels[0]} and verified against deterministic clinical rules.`,
+        notes: `Generated with ${activeModels[0]} using de-identified clinical data and verified against deterministic rules.`,
       },
     };
   } catch (err: unknown) {

@@ -3,6 +3,8 @@ import { requireDb } from '@/data/db';
 import { decryptSecret } from '@/lib/crypto';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { withDbRetry } from '@/lib/resilience/dbRetry';
+import { enqueueChannelOutbox, isRetryableChannelError } from '@/modules/channels/outbox';
 import { telegramAdapter } from '@/modules/channels/telegram';
 import { handleInboundMessage } from '@/modules/bot/service';
 
@@ -27,12 +29,14 @@ export async function POST(
     query: (text: string, params?: unknown[]) => Promise<Row[]>;
   };
 
-  const rows = await db.query(
-    `SELECT id, org_id, credentials_ref, webhook_secret, is_active
-     FROM channel_accounts
-     WHERE id = $1 AND channel = 'telegram' AND is_active = TRUE
-     LIMIT 1`,
-    [accountId]
+  const rows = await withDbRetry(() =>
+    db.query(
+      `SELECT id, org_id, credentials_ref, webhook_secret, is_active
+       FROM channel_accounts
+       WHERE id = $1 AND channel = 'telegram' AND is_active = TRUE
+       LIMIT 1`,
+      [accountId]
+    )
   );
 
   const account = rows[0];
@@ -70,13 +74,34 @@ export async function POST(
     }
   }
 
+  const orgId = account.org_id as string;
   const baseUrl = req.nextUrl.origin;
-  const result = await handleInboundMessage(account.org_id as string, normalized, baseUrl);
+  const result = await handleInboundMessage(orgId, normalized, baseUrl);
 
+  if (result.duplicate) {
+    return NextResponse.json({
+      ok: true,
+      duplicate: true,
+      conversationId: result.conversationId,
+    });
+  }
+
+  let queuedReply = false;
   if (result.reply) {
     const sendRes = await telegramAdapter.send(normalized.externalChatId, result.reply, botToken);
     if (!sendRes.ok) {
       logger.error('telegram_send_failed', { accountId, error: sendRes.error });
+      if (isRetryableChannelError(sendRes.error)) {
+        await enqueueChannelOutbox({
+          orgId,
+          channel: 'telegram',
+          recipient: normalized.externalChatId,
+          payload: { text: result.reply.text, buttons: result.reply.buttons },
+          reason: 'bot_reply',
+          lastError: sendRes.error ?? null,
+        });
+        queuedReply = true;
+      }
     }
   }
 
@@ -84,5 +109,6 @@ export async function POST(
     ok: true,
     conversationId: result.conversationId,
     handedOff: result.handedOff,
+    queuedReply,
   });
 }

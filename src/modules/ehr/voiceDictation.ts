@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import { GoogleGenAI } from '@google/genai';
+import {
+  AI_MAX_AUDIO_BYTES,
+  GEMINI_STABLE_MODELS,
+  assertBase64PayloadWithinLimit,
+  extractJsonFromLlmText,
+  scrubClinicalPii,
+  withTimeout,
+} from '@/lib/ai/safety';
 
 export const StructuredEhrDraftSchema = z.object({
   transcript: z.string().default(''),
@@ -121,18 +129,22 @@ export async function extractStructuredEhrFromVoice(params: {
   audioMimeType?: string;
   locale?: 'ar' | 'en';
 }): Promise<StructuredEhrDraft> {
+  assertBase64PayloadWithinLimit(params.audioBase64, AI_MAX_AUDIO_BYTES, 'voice_dictation');
+  const scrubbedText = params.text?.trim() ? scrubClinicalPii(params.text.trim()) : '';
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return heuristicExtractEhrFromText(params.text || 'Clinical voice dictation');
+    return heuristicExtractEhrFromText(scrubbedText || 'Clinical voice dictation');
   }
 
   try {
     const ai = new GoogleGenAI({ apiKey });
     const instruction = `You are a clinical medical scribe for an Egyptian physician.
 Listen to the doctor's Egyptian Arabic or English voice note (or read their text) and organize every clinical fact strictly into the JSON schema below without inventing anything not stated.
+Privacy rule: Omit any personal identifiers (patient full name, spouse/family names, street addresses/cities, phone numbers, national IDs) from "transcript" and all notes. Refer to the patient neutrally (e.g., "Male patient, aged 30 years").
 Return ONLY valid JSON:
 {
-  "transcript": "full transcription of what was said",
+  "transcript": "de-identified clinical transcription",
   "visit": { "title": "...", "reason": "...", "notes": "...", "carePlan": "..." } | null,
   "vitals": [{ "metric": "pulse|pressure|oxygen|temp|glucose|weight", "value": "...", "unit": "..." }],
   "medications": [{ "name": "...", "strength": "...", "dosesPerDay": 1, "instructions": "..." }],
@@ -150,24 +162,38 @@ Return ONLY valid JSON:
         },
       });
     }
-    if (params.text?.trim()) {
-      parts.push({ text: params.text.trim() });
+    if (scrubbedText) {
+      parts.push({ text: scrubbedText });
     } else if (params.audioBase64) {
       parts.push({ text: 'Transcribe and structure this doctor dictation into the EHR JSON schema.' });
     }
 
-    const res = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: [{ role: 'user', parts }],
-      config: {
-        systemInstruction: instruction,
-        responseMimeType: 'application/json',
-        temperature: 0.1,
-      },
-    });
+    for (const model of GEMINI_STABLE_MODELS) {
+      try {
+        const res = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: [{ role: 'user', parts }],
+            config: {
+              systemInstruction: instruction,
+              responseMimeType: 'application/json',
+              temperature: 0.1,
+            },
+          }),
+          20000,
+          `ehr_voice:${model}`
+        );
 
-    return StructuredEhrDraftSchema.parse(JSON.parse(res.text?.trim() || '{}'));
+        if (res.text) {
+          return StructuredEhrDraftSchema.parse(extractJsonFromLlmText(res.text));
+        }
+      } catch {
+        continue;
+      }
+    }
+
+    return heuristicExtractEhrFromText(scrubbedText || 'Clinical voice dictation');
   } catch {
-    return heuristicExtractEhrFromText(params.text || 'Clinical voice dictation');
+    return heuristicExtractEhrFromText(scrubbedText || 'Clinical voice dictation');
   }
 }

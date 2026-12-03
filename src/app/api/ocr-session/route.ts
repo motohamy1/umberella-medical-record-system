@@ -1,19 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth/server';
-import { getDb, resolveTenantOrgId } from '@/data/db';
+import { getActiveStaffContext, type ActiveStaffContext } from '@/lib/auth/context';
+import { getDb } from '@/data/db';
 import { isR2Configured, uploadPrivateObject, getPresignedReadUrl } from '@/lib/storage';
 
-async function requireStaffSession() {
-  const { data } = await auth.getSession();
-  if (!data?.user) return null;
-  return data.user;
+async function resolveApiStaff(): Promise<
+  { ok: true; ctx: ActiveStaffContext } | { ok: false; response: NextResponse }
+> {
+  try {
+    const ctx = await getActiveStaffContext();
+    return { ok: true, ctx };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'UNAUTHORIZED';
+    if (msg === 'FORBIDDEN' || msg === 'NO_ORG_ACCESS') {
+      return { ok: false, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+    }
+    return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  }
 }
 
 export async function GET(req: NextRequest) {
-  const user = await requireStaffSession();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const authRes = await resolveApiStaff();
+  if (!authRes.ok) return authRes.response;
+  const { ctx } = authRes;
 
   const { searchParams } = new URL(req.url);
   const sessionId = searchParams.get('session');
@@ -30,6 +38,7 @@ export async function GET(req: NextRequest) {
     SELECT ready, storage_key, image_data_uri, file_name
     FROM ocr_sessions
     WHERE session_id = ${sessionId}
+      AND org_id = ${ctx.orgId}
       AND updated_at > NOW() - INTERVAL '1 hour'
     LIMIT 1
   `) as Array<{
@@ -57,10 +66,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await requireStaffSession();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const authRes = await resolveApiStaff();
+  if (!authRes.ok) return authRes.response;
+  const { ctx } = authRes;
 
   try {
     const body = await req.json();
@@ -79,7 +87,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
     }
 
-    const orgId = await resolveTenantOrgId();
+    const orgId = ctx.orgId;
     const safeFileName = fileName || 'mobile_prescription_capture.jpg';
     let storageKey: string | null = null;
     let persistedDataUri: string | null = imageDataUri;

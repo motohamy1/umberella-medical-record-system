@@ -3,6 +3,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppFrame } from '@/components/primitives/AppFrame';
+import {
+  TimePicker,
+  formatDurationBadge,
+  formatTime12h,
+} from '@/components/primitives/DateTimePickers';
 import { NotchHeader } from '@/components/primitives/NotchHeader';
 import {
   ChipToggle,
@@ -17,6 +22,7 @@ import { LoadingSkeleton } from '@/components/state/LoadingSkeleton';
 import { getDictionary, type Locale } from '@/i18n';
 import { applyDocumentLocale, getClientLocale, setClientLocale } from '@/i18n/client';
 import {
+  bulkReplaceWorkingHoursAction,
   createBranchAction,
   createProviderAction,
   createVisitTypeAction,
@@ -29,13 +35,17 @@ import {
   saveAutomationSettingsAction,
   saveBookingRulesAction,
   updateOrganizationAction,
+  updateWorkingHoursAction,
 } from '@/modules/config/actions';
 import type { ClinicConfigurationSnapshot } from '@/modules/config/repository';
-import type {
-  BookingMode,
-  BotAutonomyLevel,
-  ClinicOrgType,
-  FollowupPolicyMode,
+import {
+  getShiftDurationMinutes,
+  isOvernightShift,
+  isValidWorkingShift,
+  type BookingMode,
+  type BotAutonomyLevel,
+  type ClinicOrgType,
+  type FollowupPolicyMode,
 } from '@/modules/config/schemas';
 import {
   saveTelegramChannelAction,
@@ -56,6 +66,7 @@ import {
   Check,
   Copy,
   MessageSquare,
+  Pencil,
   Plus,
   Send,
   Shield,
@@ -106,11 +117,12 @@ export function ClinicSettingsWorkspace({
     providerId: '',
     branchId: '',
     weekday: 6,
-    startTime: '18:00',
-    endTime: '22:00',
-    bookingMode: 'slots' as BookingMode,
-    capacity: 20,
+    startTime: '14:00',
+    endTime: '21:00',
+    bookingMode: 'hybrid' as BookingMode,
+    capacity: 24,
   });
+  const [editingHoursId, setEditingHoursId] = useState<string | null>(null);
 
   // Channels & Notifications
   const [waForm, setWaForm] = useState({ displayName: 'WhatsApp Clinic', phoneNumberId: '', accessToken: '' });
@@ -210,7 +222,7 @@ export function ClinicSettingsWorkspace({
 
   const content = (
     <div className="space-y-4">
-      <div className="rounded-[20px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-[var(--radius-card)] glass-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           value={section}
           onChange={setSection}
@@ -245,7 +257,7 @@ export function ClinicSettingsWorkspace({
       {/* SECTION 1: CLINIC & BRANCHES */}
       {section === 'clinic' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">{isAr ? 'بيانات العيادة' : 'Clinic Profile'}</h2>
             <FieldGroup label={s.orgName}>
               <TextInput value={orgName} onChange={(e) => setOrgName(e.target.value)} />
@@ -272,13 +284,13 @@ export function ClinicSettingsWorkspace({
                   })
                 )
               }
-              className="px-5 py-2.5 rounded-[12px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold cursor-pointer"
+              className="px-5 py-2.5 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-[transform,filter] duration-150 ease-out hover:brightness-95"
             >
               {s.saveBtn}
             </button>
           </section>
 
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">
               {s.tabBranches} ({snapshot.branches.length})
             </h2>
@@ -286,7 +298,7 @@ export function ClinicSettingsWorkspace({
               {snapshot.branches.map((b) => (
                 <div
                   key={b.id}
-                  className="p-3 rounded-[12px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-between text-xs"
+                  className="p-3 rounded-[12px] bg-[var(--color-white)]/55 border border-white/75 shadow-[var(--shadow-border)] flex items-center justify-between text-xs"
                 >
                   <div>
                     <div className="font-bold text-[var(--color-ink)]">{isAr ? b.nameAr : b.nameEn}</div>
@@ -330,14 +342,14 @@ export function ClinicSettingsWorkspace({
                   );
                   setBranchForm({ nameAr: '', area: '', address: '', phone: '' });
                 }}
-                className="h-10 px-4 rounded-[12px] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold cursor-pointer"
+                className="h-10 px-4 rounded-[var(--radius-pill)] glass-dark text-[var(--color-white)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
               >
                 {s.addBtn}
               </button>
             </div>
           </section>
 
-          <section className="lg:col-span-2 rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+          <section className="lg:col-span-2 rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">
               {s.tabProviders} ({snapshot.providers.length})
             </h2>
@@ -350,7 +362,7 @@ export function ClinicSettingsWorkspace({
               {snapshot.providers.map((p) => (
                 <div
                   key={p.id}
-                  className="p-3 rounded-[12px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-between text-xs"
+                  className="p-3 rounded-[12px] bg-[var(--color-white)]/55 border border-white/75 shadow-[var(--shadow-border)] flex items-center justify-between text-xs"
                 >
                   <div>
                     <div className="font-bold text-[var(--color-ink)]">{isAr ? p.displayNameAr : p.displayNameEn}</div>
@@ -395,7 +407,7 @@ export function ClinicSettingsWorkspace({
                   );
                   setProviderForm({ ...providerForm, displayNameAr: '', phone: '' });
                 }}
-                className="h-10 px-4 rounded-[12px] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold cursor-pointer"
+                className="h-10 px-4 rounded-[var(--radius-pill)] glass-dark text-[var(--color-white)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
               >
                 {s.addBtn}
               </button>
@@ -407,65 +419,218 @@ export function ClinicSettingsWorkspace({
       {/* SECTION 2: SCHEDULE & PRICING */}
       {section === 'schedule' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
-            <h2 className="text-sm font-bold text-[var(--color-ink)]">{s.tabHours}</h2>
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[var(--color-ink)]">{s.tabHours}</h2>
+              {editingHoursId && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--color-brand-teal-soft)] text-[var(--color-primary-ink)] text-[11px] font-bold">
+                  {isAr ? `تعديل ${weekdays[hoursForm.weekday]}` : `Editing ${weekdays[hoursForm.weekday]}`}
+                </span>
+              )}
+            </div>
+
             <div className="space-y-2 max-h-60 overflow-y-auto">
-              {snapshot.workingHours.map((w) => (
-                <div
-                  key={w.id}
-                  className="p-3 rounded-[12px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-between text-xs"
-                >
-                  <span className="font-bold">
-                    {weekdays[w.weekday]} · {w.startTime}–{w.endTime} ({w.bookingMode})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={async () => applyResult(await deleteWorkingHoursAction(orgId, w.id))}
-                    className="text-[var(--color-status-critical-ink)] cursor-pointer"
+              {snapshot.workingHours.map((w) => {
+                const isEditingRow = editingHoursId === w.id;
+                return (
+                  <div
+                    key={w.id}
+                    className={`p-3 rounded-[12px] border flex items-center justify-between gap-2 text-xs transition-colors ${
+                      isEditingRow
+                        ? 'bg-[var(--color-brand-teal-soft)]/50 border-[var(--color-primary-border)]'
+                        : 'bg-[var(--color-surface)] border-[var(--color-border-hairline)]'
+                    }`}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                    <span className="font-bold">
+                      {weekdays[w.weekday]} · {formatTime12h(w.startTime, locale)} – {formatTime12h(w.endTime, locale)}
+                      {isOvernightShift(w.startTime, w.endTime) ? ' (+1)' : ''}{' '}
+                      <span className="text-[var(--color-ink-muted)] font-normal">({w.bookingMode})</span>
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingHoursId(w.id);
+                          setError(null);
+                          setHoursForm({
+                            providerId: w.providerId,
+                            branchId: w.branchId,
+                            weekday: w.weekday,
+                            startTime: w.startTime,
+                            endTime: w.endTime,
+                            bookingMode: w.bookingMode,
+                            capacity: w.capacity ?? 24,
+                          });
+                        }}
+                        title={isAr ? 'تعديل' : 'Edit'}
+                        aria-label={isAr ? 'تعديل الموعد' : 'Edit shift'}
+                        className="p-1.5 rounded-[8px] hover:bg-[var(--color-white)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (editingHoursId === w.id) setEditingHoursId(null);
+                          applyResult(await deleteWorkingHoursAction(orgId, w.id));
+                        }}
+                        title={isAr ? 'حذف' : 'Delete'}
+                        aria-label={isAr ? 'حذف الموعد' : 'Delete shift'}
+                        className="p-1.5 rounded-[8px] hover:bg-[var(--color-status-critical-soft)] text-[var(--color-status-critical-ink)] cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <FieldGroup label={isAr ? 'اليوم' : 'Weekday'}>
+                <CustomSelect
+                  value={String(hoursForm.weekday)}
+                  options={weekdays.map((d, i) => ({ value: String(i), label: d }))}
+                  onChange={(v) => setHoursForm({ ...hoursForm, weekday: Number(v) })}
+                />
+              </FieldGroup>
+              <FieldGroup label={isAr ? 'نظام الحجز' : 'Booking Mode'}>
+                <CustomSelect
+                  value={hoursForm.bookingMode}
+                  options={[
+                    { value: 'slots', label: s.modeSlots },
+                    { value: 'queue', label: s.modeQueue },
+                    { value: 'waves', label: s.modeWaves },
+                    { value: 'hybrid', label: s.modeHybrid },
+                  ]}
+                  onChange={(v) => setHoursForm({ ...hoursForm, bookingMode: v as BookingMode })}
+                />
+              </FieldGroup>
+              <FieldGroup label={isAr ? 'بداية العمل' : 'Opens'}>
+                <TimePicker
+                  value={hoursForm.startTime}
+                  locale={locale}
+                  onChange={(val) => {
+                    setError(null);
+                    setHoursForm((h) => ({ ...h, startTime: val }));
+                  }}
+                />
+              </FieldGroup>
+              <FieldGroup label={isAr ? 'نهاية العمل' : 'Closes'}>
+                <TimePicker
+                  value={hoursForm.endTime}
+                  locale={locale}
+                  onChange={(val) => {
+                    setError(null);
+                    setHoursForm((h) => ({ ...h, endTime: val }));
+                  }}
+                />
+              </FieldGroup>
+            </div>
+
+            {isOvernightShift(hoursForm.startTime, hoursForm.endTime) &&
+              isValidWorkingShift(hoursForm.startTime, hoursForm.endTime) && (
+                <div className="px-3 py-1.5 rounded-[10px] bg-[var(--color-brand-teal-soft)] text-[var(--color-primary-ink)] text-[11px] font-bold">
+                  {isAr
+                    ? `يمتد لبعد منتصف الليل (اليوم التالي) · ${formatDurationBadge(getShiftDurationMinutes(hoursForm.startTime, hoursForm.endTime), 'ar')}`
+                    : `Extends past midnight (next day) · ${formatDurationBadge(getShiftDurationMinutes(hoursForm.startTime, hoursForm.endTime), 'en')}`}
                 </div>
-              ))}
+              )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!hoursForm.providerId || !hoursForm.branchId) {
+                    setError(
+                      isAr
+                        ? 'يرجى التأكد من وجود فرع وطبيب قبل حفظ المواعيد.'
+                        : 'Select a branch and clinician first.'
+                    );
+                    return;
+                  }
+                  if (!isValidWorkingShift(hoursForm.startTime, hoursForm.endTime)) {
+                    setError(
+                      isAr
+                        ? 'وقت الإغلاق يجب أن يكون بعد وقت الفتح (أو حتى 6:00 ص لليوم التالي للشيفت الليلي).'
+                        : 'Closing time must be after opening time (or up to 6:00 AM next day for overnight shifts).'
+                    );
+                    return;
+                  }
+                  if (editingHoursId) {
+                    const res = await updateWorkingHoursAction(orgId, editingHoursId, {
+                      weekday: hoursForm.weekday,
+                      startTime: hoursForm.startTime,
+                      endTime: hoursForm.endTime,
+                      bookingMode: hoursForm.bookingMode,
+                      capacity: hoursForm.capacity,
+                    });
+                    if (res.success) setEditingHoursId(null);
+                    applyResult(res);
+                  } else {
+                    applyResult(await createWorkingHoursAction(orgId, hoursForm));
+                  }
+                }}
+                className="px-4 py-2 rounded-[var(--radius-pill)] glass-dark text-[var(--color-white)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
+              >
+                {editingHoursId ? (isAr ? 'حفظ التعديل' : 'Save Changes') : s.addBtn}
+              </button>
+
+              {editingHoursId && (
+                <button
+                  type="button"
+                  onClick={() => setEditingHoursId(null)}
+                  className="px-3.5 py-2 rounded-[12px] bg-[var(--color-white)]/55 border border-white/75 shadow-[var(--shadow-border)] text-xs font-bold text-[var(--color-ink)] cursor-pointer"
+                >
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!hoursForm.providerId || !hoursForm.branchId) return;
+                  if (!isValidWorkingShift(hoursForm.startTime, hoursForm.endTime)) {
+                    setError(
+                      isAr
+                        ? 'وقت الإغلاق يجب أن يكون بعد وقت الفتح (أو حتى 6:00 ص لليوم التالي للشيفت الليلي).'
+                        : 'Closing time must be after opening time (or up to 6:00 AM next day for overnight shifts).'
+                    );
+                    return;
+                  }
+                  const openDays = Array.from(
+                    new Set(
+                      snapshot.workingHours
+                        .filter(
+                          (w) =>
+                            w.providerId === hoursForm.providerId &&
+                            w.branchId === hoursForm.branchId
+                        )
+                        .map((w) => w.weekday)
+                    )
+                  );
+                  const weekdaysToUpdate = openDays.length > 0 ? openDays : [6, 0, 1, 2, 3, 4];
+                  setEditingHoursId(null);
+                  applyResult(
+                    await bulkReplaceWorkingHoursAction(orgId, {
+                      providerId: hoursForm.providerId,
+                      branchId: hoursForm.branchId,
+                      weekdays: weekdaysToUpdate,
+                      startTime: hoursForm.startTime,
+                      endTime: hoursForm.endTime,
+                      bookingMode: hoursForm.bookingMode,
+                      capacity: hoursForm.capacity,
+                    })
+                  );
+                }}
+                className="px-3.5 py-2 rounded-[12px] bg-[var(--color-surface)] hover:bg-[var(--color-brand-teal-soft)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-primary-ink)] cursor-pointer"
+              >
+                {isAr ? 'تطبيق نفس المواعيد على كل الأيام المفتوحة' : 'Apply to all open days'}
+              </button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <CustomSelect
-                value={String(hoursForm.weekday)}
-                options={weekdays.map((d, i) => ({ value: String(i), label: d }))}
-                onChange={(v) => setHoursForm({ ...hoursForm, weekday: Number(v) })}
-              />
-              <TextInput
-                value={hoursForm.startTime}
-                onChange={(e) => setHoursForm({ ...hoursForm, startTime: e.target.value })}
-              />
-              <TextInput
-                value={hoursForm.endTime}
-                onChange={(e) => setHoursForm({ ...hoursForm, endTime: e.target.value })}
-              />
-              <CustomSelect
-                value={hoursForm.bookingMode}
-                options={[
-                  { value: 'slots', label: s.modeSlots },
-                  { value: 'queue', label: s.modeQueue },
-                  { value: 'waves', label: s.modeWaves },
-                  { value: 'hybrid', label: s.modeHybrid },
-                ]}
-                onChange={(v) => setHoursForm({ ...hoursForm, bookingMode: v as BookingMode })}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={async () => {
-                if (!hoursForm.providerId || !hoursForm.branchId) return;
-                applyResult(await createWorkingHoursAction(orgId, hoursForm));
-              }}
-              className="px-4 py-2 rounded-[12px] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold cursor-pointer"
-            >
-              {s.addBtn}
-            </button>
           </section>
 
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">
               {s.tabVisitTypes} & {isAr ? 'سياسة الإعادة' : 'Follow-Up Policy'}
             </h2>
@@ -473,7 +638,7 @@ export function ClinicSettingsWorkspace({
               {snapshot.visitTypes.map((v) => (
                 <div
                   key={v.id}
-                  className="p-2.5 rounded-[12px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-between text-xs"
+                  className="p-2.5 rounded-[12px] bg-[var(--color-white)]/55 border border-white/75 shadow-[var(--shadow-border)] flex items-center justify-between text-xs"
                 >
                   <span className="font-bold">
                     {isAr ? v.nameAr : v.nameEn} · {v.durationMin}m · {v.priceEgp} EGP
@@ -516,14 +681,14 @@ export function ClinicSettingsWorkspace({
                     nameEn: visitTypeForm.nameAr,
                     durationMin: visitTypeForm.durationMin,
                     priceEgp: visitTypeForm.priceEgp,
-                    color: '#00C2CB',
+                    color: 'oklch(0.662 0.203 77.336)',
                     requiresPriorVisit: visitTypeForm.requiresPriorVisit,
                     bookableByBot: true,
                   })
                 );
                 setVisitTypeForm({ ...visitTypeForm, nameAr: '' });
               }}
-              className="px-4 py-2 rounded-[12px] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-[var(--radius-pill)] glass-dark text-[var(--color-white)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
             >
               {s.addBtn}
             </button>
@@ -580,7 +745,7 @@ export function ClinicSettingsWorkspace({
                   await saveBookingRulesAction(orgId, snapshot.bookingRules);
                   applyResult(await saveAutomationSettingsAction(orgId, auto));
                 }}
-                className="px-5 py-2 rounded-[12px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold cursor-pointer"
+                className="px-5 py-2 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-[transform,filter] duration-150 ease-out hover:brightness-95"
               >
                 {s.saveBtn}
               </button>
@@ -593,7 +758,7 @@ export function ClinicSettingsWorkspace({
       {section === 'channels' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* WhatsApp Business Cloud API */}
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-3">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-3">
             <h2 className="text-sm font-bold text-[var(--color-ink)] flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-[var(--color-status-success-ink)]" />
               <span>WhatsApp Business Cloud API</span>
@@ -632,7 +797,7 @@ export function ClinicSettingsWorkspace({
                   setError(res.error || 'Failed to save WhatsApp');
                 }
               }}
-              className="px-4 py-2 rounded-[12px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-[transform,filter] duration-150 ease-out hover:brightness-95"
             >
               {isAr ? 'ربط واتساب العيادة' : 'Connect WhatsApp'}
             </button>
@@ -646,7 +811,7 @@ export function ClinicSettingsWorkspace({
           </section>
 
           {/* Telegram Bot */}
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-3">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-3">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">Telegram Bot (Optional)</h2>
             <FieldGroup label={isAr ? 'اسم البوت' : 'Bot Name'}>
               <TextInput
@@ -682,7 +847,7 @@ export function ClinicSettingsWorkspace({
                   setError(res.error || 'Failed to save Telegram');
                 }
               }}
-              className="px-4 py-2 rounded-[12px] bg-[var(--color-ink)] text-[var(--color-white)] text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-[var(--radius-pill)] glass-dark text-[var(--color-white)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-transform duration-150 ease-out"
             >
               {isAr ? 'ربط تيليجرام' : 'Connect Telegram'}
             </button>
@@ -695,7 +860,7 @@ export function ClinicSettingsWorkspace({
           </section>
 
           {/* Dynamic Patient Notifications & Staff Alert Calmness */}
-          <section className="lg:col-span-2 rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+          <section className="lg:col-span-2 rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">
               {isAr ? 'التنبيهات الديناميكية للمرضى وخصوصية الفريق' : 'Dynamic Queue Notifications & Privacy'}
             </h2>
@@ -791,7 +956,7 @@ export function ClinicSettingsWorkspace({
             <button
               type="button"
               onClick={async () => applyResult(await saveAutomationSettingsAction(orgId, auto))}
-              className="px-5 py-2.5 rounded-[12px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold cursor-pointer"
+              className="px-5 py-2.5 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-[transform,filter] duration-150 ease-out hover:brightness-95"
             >
               {s.saveBtn}
             </button>
@@ -802,7 +967,7 @@ export function ClinicSettingsWorkspace({
       {/* SECTION 4: TEAM & MULTI-BRANCH ACCESS */}
       {section === 'team' && canManageTeam && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-ink)] flex items-center gap-2">
               <Shield className="w-4 h-4 text-[var(--color-primary-ink)]" />
               <span>{isAr ? 'دعوة سكرتارية أو أطباء للعيادة' : 'Invite Staff or Associate Doctors'}</span>
@@ -938,7 +1103,7 @@ export function ClinicSettingsWorkspace({
             </div>
           </section>
 
-          <section className="rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+          <section className="rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-ink)]">
               {isAr ? 'أعضاء الفريق والدعوات' : 'Active Team & Invitations'}
             </h2>
@@ -946,7 +1111,7 @@ export function ClinicSettingsWorkspace({
               {members.map((m) => (
                 <div
                   key={m.id}
-                  className="p-3 rounded-[12px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)] flex items-center justify-between text-xs"
+                  className="p-3 rounded-[12px] bg-[var(--color-white)]/55 border border-white/75 shadow-[var(--shadow-border)] flex items-center justify-between text-xs"
                 >
                   <div>
                     <div className="font-bold text-[var(--color-ink)]">{m.userId.slice(0, 14)}…</div>

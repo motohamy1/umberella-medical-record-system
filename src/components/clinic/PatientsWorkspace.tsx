@@ -71,10 +71,10 @@ export function PatientsWorkspace({
   return (
     <div className="space-y-5">
       {/* ── COMPACT TOP BAR: Search, Filters, Stats & Add Patient ── */}
-      <div className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-raised)] p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rounded-[var(--radius-card)] glass-card p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Search + Filter Pills */}
         <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] text-[var(--color-ink)] text-xs shadow-[var(--shadow-control)] focus-within:ring-2 focus-within:ring-[var(--color-primary)] transition-shadow duration-150 ease-out w-full sm:w-64">
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-pill)] surface-recessed text-[var(--color-ink)] text-xs focus-within:ring-2 focus-within:ring-[var(--color-primary)]/45 transition-[box-shadow] duration-150 ease-out w-full sm:w-64">
             <Search className="w-3.5 h-3.5 text-[var(--color-ink-muted)] shrink-0 stroke-[1.75]" />
             <input
               type="text"
@@ -91,22 +91,22 @@ export function PatientsWorkspace({
               {
                 id: 'recent',
                 label: dict.filters.recent,
-                activeClass: 'bg-[var(--color-brand-teal)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)]',
+                activeClass: 'glass-primary text-[var(--color-on-primary)]',
               },
               {
                 id: 'today',
                 label: dict.filters.today,
-                activeClass: 'bg-[var(--color-brand-yellow)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)]',
+                activeClass: 'glass-dark text-[var(--color-white)]',
               },
               {
                 id: 'needsAttention',
                 label: dict.filters.needsAttention,
-                activeClass: 'bg-[var(--color-brand-lilac)] text-[var(--color-ink)] shadow-[var(--shadow-control)]',
+                activeClass: 'bg-[var(--color-brand-lilac)]/35 border border-[var(--color-brand-lilac)]/70 text-[var(--color-ink)] shadow-[var(--shadow-control)]',
               },
               {
                 id: 'critical',
                 label: dict.filters.critical,
-                activeClass: 'bg-[var(--color-brand-coral)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)]',
+                activeClass: 'bg-[var(--color-brand-coral-soft)] border border-[var(--color-status-critical-border)] text-[var(--color-status-critical-ink)] shadow-[var(--shadow-control)]',
               },
             ].map((f) => {
               const isSelected = activeFilter === f.id;
@@ -118,10 +118,10 @@ export function PatientsWorkspace({
                   aria-selected={isSelected}
                   onClick={() => onFilterChange(f.id as typeof activeFilter)}
                   className={clsx(
-                    'px-3.5 py-1.5 rounded-[var(--radius-pill)] text-xs font-bold transition-[transform,background-color,color,box-shadow] duration-150 ease-out active:scale-[0.96] whitespace-nowrap cursor-pointer',
+                    'px-3.5 py-1.5 rounded-[var(--radius-pill)] text-xs font-bold transition-[transform,box-shadow,color] duration-150 ease-out active:scale-[0.96] whitespace-nowrap cursor-pointer',
                     isSelected
                       ? f.activeClass
-                      : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-white)]'
+                      : 'pill-bevel text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
                   )}
                 >
                   {f.label}
@@ -137,7 +137,7 @@ export function PatientsWorkspace({
             <span className="w-5 h-5 rounded-full bg-[var(--color-brand-teal)] text-[var(--color-on-primary)] flex items-center justify-center shrink-0">
               <Users className="w-3 h-3 stroke-[2]" />
             </span>
-            <span className="text-[var(--color-primary-ink)] font-semibold">{dict.common.totalPatients}:</span>
+            <span className="text-[var(--color-status-info-ink)] font-semibold">{dict.common.totalPatients}:</span>
             <span className="font-mono font-bold tabular-nums text-[var(--color-ink)]">{stats.totalPatients}</span>
           </div>
 
@@ -152,7 +152,7 @@ export function PatientsWorkspace({
           <button
             type="button"
             onClick={onOpenAddPatient}
-            className="inline-flex items-center gap-1.5 ps-3 pe-3.5 py-1.5 rounded-[var(--radius-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-xs shadow-[var(--shadow-control)] hover:bg-[var(--color-primary-hover)] active:scale-[0.96] transition-[transform,background-color] duration-150 ease-out cursor-pointer"
+            className="inline-flex items-center gap-1.5 ps-3 pe-3.5 py-1.5 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] font-bold text-xs hover:brightness-95 active:scale-[0.96] transition-[transform,filter] duration-150 ease-out cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>{dict.common.addPatient}</span>
@@ -219,7 +219,7 @@ export function PatientsWorkspace({
       {needsAttentionPatients.length > 0 && (
         <section
           aria-label={dict.screens.needsAttention}
-          className="relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-raised)] px-4 py-3.5 space-y-2.5"
+          className="relative overflow-hidden rounded-[var(--radius-card)] glass-card px-4 py-3.5 space-y-2.5"
         >
           <span aria-hidden="true" className="absolute top-0 inset-x-0 h-[3px] bg-[var(--color-brand-coral)]" />
           <div className="flex items-center justify-between">
@@ -272,7 +272,7 @@ export function PatientsWorkspace({
       {/* ── FULL-WIDTH 3D PATIENT FOLDERS CANVAS ── */}
       <section
         aria-label={dict.screens.patients}
-        className="rounded-[var(--radius-card)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-raised)] p-4 sm:p-6 min-h-[540px]"
+        className="rounded-[var(--radius-card)] glass-card p-4 sm:p-6 min-h-[540px]"
       >
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 py-4">
@@ -315,7 +315,7 @@ export function PatientsWorkspace({
                   type="button"
                   onClick={onLoadMore}
                   disabled={isLoadingMore}
-                  className="px-6 py-2 rounded-[var(--radius-pill)] bg-[var(--color-surface)] hover:bg-[var(--color-white)] border border-[var(--color-border-hairline)] font-bold text-xs text-[var(--color-ink)] shadow-2xs transition-all disabled:opacity-50 cursor-pointer"
+                  className="px-6 py-2 rounded-[var(--radius-pill)] pill-bevel hover:bg-[var(--color-white)] hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] font-bold text-xs text-[var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-out disabled:opacity-50 cursor-pointer"
                 >
                   {isLoadingMore ? dict.common.loading : dict.common.loadMore}
                 </button>

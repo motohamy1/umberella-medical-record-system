@@ -28,6 +28,7 @@ import type { ClinicStats, Patient } from '@/data/types';
 import { getCurrentOrgTrialAction } from '@/modules/onboarding/actions';
 import type { TrialStatus } from '@/modules/onboarding/schemas';
 import { getCurrentStaffContextAction, switchActiveOrgAction } from '@/modules/team/actions';
+import { clearAllOfflineClinicData } from '@/lib/resilience/offlineClinicStore';
 import { fetchAutomationSnapshotAction } from '@/modules/automation/actions';
 import { fetchInboxConversationsAction } from '@/modules/bot/actions';
 
@@ -224,6 +225,7 @@ function UnifiedClinicShell() {
   };
 
   const handleSignOut = async () => {
+    await clearAllOfflineClinicData().catch(() => {});
     await authClient.signOut();
     router.push('/login');
   };

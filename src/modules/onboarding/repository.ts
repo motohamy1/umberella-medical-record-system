@@ -154,7 +154,7 @@ export async function applySpecialtyTemplateToDraft(params: {
       nameEn: vt.nameEn,
       durationMin: vt.durationMin,
       priceEgp: vt.priceEgp,
-      color: vt.color || '#00C2CB',
+      color: vt.color || 'oklch(0.662 0.203 77.336)',
       requiresPriorVisit: vt.requiresPriorVisit,
       bookableByBot: vt.bookableByBot,
     })),

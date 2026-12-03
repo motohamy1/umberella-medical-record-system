@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { requireDb } from '@/data/db';
 import { decryptSecret } from '@/lib/crypto';
+import { withDbRetry } from '@/lib/resilience/dbRetry';
+import { enqueueChannelOutbox, isRetryableChannelError } from './outbox';
 import { telegramAdapter } from './telegram';
 import { whatsappAdapter } from './whatsapp';
 import type { QuickReplyButton } from './types';
@@ -10,7 +12,10 @@ interface SqlRunner {
   query: (text: string, params?: unknown[]) => Promise<Row[]>;
 }
 function runner(): SqlRunner {
-  return requireDb() as unknown as SqlRunner;
+  const base = requireDb() as unknown as SqlRunner;
+  return {
+    query: (text, params) => withDbRetry(() => base.query(text, params)),
+  };
 }
 function makeId(prefix: string): string {
   return `${prefix}-${crypto.randomBytes(6).toString('hex')}`;
@@ -31,7 +36,11 @@ export interface DispatchMessageInput {
 
 export async function sendPatientChannelMessage(
   input: DispatchMessageInput
-): Promise<{ channel: string; deliveryStatus: 'sent' | 'failed' | 'log'; error?: string }> {
+): Promise<{
+  channel: string;
+  deliveryStatus: 'sent' | 'queued' | 'failed' | 'skipped' | 'log';
+  error?: string;
+}> {
   const db = runner();
 
   // Prefer active WhatsApp conversation or fallback to Telegram conversation
@@ -45,7 +54,8 @@ export async function sendPatientChannelMessage(
   );
 
   let channel = 'log';
-  let deliveryStatus: 'sent' | 'failed' | 'log' = 'log';
+  let deliveryStatus: 'sent' | 'queued' | 'failed' | 'skipped' | 'log' = 'skipped';
+  let externalMessageId: string | undefined;
   let errorMsg: string | undefined;
 
   const preferredChannel = (convRows[0]?.channel as 'whatsapp' | 'telegram' | undefined) ?? 'whatsapp';
@@ -62,11 +72,14 @@ export async function sendPatientChannelMessage(
   );
 
   const account = chRows[0];
-  if (account?.credentials_ref) {
+  let outboxRecipient = input.contactPhone;
+
+  if (account?.credentials_ref && (preferredChannel === 'whatsapp' || convRows[0]?.external_chat_id)) {
     try {
       const creds = decryptSecret(account.credentials_ref as string);
       channel = preferredChannel;
       if (preferredChannel === 'whatsapp') {
+        outboxRecipient = recipientChatId;
         const res = input.templateName
           ? await whatsappAdapter.sendTemplate(
               recipientChatId,
@@ -81,14 +94,17 @@ export async function sendPatientChannelMessage(
               creds
             );
         deliveryStatus = res.ok ? 'sent' : 'failed';
+        externalMessageId = res.externalMessageId;
         errorMsg = res.error;
-      } else if (convRows[0]?.external_chat_id) {
+      } else {
+        outboxRecipient = convRows[0].external_chat_id as string;
         const res = await telegramAdapter.send(
-          convRows[0].external_chat_id as string,
+          outboxRecipient,
           { text: input.text, buttons: input.buttons },
           creds
         );
         deliveryStatus = res.ok ? 'sent' : 'failed';
+        externalMessageId = res.externalMessageId;
         errorMsg = res.error;
       }
     } catch (err) {
@@ -97,11 +113,22 @@ export async function sendPatientChannelMessage(
     }
   }
 
+  const shouldEnqueue =
+    deliveryStatus === 'failed' &&
+    (channel === 'whatsapp' || channel === 'telegram') &&
+    isRetryableChannelError(errorMsg);
+
+  const loggedStatus = shouldEnqueue ? 'queued' : deliveryStatus;
+  const logId = makeId('ntf');
+
   await db.query(
-    `INSERT INTO notification_logs (id, org_id, appointment_id, contact_id, channel, recipient, message_text, reason, delivery_status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    `INSERT INTO notification_logs (
+       id, org_id, appointment_id, contact_id, channel, recipient, message_text,
+       reason, delivery_status, external_message_id, last_error
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [
-      makeId('ntf'),
+      logId,
       input.orgId,
       input.appointmentId ?? null,
       input.contactId ?? null,
@@ -109,9 +136,30 @@ export async function sendPatientChannelMessage(
       input.contactPhone,
       input.text,
       input.reason,
-      deliveryStatus === 'log' ? 'sent' : deliveryStatus,
+      loggedStatus,
+      externalMessageId ?? null,
+      errorMsg ?? null,
     ]
   );
+
+  if (shouldEnqueue && (channel === 'whatsapp' || channel === 'telegram')) {
+    await enqueueChannelOutbox({
+      orgId: input.orgId,
+      notificationLogId: logId,
+      channel,
+      recipient: outboxRecipient,
+      payload: {
+        text: input.text,
+        buttons: input.buttons,
+        templateName: input.templateName,
+        templateParams: input.templateParams,
+        lang: input.lang,
+      },
+      reason: input.reason,
+      lastError: errorMsg ?? null,
+    });
+    deliveryStatus = 'queued';
+  }
 
   return { channel, deliveryStatus, error: errorMsg };
 }
@@ -128,5 +176,5 @@ export async function sendStaffWhatsAppMessage(params: {
     reason: params.reason,
     text: params.text,
   });
-  return { ok: res.deliveryStatus !== 'failed' };
+  return { ok: res.deliveryStatus === 'sent' || res.deliveryStatus === 'queued' };
 }

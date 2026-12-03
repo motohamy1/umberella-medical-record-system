@@ -21,6 +21,7 @@ import {
   type BookingMode,
   type BookingRules,
   type BotAutonomyLevel,
+  type BulkSetWorkingHoursInput,
   type ClinicOrgType,
   type CreateBranchInput,
   type CreateProviderInput,
@@ -32,6 +33,7 @@ import {
   type TemplateVisitType,
   type UpdateAutomationSettingsInput,
   type UpdateOrganizationInput,
+  type UpdateWorkingHoursInput,
 } from './schemas';
 
 export interface OrganizationSummary {
@@ -368,8 +370,9 @@ export async function updateOrganization(orgId: string, input: UpdateOrganizatio
 
 export async function createBranch(orgId: string, input: CreateBranchInput) {
   const db = getDrizzle();
+  const branchId = makeId('br');
   await db.insert(branches).values({
-    id: makeId('br'),
+    id: branchId,
     orgId,
     nameAr: input.nameAr,
     nameEn: input.nameEn,
@@ -378,6 +381,27 @@ export async function createBranch(orgId: string, input: CreateBranchInput) {
     mapUrl: input.mapUrl || null,
     phone: input.phone || null,
   });
+
+  // Auto-link any clinicians in this organization who do not yet belong to any branch
+  const [orgProviders, existingLinks] = await Promise.all([
+    db
+      .select({ id: providers.id })
+      .from(providers)
+      .where(and(eq(providers.orgId, orgId), eq(providers.isActive, true))),
+    db
+      .select({ providerId: providerBranches.providerId })
+      .from(providerBranches)
+      .where(eq(providerBranches.orgId, orgId)),
+  ]);
+  const assignedProviderIds = new Set(existingLinks.map((l) => l.providerId));
+  const unassigned = orgProviders.filter((p) => !assignedProviderIds.has(p.id));
+  if (unassigned.length > 0) {
+    await db
+      .insert(providerBranches)
+      .values(unassigned.map((p) => ({ orgId, providerId: p.id, branchId })))
+      .onConflictDoNothing();
+  }
+
   return getClinicConfigurationSnapshot(orgId);
 }
 
@@ -458,6 +482,57 @@ export async function deleteWorkingHours(orgId: string, workingHoursId: string) 
   await db
     .delete(workingHours)
     .where(and(eq(workingHours.orgId, orgId), eq(workingHours.id, workingHoursId)));
+  return getClinicConfigurationSnapshot(orgId);
+}
+
+export async function updateWorkingHours(
+  orgId: string,
+  workingHoursId: string,
+  input: UpdateWorkingHoursInput
+) {
+  const db = getDrizzle();
+  await db
+    .update(workingHours)
+    .set({
+      weekday: input.weekday,
+      startTime: input.startTime,
+      endTime: input.endTime,
+      bookingMode: input.bookingMode,
+      capacity: input.capacity ?? null,
+    })
+    .where(and(eq(workingHours.orgId, orgId), eq(workingHours.id, workingHoursId)));
+  return getClinicConfigurationSnapshot(orgId);
+}
+
+export async function bulkReplaceWorkingHours(orgId: string, input: BulkSetWorkingHoursInput) {
+  const db = getDrizzle();
+  const uniqueDays = Array.from(new Set(input.weekdays));
+  await db
+    .delete(workingHours)
+    .where(
+      and(
+        eq(workingHours.orgId, orgId),
+        eq(workingHours.providerId, input.providerId),
+        eq(workingHours.branchId, input.branchId),
+        inArray(workingHours.weekday, uniqueDays)
+      )
+    );
+
+  if (uniqueDays.length > 0) {
+    await db.insert(workingHours).values(
+      uniqueDays.map((weekday) => ({
+        id: makeId('wh'),
+        orgId,
+        providerId: input.providerId,
+        branchId: input.branchId,
+        weekday,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        bookingMode: input.bookingMode,
+        capacity: input.capacity ?? null,
+      }))
+    );
+  }
   return getClinicConfigurationSnapshot(orgId);
 }
 
@@ -597,7 +672,7 @@ export async function applySpecialtyTemplate(orgId: string, specialtyKey: string
         nameEn: vt.nameEn,
         durationMin: vt.durationMin,
         priceEgp: vt.priceEgp,
-        color: vt.color || '#00C2CB',
+        color: vt.color || 'oklch(0.662 0.203 77.336)',
         requiresPriorVisit: vt.requiresPriorVisit,
         bookableByBot: vt.bookableByBot,
       });

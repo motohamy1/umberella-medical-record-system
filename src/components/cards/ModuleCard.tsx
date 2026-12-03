@@ -59,8 +59,8 @@ export function ModuleCard({
     <section
       data-testid={dataTestId}
       className={clsx(
-        'relative overflow-hidden bg-[var(--color-surface-raised)] rounded-[var(--radius-card)]',
-        'p-4 sm:p-5 shadow-[var(--shadow-raised)] flex flex-col',
+        'relative overflow-hidden glass-card rounded-[var(--radius-card)]',
+        'p-4 sm:p-5 flex flex-col',
         'transition-[box-shadow,transform] duration-150 ease-out',
         className
       )}
@@ -71,6 +71,16 @@ export function ModuleCard({
           className={clsx('absolute top-0 inset-x-0 h-[3px]', TONE_ACCENT_BAR[tone])}
         />
       )}
+
+      {/* Subtle architectural corner registration ticks */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-2.5 start-2.5 w-2 h-2 border-t border-s border-[var(--color-ink-soft)]/30 rounded-tl-[2px]"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-2.5 end-2.5 w-2 h-2 border-b border-e border-[var(--color-ink-soft)]/30 rounded-br-[2px]"
+      />
 
       {/* Top center gentle handle hump from ref-2 */}
       {hasHandleHump && (

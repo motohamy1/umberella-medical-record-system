@@ -177,7 +177,7 @@ export function heuristicExtractIntoProfile(
       nameEn: 'New Consultation',
       durationMin: consultDuration,
       priceEgp: 400,
-      color: '#00C2CB',
+      color: 'oklch(0.662 0.203 77.336)',
       requiresPriorVisit: false,
       bookableByBot: true,
     });

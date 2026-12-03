@@ -3,7 +3,8 @@ import type {
   VisitTypeRecord,
   WorkingHoursRecord,
 } from '@/modules/config/repository';
-import { weekdayOfDateKey } from '@/lib/timezone';
+import { diffDateKeys, getCairoDateKey, weekdayOfDateKey } from '@/lib/timezone';
+import { isOvernightShift, parseTimeToMinutes } from '@/modules/config/schemas';
 import { buildVerticalDayGrid } from '@/modules/registration/scheduleEngine';
 import type {
   ClinicDayBlock,
@@ -26,6 +27,19 @@ function getCairoHourMinute(isoStr: string): { hour: number; minute: number } {
   return { hour, minute };
 }
 
+function getBusinessDayHourMinute(
+  isoStr: string,
+  businessDateKey: string
+): { hour: number; minute: number } {
+  const base = getCairoHourMinute(isoStr);
+  const isoDateKey = getCairoDateKey(new Date(isoStr));
+  const dayDelta = diffDateKeys(businessDateKey, isoDateKey);
+  if (dayDelta >= 1) {
+    return { hour: base.hour + dayDelta * 24, minute: base.minute };
+  }
+  return base;
+}
+
 function mapStatusToBlockStatus(status: AppointmentStatus): QueueDoorStatus {
   if (status === 'in_visit') return 'in_progress';
   if (status === 'arrived' || status === 'waiting') return 'arrived';
@@ -40,7 +54,8 @@ export function resolveShiftHourBounds(
   dateKey: string,
   branchId: string,
   providerId?: string | null,
-  breaks: BoardBreak[] = []
+  breaks: BoardBreak[] = [],
+  options?: { extraEarlyHours?: number; extraLateHours?: number }
 ): { startHour: number; endHour: number } {
   const wd = weekdayOfDateKey(dateKey);
   const matchingWh = workingHours.filter(
@@ -54,31 +69,44 @@ export function resolveShiftHourBounds(
   let maxH = 0;
 
   for (const w of matchingWh) {
-    const sh = Number(w.startTime.split(':')[0]);
-    const [eh, em] = w.endTime.split(':').map(Number);
+    const startMin = parseTimeToMinutes(w.startTime);
+    const endMin =
+      parseTimeToMinutes(w.endTime) + (isOvernightShift(w.startTime, w.endTime) ? 1440 : 0);
+    const sh = Math.floor(startMin / 60);
+    const eh = Math.min(29, Math.max(sh, Math.floor((endMin - 1) / 60)));
     minH = Math.min(minH, sh);
-    maxH = Math.max(maxH, em > 0 ? eh : Math.max(sh, eh - 1));
+    maxH = Math.max(maxH, eh);
   }
 
   for (const a of appointments) {
     if (a.status === 'cancelled') continue;
-    const s = getCairoHourMinute(a.expectedStartAt || a.startAt);
+    const s = getBusinessDayHourMinute(a.expectedStartAt || a.startAt, dateKey);
+    const spanMin = Math.round((new Date(a.endAt).getTime() - new Date(a.startAt).getTime()) / 60000);
+    const dur = Math.max(5, Math.min(240, a.durationMin ?? (spanMin > 0 ? spanMin : 15)));
+    const endAbs = s.hour * 60 + s.minute + dur;
+    const endH = Math.min(29, Math.floor((endAbs - 1) / 60));
     minH = Math.min(minH, s.hour);
-    maxH = Math.max(maxH, s.hour);
+    maxH = Math.max(maxH, endH);
   }
 
   for (const brk of breaks) {
-    const s = getCairoHourMinute(brk.startAt);
+    const s = getBusinessDayHourMinute(brk.startAt, dateKey);
+    const endAbs = s.hour * 60 + s.minute + Math.max(5, brk.durationMin || 15);
+    const endH = Math.min(29, Math.floor((endAbs - 1) / 60));
     minH = Math.min(minH, s.hour);
-    maxH = Math.max(maxH, s.hour);
+    maxH = Math.max(maxH, endH);
   }
 
   if (minH > maxH) {
-    return { startHour: 17, endHour: 22 };
+    minH = 17;
+    maxH = 22;
   }
+
+  const extraEarly = Math.max(0, options?.extraEarlyHours ?? 0);
+  const extraLate = Math.max(0, options?.extraLateHours ?? 0);
   return {
-    startHour: Math.max(6, minH),
-    endHour: Math.min(23, Math.max(minH + 1, maxH)),
+    startHour: Math.max(0, minH - extraEarly),
+    endHour: Math.min(29, Math.max(minH + 1, maxH) + extraLate),
   };
 }
 
@@ -127,6 +155,8 @@ export function buildPostgresTimelineProjection(params: {
   workingHours: WorkingHoursRecord[];
   visitTypes: VisitTypeRecord[];
   automation: AutomationSettingsRecord;
+  extraEarlyHours?: number;
+  extraLateHours?: number;
 }): TimelineProjection {
   const activeAppointments = params.board.appointments.filter((a) => a.status !== 'cancelled');
   const activeBreaks = params.board.breaks ?? [];
@@ -136,16 +166,25 @@ export function buildPostgresTimelineProjection(params: {
     params.board.dateKey,
     params.branchId,
     params.providerId,
-    activeBreaks
+    activeBreaks,
+    {
+      extraEarlyHours: params.extraEarlyHours,
+      extraLateHours: params.extraLateHours,
+    }
   );
 
   const nowParts = getCairoHourMinute(new Date().toISOString());
-  const currentHour = Math.max(startHour, Math.min(endHour, nowParts.hour));
+  const adjustedNowHour =
+    nowParts.hour < 6 && endHour >= 24 ? nowParts.hour + 24 : nowParts.hour;
+  const currentHour = Math.max(startHour, Math.min(endHour, adjustedNowHour));
 
   const appointmentById = new Map<string, BoardAppointment>();
   const appointmentBlocks: ClinicDayBlock[] = activeAppointments.map((a, idx) => {
     appointmentById.set(a.id, a);
-    const { hour, minute } = getCairoHourMinute(a.expectedStartAt || a.startAt);
+    const { hour, minute } = getBusinessDayHourMinute(
+      a.expectedStartAt || a.startAt,
+      params.board.dateKey
+    );
     const clampedHour = Math.max(startHour, Math.min(endHour, hour));
     const queueStatus = mapStatusToBlockStatus(a.status);
     const { feeEgp, isFree } = computeEffectiveFeeEgp(a, params.visitTypes, params.automation);
@@ -181,7 +220,7 @@ export function buildPostgresTimelineProjection(params: {
   });
 
   const breakBlocks: ClinicDayBlock[] = activeBreaks.map((brk) => {
-    const { hour, minute } = getCairoHourMinute(brk.startAt);
+    const { hour, minute } = getBusinessDayHourMinute(brk.startAt, params.board.dateKey);
     const clampedHour = Math.max(startHour, Math.min(endHour, hour));
     return {
       id: brk.id,

@@ -44,7 +44,7 @@ export const TextInput = React.forwardRef<
       ref={ref}
       {...props}
       className={clsx(
-        'w-full h-10 px-3.5 rounded-[12px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs sm:text-[13px] font-medium text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] outline-none transition-[border-color,box-shadow] duration-150 focus:border-[var(--color-primary-ink)] focus:ring-2 focus:ring-[var(--color-primary)]/25 disabled:opacity-50 disabled:bg-[var(--color-surface)]',
+        'w-full h-10 px-4 rounded-[var(--radius-pill)] surface-recessed text-xs sm:text-[13px] font-medium text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] outline-none transition-[box-shadow,background-color] duration-150 focus:ring-2 focus:ring-[var(--color-primary)]/45 disabled:opacity-50',
         className
       )}
     />
@@ -60,7 +60,7 @@ export const TextArea = React.forwardRef<
       ref={ref}
       {...props}
       className={clsx(
-        'w-full px-3.5 py-2.5 rounded-[12px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs sm:text-[13px] font-medium text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] outline-none transition-[border-color,box-shadow] duration-150 focus:border-[var(--color-primary-ink)] focus:ring-2 focus:ring-[var(--color-primary)]/25 disabled:opacity-50',
+        'w-full px-4 py-2.5 rounded-[18px] surface-recessed text-xs sm:text-[13px] font-medium text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] outline-none transition-[box-shadow,background-color] duration-150 focus:ring-2 focus:ring-[var(--color-primary)]/45 disabled:opacity-50',
         className
       )}
     />
@@ -135,7 +135,7 @@ export function CustomSelect({
           setOpen((prev) => !prev);
           setQuery('');
         }}
-        className="w-full h-10 px-3.5 rounded-[12px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] text-xs sm:text-[13px] font-medium text-[var(--color-ink)] flex items-center justify-between gap-2 outline-none transition-[border-color,box-shadow] duration-150 hover:border-[var(--color-ink-soft)] focus:border-[var(--color-primary-ink)] focus:ring-2 focus:ring-[var(--color-primary)]/25 disabled:opacity-50 cursor-pointer text-start"
+        className="w-full h-10 px-3.5 rounded-[var(--radius-pill)] pill-bevel text-xs sm:text-[13px] font-medium text-[var(--color-ink)] flex items-center justify-between gap-2 outline-none transition-[box-shadow] duration-150 hover:shadow-[var(--shadow-border-hover)] focus:ring-2 focus:ring-[var(--color-primary)]/45 disabled:opacity-50 cursor-pointer text-start"
       >
         <span className={clsx('truncate', !selected && 'text-[var(--color-ink-soft)]')}>
           {selected ? selected.label : placeholder}
@@ -151,7 +151,7 @@ export function CustomSelect({
       {open && (
         <div
           role="listbox"
-          className="absolute z-50 mt-1.5 w-full min-w-[200px] rounded-[14px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] shadow-[var(--shadow-overlay)] py-1.5 max-h-64 overflow-y-auto"
+          className="absolute z-50 mt-1.5 w-full min-w-[200px] rounded-[16px] glass-card py-1.5 max-h-64 overflow-y-auto"
         >
           {searchable && options.length > 5 && (
             <div className="px-2 pb-1.5 mb-1 border-b border-[var(--color-border-grid)]">
@@ -220,7 +220,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       className={clsx(
-        'inline-flex flex-wrap items-center gap-1 p-1 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border-hairline)]',
+        'inline-flex flex-wrap items-center gap-1 p-1 rounded-[var(--radius-pill)] surface-recessed',
         className
       )}
       role="tablist"
@@ -235,9 +235,9 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.id)}
             className={clsx(
-              'px-3.5 py-1.5 rounded-[10px] text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer select-none',
+              'px-3.5 py-1.5 rounded-[var(--radius-pill)] text-xs font-bold inline-flex items-center gap-1.5 transition-[transform,background-color,color,box-shadow] duration-150 ease-out active:scale-[0.96] cursor-pointer select-none',
               active
-                ? 'bg-[var(--color-white)] text-[var(--color-ink)] shadow-[var(--shadow-control)]'
+                ? 'bg-[linear-gradient(180deg,oklch(0.89_0.042_258/0.92),oklch(0.83_0.056_259/0.86))] text-[var(--color-ink)] shadow-[inset_0_1.5px_1px_oklch(1_0_0/0.95),0_4px_12px_-3px_oklch(0.55_0.095_260/0.30)]'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             )}
           >
@@ -272,10 +272,10 @@ export function ChipToggle({
       onClick={onClick}
       aria-pressed={selected}
       className={clsx(
-        'px-3 py-1.5 rounded-[10px] text-xs font-semibold border transition-all cursor-pointer select-none',
+        'px-3.5 py-1.5 rounded-[var(--radius-pill)] text-xs font-semibold transition-[transform,box-shadow,color] duration-150 ease-out active:scale-[0.96] cursor-pointer select-none',
         selected
-          ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary-border)] text-[var(--color-primary-ink)] font-bold'
-          : 'bg-[var(--color-white)] border-[var(--color-border-hairline)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]',
+          ? 'glass-primary text-[var(--color-on-primary)] font-bold'
+          : 'pill-bevel text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]',
         className
       )}
     >
@@ -311,15 +311,12 @@ export function ToggleSwitch({
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={clsx(
-          'relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 cursor-pointer disabled:opacity-50',
-          checked ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border-hairline)]'
-        )}
+        className="relative inline-flex h-7 w-12 shrink-0 rounded-full p-1 transition-[box-shadow] duration-200 cursor-pointer disabled:opacity-50 surface-recessed"
       >
         <span
           className={clsx(
-            'pointer-events-none inline-block h-5 w-5 rounded-full bg-[var(--color-white)] shadow-sm transition-transform duration-200',
-            checked ? 'ltr:translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
+            'pointer-events-none inline-block h-5 w-5 rounded-full transition-transform duration-200',
+            checked ? 'glass-primary ltr:translate-x-5 rtl:-translate-x-5' : 'pill-bevel translate-x-0'
           )}
         />
       </button>
@@ -367,7 +364,7 @@ export function SlideOverDrawer({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 24, opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="relative z-10 w-full max-w-md h-full bg-[var(--color-white)] border-s border-[var(--color-border-hairline)] shadow-2xl flex flex-col"
+            className="relative z-10 w-full max-w-md h-full glass-card rounded-none flex flex-col"
           >
             <div className="px-5 py-4 border-b border-[var(--color-border-grid)] flex items-start justify-between gap-3">
               <div className="min-w-0">

@@ -40,5 +40,10 @@ export function verifySignedMediaToken(cleanPath: string, exp: number, sig: stri
     .update(dataToSign)
     .digest('hex')
     .slice(0, 16);
-  return sig === expectedSig;
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
 }

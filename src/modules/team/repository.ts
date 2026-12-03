@@ -183,7 +183,8 @@ export async function getInvitationByRawToken(rawToken: string): Promise<Invitat
 
 export async function acceptStaffInvitation(
   rawToken: string,
-  userId: string
+  userId: string,
+  userEmail?: string | null
 ): Promise<{ orgId: string; role: StaffRole }> {
   const tokenHash = hashInviteToken(rawToken);
   const sql = requireDb() as unknown as {
@@ -191,7 +192,7 @@ export async function acceptStaffInvitation(
   };
 
   const rows = await sql.query(
-    `SELECT id, org_id, role, branch_scope_ids, status, expires_at
+    `SELECT id, org_id, email, role, branch_scope_ids, status, expires_at
      FROM staff_invitations
      WHERE token_hash = $1
      LIMIT 1`,
@@ -204,6 +205,14 @@ export async function acceptStaffInvitation(
   if (new Date(inv.expires_at as string).getTime() <= Date.now()) {
     await sql.query(`UPDATE staff_invitations SET status = 'expired' WHERE id = $1`, [inv.id]);
     throw new Error('Invitation has expired');
+  }
+
+  const invitedEmail = typeof inv.email === 'string' ? inv.email.trim().toLowerCase() : '';
+  if (invitedEmail) {
+    const callerEmail = typeof userEmail === 'string' ? userEmail.trim().toLowerCase() : '';
+    if (!callerEmail || callerEmail !== invitedEmail) {
+      throw new Error('This invitation was issued for a different email address');
+    }
   }
 
   const orgId = inv.org_id as string;

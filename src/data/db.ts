@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-http';
 import * as schema from './drizzle-schema';
+export { withDbRetry, isTransientDbError } from '@/lib/resilience/dbRetry';
 
 const envLocal = path.join(process.cwd(), '.env.local');
 const envDefault = path.join(process.cwd(), '.env');
@@ -11,6 +12,10 @@ if (fs.existsSync(envLocal)) {
   dotenv.config({ path: envLocal });
 } else if (fs.existsSync(envDefault)) {
   dotenv.config({ path: envDefault });
+}
+
+export function isDatabaseConfigured(): boolean {
+  return Boolean(process.env.DATABASE_URL);
 }
 
 export function getDb(): NeonQueryFunction<false, false> | null {
@@ -48,15 +53,20 @@ export async function resolveTenantOrgId(explicitOrgId?: string | null): Promise
   if (explicitOrgId && explicitOrgId.trim()) {
     return explicitOrgId.trim();
   }
+
+  let noOrgAccess = false;
+  let hasNextRequestContext = true;
   const db = getDb();
+
   if (db) {
     try {
       const { cookies } = await import('next/headers');
+      const cookieStore = await cookies().catch(() => null);
+      if (!cookieStore) hasNextRequestContext = false;
       const { auth } = await import('@/lib/auth/server');
       const sessionRes = await auth.getSession().catch(() => null);
       const userId = sessionRes?.data?.user?.id;
       if (userId) {
-        const cookieStore = await cookies().catch(() => null);
         const cookieOrgId = cookieStore?.get('umbrella_active_org')?.value;
         const memRows = (await db`SELECT org_id FROM memberships WHERE user_id = ${userId} ORDER BY created_at DESC`) as Array<{ org_id: string }>;
         if (memRows.length > 0) {
@@ -65,17 +75,25 @@ export async function resolveTenantOrgId(explicitOrgId?: string | null): Promise
           }
           return memRows[0].org_id;
         }
+        noOrgAccess = true;
       }
-      const rows = (await db`SELECT id FROM organizations ORDER BY created_at ASC LIMIT 1`) as Array<{ id: string }>;
-      if (rows[0]?.id) return rows[0].id;
     } catch {
-      // Fall through to env fallback
+      hasNextRequestContext = false;
     }
   }
-  const envDefaultOrg = process.env.DEFAULT_ORG_ID;
-  if (envDefaultOrg) return envDefaultOrg;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Unable to resolve organization context for authenticated request.');
+
+  if (noOrgAccess) {
+    throw new Error('NO_ORG_ACCESS');
   }
-  return 'org-demo-main';
+
+  if (process.env.NODE_ENV !== 'production' && !hasNextRequestContext) {
+    if (process.env.DEFAULT_ORG_ID) return process.env.DEFAULT_ORG_ID;
+    if (process.env.VITEST || process.env.NODE_ENV === 'test') return 'org-demo-main';
+  }
+
+  if (process.env.VITEST || process.env.NODE_ENV === 'test') {
+    return process.env.DEFAULT_ORG_ID || 'org-demo-main';
+  }
+
+  throw new Error('UNAUTHORIZED');
 }

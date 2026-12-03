@@ -64,9 +64,11 @@ export async function bookAppointmentAction(input: {
   isUrgent?: boolean;
   notes?: string;
   override?: boolean;
+  sessionDateKey?: string;
   dependentName?: string | null;
   dependentRelation?: string | null;
   chiefComplaint?: string | null;
+  clientRequestId?: string;
 }): Promise<SchedulingActionResult<BookAppointmentResult>> {
   try {
     const staff = await requireStaff(input.orgId, input.branchId);
@@ -124,6 +126,7 @@ export async function rescheduleAppointmentBlockAction(input: {
 
 export async function batchRescheduleTimelineBlocksAction(input: {
   orgId: string;
+  sessionDateKey?: string;
   updates: Array<{
     id: string;
     kind: 'appointment' | 'break';

@@ -233,10 +233,10 @@ export function AIAssistantWorkspace({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Main Copilot Workspace */}
-      <section className="lg:col-span-8 rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xs space-y-4">
+      <section className="lg:col-span-8 rounded-[var(--radius-card)] glass-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--color-border-grid)]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[14px] bg-[var(--color-brand-lilac)] text-[var(--color-ink)] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-[14px] glass-dark text-[var(--color-primary)] flex items-center justify-center">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -254,7 +254,7 @@ export function AIAssistantWorkspace({
           <button
             type="button"
             onClick={() => setIsSimOpen(true)}
-            className="px-3 py-1.5 rounded-[10px] bg-[var(--color-surface)] hover:bg-[var(--color-surface-raised)] border border-[var(--color-border-hairline)] text-xs font-bold text-[var(--color-ink)] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-[var(--radius-pill)] pill-bevel hover:bg-[var(--color-white)] hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-out text-xs font-bold text-[var(--color-ink)] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Bot className="w-3.5 h-3.5 text-[var(--color-primary-ink)]" />
             <span>{isAr ? 'معاينة بوت المريض' : 'Preview Patient Bot'}</span>
@@ -269,7 +269,7 @@ export function AIAssistantWorkspace({
               type="button"
               disabled={isBusy}
               onClick={() => submitToCopilot({ text: chip })}
-              className="px-3 py-1.5 rounded-[12px] bg-[var(--color-surface)] hover:bg-[var(--color-primary-soft)] border border-[var(--color-border-hairline)] text-xs font-semibold text-[var(--color-ink)] cursor-pointer transition-colors text-start"
+              className="px-3.5 py-1.5 rounded-[var(--radius-pill)] pill-bevel hover:shadow-[var(--shadow-border-hover)] active:scale-[0.96] text-xs font-semibold text-[var(--color-ink)] cursor-pointer transition-[transform,box-shadow] duration-150 ease-out text-start"
             >
               {chip}
             </button>
@@ -277,7 +277,7 @@ export function AIAssistantWorkspace({
         </div>
 
         {/* Conversation Feed */}
-        <div className="min-h-[280px] max-h-[440px] overflow-y-auto space-y-3 p-4 rounded-[16px] bg-[var(--color-surface)] border border-[var(--color-border-grid)]">
+        <div className="min-h-[280px] max-h-[440px] overflow-y-auto space-y-3 p-4 rounded-[18px] surface-recessed">
           {turns.length === 0 ? (
             <div className="py-12 text-center space-y-2 text-xs text-[var(--color-ink-muted)]">
               <Sparkles className="w-6 h-6 mx-auto text-[var(--color-brand-lilac-deep)]" />
@@ -328,7 +328,7 @@ export function AIAssistantWorkspace({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleApplyProposal(turn.id, turn.proposal!.operations)}
-                          className="px-4 py-2 rounded-[10px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--color-primary-hover)]"
+                          className="px-4 py-2 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 active:scale-[0.96] transition-[transform,filter] duration-150 ease-out"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>{isAr ? 'تطبيق التعديلات الآن' : 'Apply Changes'}</span>
@@ -375,13 +375,13 @@ export function AIAssistantWorkspace({
             type="button"
             onClick={toggleVoiceRecording}
             disabled={isBusy}
-            className={`h-10 px-3.5 rounded-[12px] border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 ${
+            className={`h-10 px-4 rounded-[var(--radius-pill)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.96] transition-[transform,background-color,box-shadow] duration-150 ease-out ${
               isRecording
-                ? 'bg-[var(--color-brand-coral)] text-[var(--color-on-primary)] border-transparent animate-pulse'
-                : 'bg-[var(--color-surface)] border-[var(--color-border-hairline)] text-[var(--color-ink)] hover:bg-[var(--color-white)]'
+                ? 'bg-[var(--color-brand-coral)] text-[var(--color-on-primary)] shadow-[var(--shadow-control)] animate-pulse'
+                : 'pill-bevel text-[var(--color-ink)] hover:bg-[var(--color-white)] hover:shadow-[var(--shadow-border-hover)]'
             }`}
           >
-            {isRecording ? <Square className="w-3.5 h-3.5" /> : <Mic className="w-4 h-4 text-[var(--color-primary-ink)]" />}
+            {isRecording ? <Square className="w-3.5 h-3.5" /> : <Mic className="w-4 h-4 text-[var(--color-status-info-ink)]" />}
             <span>
               {isRecording
                 ? `${recordingSec}s`
@@ -405,7 +405,7 @@ export function AIAssistantWorkspace({
           <button
             type="submit"
             disabled={isBusy || !input.trim()}
-            className="h-10 px-4 rounded-[12px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shrink-0"
+            className="h-10 px-4 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shrink-0 active:scale-[0.96] transition-[transform,opacity,filter] duration-150 ease-out hover:brightness-95"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{isAr ? 'إرسال' : 'Send'}</span>
@@ -421,7 +421,7 @@ export function AIAssistantWorkspace({
       {/* Quiet Optional WhatsApp Patient Bot Sandbox Modal */}
       {isSimOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-lg rounded-[22px] bg-[var(--color-white)] border border-[var(--color-border-hairline)] p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-lg rounded-[var(--radius-card)] glass-card p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--color-border-grid)] pb-3">
               <div className="flex items-center gap-2">
                 <Bot className="w-4 h-4 text-[var(--color-primary-ink)]" />
@@ -438,7 +438,7 @@ export function AIAssistantWorkspace({
               </button>
             </div>
 
-            <div className="h-64 overflow-y-auto space-y-2 p-3 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border-grid)]">
+            <div className="h-64 overflow-y-auto space-y-2 p-3 rounded-[16px] surface-recessed">
               {simTurns.map((t) => (
                 <div key={t.id} className="space-y-1.5">
                   <div
@@ -482,7 +482,7 @@ export function AIAssistantWorkspace({
               />
               <button
                 type="submit"
-                className="h-10 px-4 rounded-[12px] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-xs font-bold cursor-pointer"
+                className="h-10 px-4 rounded-[var(--radius-pill)] glass-primary text-[var(--color-on-primary)] text-xs font-bold cursor-pointer active:scale-[0.96] transition-[transform,filter] duration-150 ease-out hover:brightness-95"
               >
                 {isAr ? 'إرسال' : 'Send'}
               </button>

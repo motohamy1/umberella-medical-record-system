@@ -109,7 +109,7 @@ export const visitTypes = pgTable('visit_types', {
   nameEn: text('name_en').notNull(),
   durationMin: integer('duration_min').default(15).notNull(),
   priceEgp: integer('price_egp').default(0).notNull(),
-  color: text('color').default('#00C2CB').notNull(),
+  color: text('color').default('oklch(0.662 0.203 77.336)').notNull(),
   requiresPriorVisit: boolean('requires_prior_visit').default(false).notNull(),
   bookableByBot: boolean('bookable_by_bot').default(true).notNull(),
   isActive: boolean('is_active').default(true).notNull(),
@@ -370,5 +370,30 @@ export const notificationLogs = pgTable('notification_logs', {
   messageText: text('message_text').notNull(),
   reason: text('reason').notNull(),
   deliveryStatus: text('delivery_status').default('queued').notNull(),
+  externalMessageId: text('external_message_id'),
+  lastError: text('last_error'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const channelOutbox = pgTable('channel_outbox', {
+  id: text('id').primaryKey(),
+  orgId: text('org_id')
+    .notNull()
+    .references(() => organizations.id, { onDelete: 'cascade' }),
+  notificationLogId: text('notification_log_id').references(() => notificationLogs.id, {
+    onDelete: 'set null',
+  }),
+  channel: text('channel').notNull(),
+  recipient: text('recipient').notNull(),
+  payload: jsonb('payload').default({}).notNull(),
+  reason: text('reason').notNull(),
+  status: text('status').default('pending').notNull(),
+  attempts: integer('attempts').default(0).notNull(),
+  maxAttempts: integer('max_attempts').default(5).notNull(),
+  nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow().notNull(),
+  lastError: text('last_error'),
+  externalMessageId: text('external_message_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

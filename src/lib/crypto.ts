@@ -9,6 +9,11 @@ function deriveKey(rawSecret: string): Buffer {
 
 export function encryptSecret(plaintext: string, rawKey = process.env.CHANNEL_ENCRYPTION_KEY): string {
   if (!rawKey || rawKey.trim().length < 16) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'CHANNEL_ENCRYPTION_KEY (min 16 chars) is required in production to encrypt channel credentials.'
+      );
+    }
     return plaintext;
   }
   const key = deriveKey(rawKey);
